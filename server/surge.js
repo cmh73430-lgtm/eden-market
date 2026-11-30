@@ -47,7 +47,7 @@ export const RELAX_TEXT = { strong_1: "+10% 1종목만", n10_1: "+15% 1종목만
 // 「참고」 한 줄 (원장 [1845] ④): +5% 묶음은 안 됐지만 돈이 크게 몰린 테마 — 대상(상위 10%) 안 구성 종목 4↑ · 오른 비율 ≥ 0.7 · 평균 +2%↑ · 오른 종목 거래대금 합(시총 TOP10 제외) ≥ 5,000억 · 선정 테마와 안 겹침 → 돈 합 1위 1개
 //   근거: 연구 일봉 8/21~10/8 32거래일에서 이 기준이면 20일(63%)에 1개 (도구/t100/ref_stats.mjs) — TOP10 을 빼지 않으면 삼성전자·SK하이닉스 테마가 매일 1위
 export const REF_MIN_N = 4, REF_MIN_UP = 0.7, REF_MIN_AVG = 2, REF_MIN_MONEY = 5000;
-export const MAP_FILE = "auto/observe/theme-map.json", MAP_DAYS = 7, MAP_MIN_THEMES = 200, MAP_MAX_REQ = 320;
+export const MAP_FILE = "auto/observe/theme-map.json", MAP_DAYS = 1 /* 9.29-187 A4: 7일 → 매일(아침 run · 장 전) · A팀 원인③ 11-24 표 6일 묵음 → 로봇 새 종목 빠짐 */, MAP_MIN_THEMES = 200, MAP_MAX_REQ = 320;
 
 const num = (s) => { if (s === null || s === undefined || s === "") return null; const n = Number(String(s).replace(/,/g, "").replace(/^\+/, "")); return Number.isFinite(n) ? n : null; };
 const round2 = (x) => Number(x.toFixed(2));
@@ -72,7 +72,7 @@ export async function buildThemeMap({ get, date, sleep = null, gapMs = 0, deadli
   }
   if (themes.length < MAP_MIN_THEMES) return { map: null, requests, errors: [...errors, "테마 " + themes.length + "개 — " + MAP_MIN_THEMES + "개 미만이라 저장 안 함"] };
   const all = new Set(themes.flatMap((t) => t.codes));
-  return { map: { app: "jangjeon-cockpit", kind: "theme-map", v: 1, builtAt: date, refreshDays: MAP_DAYS, rule: "네이버 테마 전부 · 상세 1~2쪽 구성 종목 · 주 1회 (9.29-100)", themes, codes: all.size, listed: groups.length }, requests, errors };
+  return { map: { app: "jangjeon-cockpit", kind: "theme-map", v: 1, builtAt: date, refreshDays: MAP_DAYS, rule: "네이버 테마 전부 · 상세 1~2쪽 구성 종목 · 매일 장 전(9.29-187 · 예전 주 1회 9.29-100)", themes, codes: all.size, listed: groups.length }, requests, errors };
 }
 
 // ---- 대상(거래대금 상위) ----

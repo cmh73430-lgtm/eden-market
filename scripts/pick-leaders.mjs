@@ -4,7 +4,7 @@
 // 쓰기는 로컬 파일만(커밋·푸시는 eden/picker.yml 이 함). 자동 주문 0 · 투자 권유 아님 · 실행 중 LLM 0 · 키·토큰 0(네이버 공개 주소만).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK } from "../shared/picker.js";
+import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf } from "../shared/picker.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] ?? true] : [a, true]; }));
 const DIR = args.dir || process.cwd();
@@ -33,17 +33,20 @@ const dow = new Date(date + "T00:00:00Z").getUTCDay();
 if (!args.force && (dow === 0 || dow === 6 || holSet.has(date))) { console.log(`${date} 휴장·주말 — 건너뜀`); process.exit(0); }
 
 let cfg = { themes: {}, index: [] }; try { cfg = JSON.parse(readFileSync(new URL("../config/picker-themes.json", import.meta.url), "utf8")); } catch (e) { errors.push("관심 테마 설정 못 읽음: " + (e.message || e)); } // 설정 = 이 스크립트 옆 config(eden-market 에도 같은 자리로 복사)
-const map = readJson("auto/observe/theme-map.json");
+const map0 = readJson("auto/observe/theme-map.json");
+const tPrev = readJson("auto/observe/picks-themes.json"), prevDay = tPrev && tPrev.days && tPrev.days[date] ? tPrev.days[date] : null; // 9.29-187 B9·13·8: 같은 날 직전 회차(NEW·빠짐·순위 변화·뉴스 캐시) = 회차 기록 파일 · 다른 날이면 안 씀 · picks.json 은 안 읽음(185r1)
+const prevBiz = (d) => { let x = d; for (let k = 0; k < 15; k++) { x = addDays(x, -1); const w = new Date(x + "T00:00:00Z").getUTCDay(); if (w !== 0 && w !== 6 && !holSet.has(x)) return x; } return x; };
 const isExcluded = (s) => { const t = String(s.stockEndType || ""), n = String(s.stockName || ""); return /etf|etn/i.test(t) || /스팩|기업인수목적/.test(n); }; // 우선주는 넣음(짝꿍 대한항공우 같은 경우)
 
 // R1 거래대금 상위: 코스피 2쪽 + 코스닥 1쪽(각 100) → ETF·ETN·스팩 빼고 거래대금 순 상위 100
 // 9.29-185 경미: 코스피 1쪽은 ETF·ETN 이 45개쯤(전수검사 실측) → 빼고 나면 주식이 모자람 → 코스피 2쪽까지(요청 +1)
-const top = new Map();
+const top = new Map(), capSeen = new Map(); // 9.29-187 A3: 시총 상위 10 = 받은 거래대금 상위(코스피 2쪽·코스닥 1쪽) + 테마 상세의 시총으로
 for (const [mkt, page] of [["KOSPI", 1], ["KOSPI", 2], ["KOSDAQ", 1]]) {
   try {
     const j = await get(`https://m.stock.naver.com/api/stocks/priceTop/${mkt}?page=${page}&pageSize=100`);
     for (const s of (j && j.stocks) || []) {
       if (!s || !s.itemCode || isExcluded(s)) continue;
+      if (num(s.marketValue) > 0) capSeen.set(String(s.itemCode), num(s.marketValue));
       const ov = s.overMarketPriceInfo || {};
       top.set(String(s.itemCode), { code: String(s.itemCode), name: String(s.stockName), market: mkt === "KOSPI" ? "코스피" : "코스닥", cap: num(s.marketValue), value: num(s.accumulatedTradingValue) === null ? null : num(s.accumulatedTradingValue) * 1e6, rate: num(s.fluctuationsRatio), price: num(s.closePrice), vol: num(s.accumulatedTradingVolume), tradedAt: s.localTradedAt || null,
         nxtPrice: ov.tradingSessionType && ov.tradingSessionType !== "REGULAR_MARKET" ? num(ov.overPrice) : null, nxtRate: ov.tradingSessionType && ov.tradingSessionType !== "REGULAR_MARKET" ? num(ov.fluctuationsRatio) : null, nxtSession: ov.tradingSessionType || null,
@@ -58,6 +61,22 @@ const cnt = {}; for (const s of top100) { const d = String(s.tradedAt || "").sli
 const mktDate = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 // 9.29-185 경미: --force 도 이 검사는 못 넘김(--date 과거 + --force = 오늘 시세를 지난 날 기록으로 덮어씀 막음 · --force 는 휴장·주말 건너뜀만 풂)
 if (mktDate !== date) { console.log(`시세 날짜 ${mktDate || "모름"} ≠ 실행 날 ${date} — 저장 안 함(지난 날은 오늘 시세로 다시 못 만듦)`); process.exit(0); }
+
+// 9.29-187 A1·A2: 네이버 테마 목록 3쪽(오늘 평균 등락률·오른 종목 수 · 테마 ~265개) + 상위 테마 상세(최대 12 · 구성 전체 등락률·거래대금·시총) → 주도 테마 = 구성 전체 · 종목 테마 = 오늘 움직인 테마
+// 요청 = 목록 3 + 상세 ≤12 (실측 2026-11-30 12:37 theme?page=1..3 · theme/426 = 26종목 전부 한 쪽)
+const tPages = [];
+for (let p = 1; p <= 3; p++) { try { const j = await get(`https://m.stock.naver.com/api/stocks/theme?page=${p}&pageSize=100`, { tries: 2 }); if (!j || !Array.isArray(j.groups) || !j.groups.length) break; tPages.push(j); if (j.groups.length < 100) break; } catch (e) { errors.push(`테마 목록 ${p}쪽: ${e.message || e}`); break; } }
+const tList = parseThemeList(tPages), tDetail = {};
+// 구성 100종목 넘는 테마(자동차부품 146 · 11-30 실측)는 2쪽까지(1쪽 = 등락률 높은 순 100 → 1쪽만 쓰면 가중 등락률이 부풀음)
+for (const t of themesToDetail(tList)) { try { tDetail[t.no] = parseThemeDetail(await get(`https://m.stock.naver.com/api/stocks/theme/${t.no}?page=1&pageSize=100`, { tries: 2 })); if (t.total > 100) { await sleep(120); tDetail[t.no] = tDetail[t.no].concat(parseThemeDetail(await get(`https://m.stock.naver.com/api/stocks/theme/${t.no}?page=2&pageSize=100`, { tries: 2 })).filter((x) => !tDetail[t.no].some((y) => y.code === x.code))); } for (const x of tDetail[t.no]) if (x.cap > 0 && !capSeen.has(x.code)) capSeen.set(x.code, x.cap); } catch (e) { errors.push(`테마 상세 ${t.name}: ${e.message || e}`); } await sleep(120); }
+let top10 = new Set([...capSeen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map((x) => x[0]));
+if (top10.size < 10) { try { top10 = new Set(JSON.parse(readFileSync(new URL("../shared/top10_kospi.json", import.meta.url), "utf8")).codes || []); } catch (e) {} } // 시총 못 얻으면 고정 목록(server/surge.js 와 같은 폴백)
+const board = tList.length ? themeBoardOf({ list: tList, details: tDetail, top10 }) : null;
+if (!tList.length) errors.push("테마 목록 못 받음 — 주도 테마 = 예전 방식(상위 100 안)");
+const map = tList.length ? mergeMap(map0, tList, tDetail) : map0;
+// 9.29-187 A6: ★ 점수 = ★ 붙은 후보의 확정 성과 100건 쌓인 뒤에만(그 전엔 표시만)
+const log = readJson("auto/observe/picks-log.json", { app: "jangjeon-cockpit", kind: "picks-log", v: 1, rows: [] });
+const sc0 = scorecardOf(log.rows), starOn = sc0.starN >= PICK.STAR_MIN_SAMPLES;
 
 // 관심 테마·지수관련주 종목 이름 → 코드(상위 100 에 있으면 그대로 · 없으면 네이버 자동완성 · 캐시 auto/observe/picker-codes.json)
 const codeCache = readJson("auto/observe/picker-codes.json", {});
@@ -100,10 +119,11 @@ for (const s of pool.values()) {
   if (live) { reg[date] = s.price; const pv = bars.filter((b) => b[0] < date).pop(); if (pv && !reg[pv[0]] && s.chg !== null && s.chg !== undefined) reg[pv[0]] = s.price - s.chg; } // 오늘 = 거래대금 상위 현재가(정규장 · price-snapshot krx.currentPrice 와 같음 실측) · 어제 = 현재가 − 전일대비(기준가)
   bars = regularizeBars(bars, reg);
   // 오늘 일봉이 아직 없으면 거래대금 상위 값으로 한 줄 채움(고가 모름 = 현재가)
-  if (!bars.some((b) => b[0] === date) && s.price > 0 && s.vol >= 0 && String(s.tradedAt || "").slice(0, 10) === date) bars.push([date, s.price, s.price, s.price, s.price, s.vol]); // 그 종목 체결 날짜가 오늘일 때만
+  let noHigh = false;
+  if (!bars.some((b) => b[0] === date) && s.price > 0 && s.vol >= 0 && String(s.tradedAt || "").slice(0, 10) === date) { bars.push([date, s.price, s.price, s.price, s.price, s.vol]); noHigh = true; } // 그 종목 체결 날짜가 오늘일 때만 · 9.29-187 고가 모름 = 「고점 대비」 안 보임
   // 9.29-185 보통6: 장중 수시 회차 = 오늘 배수를 실측 곡선(SHAPE_CURVE)으로 하루치 환산(그 종목 체결 시각 기준) · 15:20·19:30 = 환산 안 함(판정 기준 그대로)
   const frac = isLiveSlot && live ? curveFrac(String(s.tradedAt).slice(11, 16) || hm, SHAPE_CURVE) : null;
-  stocks.push({ code: s.code, name: s.name, market: s.market || null, cap: s.cap, bars, trend, from, inTop: !s.extra, live: { value: s.value, rate: s.rate, nxtPrice: slot === "19:30" ? s.nxtPrice : null, nxtRate: s.nxtRate, frac, upper: s.upper === true } });
+  stocks.push({ code: s.code, name: s.name, market: s.market || null, cap: s.cap, bars, trend, from, inTop: !s.extra, live: { value: s.value, rate: s.rate, nxtPrice: slot === "19:30" ? s.nxtPrice : null, nxtRate: s.nxtRate, frac, upper: s.upper === true, noHigh } });
   await sleep(120);
 }
 
@@ -123,7 +143,7 @@ const todayAmt = mt.amount, mins = mt.elapsed * 390;
 if (todayAmt === null) errors.push(`호가 기준 = 1억 그대로(오늘 시장 거래대금 ${mt.src})`);
 const ob = obMinOf(todayAmt, hist.length >= 10 ? hist.reduce((a, x) => a + x, 0) / hist.length : null, mins / 390);
 if (ob.ratio === null) errors.push(`호가 기준 = 1억 그대로(시장 거래대금 자료 부족 · 오늘 ${todayAmt ?? "없음"} · 평균 ${hist.length}일)`);
-const first = pick(stocks, { date, slot, interest: cfg.themes, map, indexNames: cfg.index, nasdaq, obMin: ob.min, aliases: cfg.aliases });
+const first = pick(stocks, { date, slot, interest: cfg.themes, map, indexNames: cfg.index, nasdaq, obMin: ob.min, aliases: cfg.aliases, board, starOn });
 // 9.29-185 중대5 + 게이트 r1: 19:30 = 장 끝난 호가판(잔량 거의 빔)이라 15:20 결과가 뒤집힘 → 15:20 회차가 따로 남긴 auto/observe/picks-1520.json(같은 날 · 호가·호가 기준·얇아 뺀 목록) 그대로 · 15:20 에서 뺀 종목은 19:30 에도 뺌 · 없으면 호가 검사 보류
 // picks.json 은 안 봄(늦게 온 예약·수시가 덮어도 영향 0)
 const a1520 = slot === "19:30" ? apply1520(stocks, readJson("auto/observe/picks-1520.json"), date) : null;
@@ -141,15 +161,38 @@ if (slot !== "19:30") for (const p of first.picks.slice(0, FEST_MAX)) {
   await sleep(120);
 }
 const obMinUse = a1520 && a1520.ok && a1520.obMin ? a1520.obMin : ob.min; // 15:20 호가를 쓰면 기준도 15:20 그대로
-const r = pick(stocks, { date, slot, interest: cfg.themes, map, indexNames: cfg.index, nasdaq, obMin: obMinUse, aliases: cfg.aliases }); r.obSrc = obSrc; r.obRatio = ob.ratio; r.marketAmt = todayAmt; r.marketAvg20 = hist.length ? Math.round(hist.reduce((a, x) => a + x, 0) / hist.length) : null;
+const r = pick(stocks, { date, slot, interest: cfg.themes, map, indexNames: cfg.index, nasdaq, obMin: obMinUse, aliases: cfg.aliases, board, starOn }); r.obSrc = obSrc; r.obRatio = ob.ratio; r.marketAmt = todayAmt; r.marketAvg20 = hist.length ? Math.round(hist.reduce((a, x) => a + x, 0) / hist.length) : null;
 // 9.29-183 디렉터 「종목옆에 어디지수소속인지」: 상위 100 = 받은 시장 · 관심 종목(시장 모름)만 네이버 basic 의 stockExchangeType 으로(후보만 · 최대 20)
 for (const p of r.picks.filter((x) => !x.market).slice(0, 20)) { try { const b = await get(`https://m.stock.naver.com/api/stock/${p.code}/basic`); const t = b && b.stockExchangeType && (b.stockExchangeType.nameKor || b.stockExchangeType.code); p.market = /코스닥|KOSDAQ|KQ/i.test(String(t)) ? "코스닥" : /코스피|유가|KOSPI|KS/i.test(String(t)) ? "코스피" : t ? String(t) : null; } catch (e) { errors.push(`시장 ${p.name}: ${e.message || e}`); } await sleep(120); }
-const out = { app: "jangjeon-cockpit", kind: "picks", v: 1, date, slot, at: hm, ...r, pool: { top: top100.length, interest: pool.size - top100.length }, requests, errors: errors.slice(0, 30), note: "후보 표시 도구 · 자동 주문 0 · 투자 권유 아님 · 호가 10단계(R5) 1억 미만 = 탈락 · 못 받은 종목 = 보류", updatedAt: Date.now() };
+// 9.29-187 B8·14: 오늘 오른 이유 = 네이버 종목 뉴스 오늘 기사 1건(후보 위 20 + 주도 테마 대장 5 · 같은 날 직전 회차 캐시 30분 · 새로 받는 건 회차당 최대 NEWS_MAX)
+// 실측 2026-11-30 12:40 m.stock.naver.com/api/news/stock/466100?pageSize=3&page=1 = [{ items:[{ datetime, title, officeName, mobileNewsUrl }] }]
+const NEWS_TTL = 30, NEWS_MAX = 12, hmM = (t) => Number(String(t).slice(0, 2)) * 60 + Number(String(t).slice(3, 5));
+const newsCache = Object.fromEntries(Object.entries((prevDay && prevDay.newsCache) || {}).filter(([, v]) => v && Array.isArray(v.items) && v.got && hmM(hm) - hmM(v.got) >= 0 && hmM(hm) - hmM(v.got) < NEWS_TTL));
+let newsReq = 0;
+// 캐시 = 오늘 기사 최대 5건(제목·주소) · 고르기 = 제목에 그 종목 이름(테마 = 대장 뉴스 중 테마 오른 종목 이름 하나라도)
+const newsFor = async (code) => { if (!code) return null; if (newsCache[code]) return newsCache[code].items; if (newsReq >= NEWS_MAX) return null; newsReq++; try { const items = newsItemsOf(await get(`https://m.stock.naver.com/api/news/stock/${code}?pageSize=10&page=1`, { tries: 2 }), date); newsCache[code] = { got: hm, items }; await sleep(120); return items; } catch (e) { errors.push(`뉴스 ${code}: ${e.message || e}`); return null; } };
+const used = new Set();
+for (const p of r.picks.slice(0, 20)) { used.add(p.code); const n = newsPick(await newsFor(p.code), [p.name]); if (n) p.news = n; }
+for (const t of r.topThemes || []) if (t.leader) { used.add(t.leader.code); const n = newsPick(await newsFor(t.leader.code), [t.leader.name, ...(t.risers || []).map((x) => x.name)]); if (n) t.news = { ...n, of: t.leader.name }; }
+// 9.29-187 B10: 코스피·코스닥 장중 투자자별 합계(억원 · m.stock.naver.com/api/index/{KOSPI|KOSDAQ}/trend 실측 2026-11-30 12:37 KOSPI 개인 -12,836 · 외국인 +11,895 · 기관 -4,064)
+const mktFlow = {};
+for (const [k, c] of [["kospi", "KOSPI"], ["kosdaq", "KOSDAQ"]]) { try { const f = indexFlowOf(await get(`https://m.stock.naver.com/api/index/${c}/trend`, { tries: 2 }), date); if (f) mktFlow[k] = f; } catch (e) { errors.push(`지수 수급 ${c}: ${e.message || e}`); } }
+// 9.29-187 B9: 같은 날 직전 회차보다 새로 들어온 후보 = isNew · 빠진 후보 이름(최대 10)
+const prevRun = prevDay && prevDay.last && Array.isArray(prevDay.last.picks) ? prevDay.last : null;
+const prevCodes = prevRun ? new Set(prevRun.picks.map((p) => p.code)) : null;
+if (prevCodes) for (const p of r.picks) if (!prevCodes.has(p.code)) p.isNew = true;
+const nowCodes = new Set(r.picks.map((p) => p.code)), dropped = prevRun ? prevRun.picks.filter((p) => !nowCodes.has(p.code)).slice(0, 10).map((p) => p.name) : [];
+// 9.29-187 13·15: 주도 테마 순위 변화(직전 같은 날 회차) · 며칠째(최근 거래일 주도 테마 5 연속 · 2일↑만) · 오늘 처음 1위 된 시각(회차 기록 파일)
+const prevTop = prevDay && Array.isArray(prevDay.runs) && prevDay.runs.length ? prevDay.runs[prevDay.runs.length - 1].top5 : null;
+const newsKeep = Object.fromEntries(Object.entries(newsCache).filter(([c]) => used.has(c)));
+const tRec = themesRecOf(tPrev, { date, at: hm, slot, scanned: r.scanned, picks: r.picks, topThemes: r.topThemes || [], newsCache: newsKeep });
+(r.topThemes || []).forEach((t, i) => { t.move = rankMove(t.name, i, prevTop); const d = streakOf(tRec, t.name, date, prevBiz); if (d >= 2) t.days = d; if (i === 0 && tRec.days[date] && tRec.days[date].top1[t.name]) t.top1At = tRec.days[date].top1[t.name]; });
+
+const out = { app: "jangjeon-cockpit", kind: "picks", v: 1, date, slot, at: hm, ...r, mktFlow, dropped, scorecard: sc0, newsReq, pool: { top: top100.length, interest: pool.size - top100.length }, requests, errors: errors.slice(0, 30), note: "후보 표시 도구 · 자동 주문 0 · 투자 권유 아님 · 호가 10단계(R5) 1억 미만 = 탈락 · 못 받은 종목 = 보류", updatedAt: Date.now() };
 
 // 성과 기록: 같은 날·같은 회차는 그 줄만 바꿈 · 지난 줄에 다음 거래일 값 붙임(그 종목 일봉 다시 받음 · 최대 40종목)
 // 9.29-183 디렉터 「5분마다」: 장중 수시(5분마다) 결과는 picks.json 만 바꿈 · 성과 기록(picks-log)은 15:20·19:30 만(수시 줄이 하루 70여 줄 쌓여 400줄 한도로 옛 기록을 밀어내지 않게)
 const isLive = String(slot).startsWith("수시");
-const log = readJson("auto/observe/picks-log.json", { app: "jangjeon-cockpit", kind: "picks-log", v: 1, rows: [] });
 const row = { date, slot, at: hm, picks: r.picks.slice(0, 20).map((p) => ({ code: p.code, name: p.name, score: p.score, role: p.role, theme: p.theme, flags: p.flags, nature: p.nature, close: p.close, ...(slot === "19:30" && p.nxtPrice > 0 ? { base: p.nxtPrice } : {}) })) }; // 9.29-185 경미 + 게이트 r1 3: 19:30 줄만 base = 그 회차 NXT 가격 · 15:20 줄은 base 없음 → fillNext 가 그날 정규장 종가(옛 줄과 같은 기준)를 씀
 if (!isLive) log.rows = log.rows.filter((x) => !(x.date === date && x.slot === slot)).concat([row]).slice(-400);
 // 9.29-185 중대2·경미: 확정(final) 안 된 줄만 · 40일 넘은 줄은 건너뜀 표시(한도 40종목을 영영 못 채우는 옛 줄이 차지하지 않게)
@@ -162,10 +205,11 @@ const filled = isLive ? 0 : fillNext(log.rows, barsByCode, { runDate: date }); l
 
 console.log(`호가 기준 ${Math.round(r.obMin / 1e6) / 100}억(시장 ×${r.obRatio ?? "—"} · 오늘 ${r.marketAmt ?? "—"}억 · 쌓인 비율 ${Math.round(mt.elapsed * 1000) / 1000}(${mt.src}) · 평균 ${r.marketAvg20 ?? "—"}억 · ${obSrc})`); console.log(`검색기 ${date} ${slot}(${hm}) · 본 종목 ${r.scanned}(상위 ${top100.length} + 관심 ${pool.size - top100.length}) · 후보 ${r.picks.length} · 요청 ${requests} · 성과 채움 ${filled}`);
 for (const p of r.picks.slice(0, 10)) console.log(`  ${p.score} ${p.name} [${p.theme}${p.role ? " " + p.role : ""}] ${p.rate}%${p.upper ? "(상한)" : ""} · 배수 ${p.mult}${p.multLive ? "(장중 환산)" : ""}/${p.prevMult} · ${p.nature}${p.orderbook ? ` · 호가 ${Math.round(p.orderbook.sell / 1e6) / 100}/${Math.round(p.orderbook.buy / 1e6) / 100}억` : ""}${p.fEst ? " · 외국계 " + p.fEst.net : ""}${p.flags.length ? " · " + p.flags.join(" ") : ""}`);
-console.log("주도 테마(쏠림×상승): " + r.topThemes.map((t) => `${t.name} ${t.share}%·${t.rate}%`).join(" / ") + (r.thin.length ? " · 호가 얇아 뺌: " + r.thin.map((x) => x.name).join(",") : ""));
+console.log(`주도 테마(${r.themeSrc}): ` + r.topThemes.map((t, i) => `${i + 1}.${t.name} 점수 ${t.power}(가중 ${t.wRate ?? t.rate}% · 10%↑ ${t.up10 ?? "—"}${t.leader ? " · 대장 " + t.leader.name + " " + t.leader.rate + "%" : ""}${t.move !== null && t.move !== undefined ? " · " + t.move : ""})`).join(" / ") + (r.bigExcluded && r.bigExcluded.length ? " · 대형주 테마 뺌: " + r.bigExcluded.join(",") : "") + ` · 테마 목록 ${tList.length} · 상세 ${Object.keys(tDetail).length} · 뉴스 새로 ${newsReq} · ★점수 ${starOn ? "켬" : "보류(표본 " + sc0.starN + "/" + PICK.STAR_MIN_SAMPLES + ")"}` + (r.thin.length ? " · 호가 얇아 뺌: " + r.thin.map((x) => x.name).join(",") : ""));
 if (errors.length) console.log("참고(일부 실패):", errors.slice(0, 8).join(" / "));
 if (args.dry) { console.log("(--dry: 저장 안 함)"); process.exit(0); }
 writeJson("auto/picks.json", out); if (!isLive) writeJson("auto/observe/picks-log.json", log);
 if (slot === "15:20") writeJson("auto/observe/picks-1520.json", rec1520Of({ date, at: hm, obMin: r.obMin, obRatio: r.obRatio, stocks, thin: r.thin })); // 게이트 r1 2: 19:30 이 읽을 15:20 호가 기록(하나만 · date 칸으로 같은 날 확인)
-writeJson("auto/observe/picker-codes.json", codeCache); // 게이트 185 r2: 주석 안으로 들어가 저장 안 되던 것 되돌림(모든 회차 저장)
+writeJson("auto/observe/picker-codes.json", codeCache);
+writeJson("auto/observe/picks-themes.json", tRec); // 9.29-187 A7: 회차별 본 종목·테마별 개수(검증용 · 지난 날 요약만) // 게이트 185 r2: 주석 안으로 들어가 저장 안 되던 것 되돌림(모든 회차 저장)
 console.log("저장: auto/picks.json · auto/observe/picks-log.json" + (slot === "15:20" ? " · auto/observe/picks-1520.json" : ""));

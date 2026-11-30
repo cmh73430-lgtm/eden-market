@@ -20,6 +20,19 @@ export const PICK = {
   NEW60_MIN: 20,      // 9.29-185 60일 신고가는 직전 20거래일 이상 자료 있을 때만
   TOP_N: 100,         // R1 두 시장 거래대금 상위 100
   THEME_TOP: 5,
+  // 9.29-187 티켓 A5: 급등 +15%↑ 종목은 매도 호가가 원래 얇음(KH바텍 11-30 +19.8% · 대금 1225억 · 매도 10호가 0.71억 = 탈락 실례 · C팀) → 매수 쪽만 봄
+  OB_SURGE_RATE: 15,
+  // 9.29-187 A5: 전날 배수만으로 통과한 종목은 오늘 +3% 이상일 때만(스피어 +0.2%·휴림로봇 +1.8% 오선정 실례 · C팀)
+  PREV_ONLY_RATE: 3,
+  // 9.29-187 A6: ★ 대장 돌파 점수는 성과 표본(★ 붙은 후보의 확정 다음날 성과) 100건 쌓일 때까지 보류(표시만) · B팀 38건 ★ -0.5% vs 비★ +1.9% = 근거 없음
+  STAR_MIN_SAMPLES: 100,
+  // 9.29-187 A3: 대형주 테마 = 시총 상위 10종목 몫이 테마 거래대금의 50%↑ → 주도 테마에서 뺌(server/surge.js RANKC_TOP10_SHARE 0.5 와 같은 기준)
+  BIG10_SHARE: 0.5,
+  THEME_MIN_N: 3,     // 9.29-187 A1: 주도 테마 = 테마 구성 3종목↑(1~2종목 테마가 평균만 높아 1위 되는 것 막음)
+  // 9.29-187 A1 dry 실측(11-30 12:45): 김밥(냉동김밥 등) 거래대금 합 22억(한성기업 상한가 1종목) · 유심(USIM) 3억이 2·3위로 올라옴 → 돈 몰림 아님
+  THEME_MIN_VALUE: 500, // 테마 구성 거래대금 합 500억↑만 주도 테마
+  THEME_MIN_UP5: 2,     // +5%↑ 종목 2개↑(한 종목만 급등한 테마 제외)
+  THEME_DETAIL_MIN: 8,  // 상세 받을 테마 = 구성 8종목↑(요청 아낌 · 11-30 실측 유심 5·김밥 6종목 = 상세 받아도 돈 적어 빠짐)
 };
 
 // 9.29-185 전수검사 중대3·보통6: 장중 거래대금은 하루에 고르게 쌓이지 않음(아침 몰림) → 직선 환산(지난 분 ÷ 390) 대신 실측 곡선.
@@ -53,7 +66,7 @@ const avg = (xs) => { const v = xs.filter((x) => typeof x === "number"); return 
 
 // 그날(date) 지표. bars 에 그날이 없으면 null. todayValue(원)·todayRate·todayHigh 를 주면 그날 값 대신 씀(장중 회차).
 // liveFrac(0~1) = 장중 수시 회차의 「지금까지 쌓인 비율」(SHAPE_CURVE) · 주면 오늘 배수만 하루치로 환산(대금 표시는 지금까지 값 그대로) · 15:20·19:30 은 안 줌(판정 기준 그대로)
-export function metricsOf(bars, date, { todayValue = null, todayRate = null, todayHigh = null, nxtPrice = null, liveFrac = null } = {}) {
+export function metricsOf(bars, date, { todayValue = null, todayRate = null, todayHigh = null, nxtPrice = null, liveFrac = null, noHigh = false } = {}) {
   const B = Array.isArray(bars) ? bars.filter((b) => Array.isArray(b) && typeof b[0] === "string") : [];
   const i = B.findIndex((b) => b[0] === date);
   if (i < 0) return null;
@@ -89,6 +102,7 @@ export function metricsOf(bars, date, { todayValue = null, todayRate = null, tod
     mult: val !== null && a20 ? r1(val / (liveFrac > 0 && liveFrac < 1 ? liveFrac : 1) / a20) : null, multLive: !!(todayValue !== null && liveFrac > 0 && liveFrac < 1), prevMult: pval !== null && a20 ? r1(pval / a20) : null,
     up10N: up10.length, up10Recent: recent, new60, high60Days: h60.length,
     breakout: peak20 === null ? null : high > peak20, // R9 전고점(직전 20일 고가) 돌파
+    fromHigh: noHigh || !(high > 0) || !(closeNow > 0) ? null : r1(Math.min(0, (closeNow / high - 1) * 100)), // 9.29-187 B10 「오늘 고점 대비 -N%」(추격 주의 · 고가 = 오늘 일봉 고가 · 19:30 = NXT 가격 포함 · 고가 모르면 null)
     listedDays: i + 1, // 받은 자료 안에서 몇 번째 거래일(자료 시작이 상장일일 때만 「상장 n일」 뜻)
     next: next ? { date: next[0], close: r1(pct(next[4], t[4])), high: r1(pct(next[2], t[4])), open: r1(pct(next[1], t[4])) } : null,
   };
@@ -107,7 +121,8 @@ const isFirst = (n) => n === "첫 급등" || n === "전날 첫 급등";
 const isCont = (n) => n === "연속 급등" || n === "5일 내 재급등" || n === "재급등";
 
 // R2 + 오늘 상승: 후보 자격. 보고서 개별주 10건 = 전부 배수(오늘/전날) ≥ 3.7 · 오늘 등락 > 0(최소 제주은행 +4.0·진에어 +2.8) → 이 두 조건만 걸러내기 · 나머지는 점수·표시
-export const qualifies = (m) => !!m && ((m.mult ?? 0) >= PICK.MULT_MIN || (m.prevMult ?? 0) >= PICK.MULT_MIN) && (m.rate ?? 0) > 0;
+// 9.29-187 A5: 전날 배수만 3↑(오늘 배수 3 미만)이면 오늘 +3%↑ 일 때만(스피어 +0.2%·휴림로봇 +1.8% 실례) · 보고서 정답 중 전날 배수형(한진칼 11-09 오늘 2.8·전날 4.3·+9.8%)은 그대로 통과
+export const qualifies = (m) => !!m && (m.rate ?? 0) > 0 && ((m.mult ?? 0) >= PICK.MULT_MIN || ((m.prevMult ?? 0) >= PICK.MULT_MIN && (m.rate ?? 0) >= PICK.PREV_ONLY_RATE));
 
 // 수급 비율(그날 거래량 대비 순매수 % · 보고서 6절과 같은 자) — trend 한 줄 {date, frgn, inst, indi, vol}
 // 9.29-179: 그날 줄이 없으면(네이버 = 장중엔 어제까지만 · 11-25 11:2x 실측) 그 앞 가장 최근 줄 = 「전날 수급」(date 칸으로 표시 · R10 점수는 그날 줄일 때만)
@@ -158,7 +173,9 @@ export function orderbookOf(j) {
 
 // 테마 정하기: 관심 테마(설정 · 먼저) → 네이버 테마 구성표(후보끼리 가장 많이 겹치는 테마 · 넓은 이름 제외) → 「미분류 급등」
 // 9.29-185 보통7: aliases = 관심 테마 → 네이버 테마 짝 표(config/picker-themes.json aliases · 예: 원전 → 원자력발전) · 짝 표에 있으면 그것 · 없을 때만 184 「이름(…)」 자동 합침
-export function assignThemes(cands, { interest = {}, map = null, generic = /지주사|밸류업|대표주|신규상장/, aliases = {} } = {}) {
+// 9.29-187 A2(A팀 원인①): today = 네이버 테마 목록의 오늘 값(Map 이름 → { rate: 테마 평균 등락률, rise: 오른 종목 수, total }) · 주면 「본 종목에 많이 걸린 넓은 테마」 대신 오늘 실제로 움직인 테마(평균 등락률 큰 순 · 오른 종목 2↑ · 구성 3↑) 우선
+//   예: 아톤·드림시큐리티 = 보안주(정보)(본 종목 52) ✕ → 양자암호/양자컴퓨팅(11-30 12:37 실측 평균 +11.48% · 26종목 중 25 오름) · today 없으면 예전 규칙(본 종목에 많이 걸린 테마)
+export function assignThemes(cands, { interest = {}, map = null, generic = /지주사|밸류업|대표주|신규상장/, aliases = {}, today = null } = {}) {
   const byName = new Map(); for (const [th, names] of Object.entries(interest || {})) for (const n of names || []) if (!byName.has(n)) byName.set(n, th);
   const codeThemes = new Map();
   for (const t of (map && Array.isArray(map.themes) ? map.themes : [])) { if (generic.test(t.name)) continue; for (const c of t.codes || []) { if (!codeThemes.has(c)) codeThemes.set(c, []); codeThemes.get(c).push(t.name); } }
@@ -169,6 +186,11 @@ export function assignThemes(cands, { interest = {}, map = null, generic = /지�
   const canonOf = (th) => { if (canon.has(th)) return canon.get(th); const al = aliases && typeof aliases[th] === "string" && aliases[th] ? aliases[th] : null; const hit = al ? al : naverNames.includes(th) ? th : naverNames.filter((n) => n.startsWith(th + "(")).sort((a, b) => (inPool.get(b) || 0) - (inPool.get(a) || 0) || a.localeCompare(b))[0] || th; canon.set(th, hit); return hit; };
   for (const c of cands) {
     if (byName.has(c.name)) { c.theme = canonOf(byName.get(c.name)); c.themeSrc = "관심"; continue; }
+    if (today && today.size) {
+      const tv = (n) => today.get(n), live = (codeThemes.get(c.code) || []).filter((n) => { const t = tv(n); return t && t.total >= PICK.THEME_MIN_N && t.rise >= 2 && t.rate > 0; });
+      live.sort((a, b) => tv(b).rate - tv(a).rate || tv(b).rise / tv(b).total - tv(a).rise / tv(a).total || (inPool.get(b) || 0) - (inPool.get(a) || 0) || a.localeCompare(b));
+      if (live.length) { c.theme = live[0]; c.themeSrc = "네이버 오늘"; continue; }
+    }
     const ths = (codeThemes.get(c.code) || []).slice().sort((a, b) => (inPool.get(b) || 0) - (inPool.get(a) || 0) || a.localeCompare(b));
     if (ths.length && (inPool.get(ths[0]) || 0) >= 2) { c.theme = ths[0]; c.themeSrc = "네이버"; } else { c.theme = "미분류 급등"; c.themeSrc = null; }
   }
@@ -176,12 +198,14 @@ export function assignThemes(cands, { interest = {}, map = null, generic = /지�
 }
 
 // R6 대장·후속(테마 안 후보끼리 거래대금 순) · R12 짝꿍(테마 안 상한가 묶인 종목이 있으면 상한가 아닌 최고 상승 후보) · 점수 · 표시
-export function rankAndScore(cands, { closing = false } = {}) {
+export function rankAndScore(cands, { closing = false, starOn = false } = {}) {
   const groups = new Map();
   for (const c of cands) { if (!groups.has(c.theme)) groups.set(c.theme, []); groups.get(c.theme).push(c); }
   for (const [th, g] of groups) {
     const ok = g.filter((c) => c.ok).sort((a, b) => (b.m.valueEok ?? 0) - (a.m.valueEok ?? 0));
     ok.forEach((c, k) => { c.role = th === "미분류 급등" ? null : k === 0 ? "대장" : k <= 2 ? "후속" : null; c.rank = k + 1; });
+    // 9.29-187 A5(C팀 「단독 테마 자동 대장 +15 · 오늘 배수 3 미만에도 대장」): 테마 안 후보가 혼자인데 오늘 배수 3 미만이면 대장 안 붙임(전날 배수로만 들어온 종목)
+    if (ok.length === 1 && ok[0].role === "대장" && !((ok[0].m.mult ?? 0) >= PICK.MULT_MIN)) { ok[0].role = null; ok[0].soloWeak = true; }
     if (ok.length >= 2 && th !== "미분류 급등") { const byRate = ok.slice().sort((a, b) => (b.m.rate ?? 0) - (a.m.rate ?? 0))[0]; if (byRate === ok[0]) ok[0].sameTop = true; } // 조사 #3(홍인기 강의 등 · 검증 근거 없음 → 표시만)
     const limit = g.filter((c) => (c.m.rate ?? 0) >= PICK.LIMIT_RATE && qualifies(c.m)); // 게이트 179 참고: 거래대금 배수 미달 상한가는 대장 아님 → 짝꿍 안 만듦
     if (limit.length && th !== "미분류 급등") {
@@ -202,9 +226,10 @@ export function rankAndScore(cands, { closing = false } = {}) {
       mult: Math.round(30 * Math.min(Math.max(m.mult ?? 0, m.prevMult ?? 0) / 10, 1)),
       strong: strong ? 20 : 0, new60: m.new60 ? 15 : 0,
       role: c.role === "대장" ? 15 : c.role === "후속" ? 8 : 0,
-      star: star ? 10 : 0, cobuy: cobuy ? 10 : 0, warn: warn ? -10 : 0, retail: retailOnly ? -10 : 0,
+      star: star && starOn ? 10 : 0, cobuy: cobuy ? 10 : 0, warn: warn ? -10 : 0, retail: retailOnly ? -10 : 0,
     };
     c.score = Object.values(parts).reduce((s, x) => s + x, 0); c.parts = parts;
+    c.starHeld = !!star && !starOn; // 9.29-187 A6: 표본 100건 전 = 표시만(점수 0)
     c.flags = [star && "★ 대장 돌파", warn && "⚠ 첫급등 종배 주의", c.mateOf && "짝꿍 후보", retailOnly && "⚠ 개인만 매수(외·기 매도)", c.sameTop && "대장 일치(상승·대금 1위)"].filter(Boolean);
     c.flowScored = big; // R10 중소형은 표시만
   }
@@ -212,13 +237,14 @@ export function rankAndScore(cands, { closing = false } = {}) {
 }
 
 // 한 회차 전부: stocks = [{ code, name, cap(억|null), bars, trend, live?:{value원, rate, high, nxtRate} }]
-export function pick(stocks, { date, slot = null, interest = {}, map = null, indexNames = ["SK하이닉스", "삼성전자", "삼성전기"], nasdaq = null, obMin = PICK.ORDERBOOK_MIN, aliases = {} } = {}) {
+// 9.29-187: board = themeBoardOf() 결과(네이버 테마 목록·상세 · 있으면 주도 테마를 테마 구성 전체로 · 종목 테마 배정을 오늘 움직임으로) · starOn = ★ 점수 켬(표본 100건↑)
+export function pick(stocks, { date, slot = null, interest = {}, map = null, indexNames = ["SK하이닉스", "삼성전자", "삼성전기"], nasdaq = null, obMin = PICK.ORDERBOOK_MIN, aliases = {}, board = null, starOn = false } = {}) {
   const closing = slot === "15:20" || slot === "19:30";
   const idx = new Set(indexNames);
   const all = [];
   for (const s of stocks || []) {
     const lv = s.live || {};
-    const m = metricsOf(s.bars, date, { todayValue: lv.value ?? null, todayRate: lv.rate ?? null, todayHigh: lv.high ?? null, nxtPrice: lv.nxtPrice ?? null, liveFrac: lv.frac ?? null });
+    const m = metricsOf(s.bars, date, { todayValue: lv.value ?? null, todayRate: lv.rate ?? null, todayHigh: lv.high ?? null, nxtPrice: lv.nxtPrice ?? null, liveFrac: lv.frac ?? null, noHigh: lv.noHigh === true });
     if (!m) continue;
     const vol = (s.bars.find((b) => b[0] === date) || [])[5];
     all.push({ code: s.code, name: s.name, market: s.market || null, cap: s.cap ?? null, m, nature: natureOf(m), flow: flowOf(s.trend, date, vol), nxtRate: lv.nxtRate ?? null, ob: s.ob || null, ok: !idx.has(s.name) && qualifies(m), isIndex: idx.has(s.name), firstBar: (s.bars[0] || [])[0] || null, upper: lv.upper === true, forceThin: s.forceThin === true, inTop: s.inTop !== false, nxtPrice: lv.nxtPrice ?? null, fEst: s.fEst || null });
@@ -226,25 +252,28 @@ export function pick(stocks, { date, slot = null, interest = {}, map = null, ind
   // R5 호가(9.29-179 · 네이버 askingPrice): 매수·매도 10호가 합이 각각 1억 미만이면 탈락 · 호가 못 받은 종목 = 판정 보류(그대로 둠)
   const thin = [];
   // 9.29-185 전수검사 (가): 상한가 종목은 매도 잔량이 원래 0 근처(팔 사람 없음) → 매도 검사 생략 · 매수만(네이버 priceTop compareToPreviousPrice.name === "UPPER_LIMIT" · 실측 안랩 11-25 「상한」 UPPER_LIMIT)
-  for (const c of all) if (c.ok && (c.forceThin || (c.ob && ((!c.upper && c.ob.sell < obMin) || c.ob.buy < obMin)))) { /* 185r1: forceThin = 19:30 에 15:20 에서 얇아 뺀 종목(그대로 뺌) */ c.ok = false; thin.push({ code: c.code, name: c.name, sell: c.ob.sell, buy: c.ob.buy }); }
+  for (const c of all) if (c.ok && (c.forceThin || (c.ob && ((!c.upper && !((c.m.rate ?? 0) >= PICK.OB_SURGE_RATE) && c.ob.sell < obMin) || c.ob.buy < obMin)))) { /* 9.29-187 A5: +15%↑ 급등도 매수만 */ /* 185r1: forceThin = 19:30 에 15:20 에서 얇아 뺀 종목(그대로 뺌) */ c.ok = false; thin.push({ code: c.code, name: c.name, sell: c.ob.sell, buy: c.ob.buy }); }
   // 테마는 지수관련주 뺀 본 종목 전부에 붙임(주도 테마 = 거래대금 쏠림 × 상승 · 디렉터 11-25) · 대장·후속·점수는 후보끼리
   const body = all.filter((c) => !c.isIndex);
-  assignThemes(body, { interest, map, aliases }); rankAndScore(body, { closing });
+  assignThemes(body, { interest, map, aliases, today: board && board.today && board.today.size ? board.today : null }); rankAndScore(body, { closing, starOn });
   const pool = body.filter((c) => c.ok);
   pool.sort((a, b) => b.score - a.score || (b.m.valueEok ?? 0) - (a.m.valueEok ?? 0));
   // 주도 테마(디렉터 11-25 「거래대금 쏠리고 상승이 테마중 제일 좋은거」): 테마별 본 종목 거래대금 합 × 평균 등락률(플러스만) 큰 순 · 두 숫자 다 표시
   const themes = new Map(), totalV = body.reduce((a, c) => a + (c.m.valueEok ?? 0), 0) || 1;
   for (const c of body) if (c.theme !== "미분류 급등" && c.inTop) { /* 9.29-185 경미: 상위 100 밖 관심 종목(설정으로 끌어온 것)은 주도 테마 합계에서 뺌(돈 쏠림 = 상위 100 기준) */ const t = themes.get(c.theme) || { name: c.theme, value: 0, rates: [], n: 0, cand: 0 }; t.value += c.m.valueEok ?? 0; if (c.m.rate !== null) t.rates.push(c.m.rate); t.n++; if (c.ok) t.cand++; themes.set(c.theme, t); }
-  const topThemes = [...themes.values()].map((t) => { const rate = r1(avg(t.rates)); return { name: t.name, valueEok: t.value, share: r1((t.value / totalV) * 100), rate, n: t.n, cand: t.cand, upN: t.rates.filter((x) => x > 0).length, downN: t.rates.filter((x) => x < 0).length, /* 9.29-186 디렉터 「총 몇개중 몇개 오르는지 몇개 하락하는지」 */ upRatio: t.rates.length ? Math.round((t.rates.filter((x) => x > 0).length / t.rates.length) * 100) : null, /* 조사 #2 테마 안 오른 종목 비율(키움 테마그룹 화면 기준 · 표시만) */ power: rate > 0 ? Math.round((t.value / totalV) * 100 * rate * 10) / 10 : 0 }; })
+  const topThemesOld = [...themes.values()].map((t) => { const rate = r1(avg(t.rates)); return { name: t.name, valueEok: t.value, share: r1((t.value / totalV) * 100), rate, n: t.n, cand: t.cand, upN: t.rates.filter((x) => x > 0).length, downN: t.rates.filter((x) => x < 0).length, /* 9.29-186 디렉터 「총 몇개중 몇개 오르는지 몇개 하락하는지」 */ upRatio: t.rates.length ? Math.round((t.rates.filter((x) => x > 0).length / t.rates.length) * 100) : null, /* 조사 #2 테마 안 오른 종목 비율(키움 테마그룹 화면 기준 · 표시만) */ power: rate > 0 ? Math.round((t.value / totalV) * 100 * rate * 10) / 10 : 0 }; })
     .filter((t) => t.rate > 0 && t.n >= 2).sort((a, b) => b.power - a.power || b.valueEok - a.valueEok).slice(0, PICK.THEME_TOP);
+  // 9.29-187 A1: 네이버 테마 상세(구성 전체 · 상위 100 밖 포함)가 있으면 그것으로 · 없으면(받기 실패) 예전 방식(상위 100 안 합계)
+  const boardTop = board && Array.isArray(board.themes) && board.themes.length ? board.themes.filter((t) => !t.excluded && !t.small).slice(0, PICK.THEME_TOP).map((t) => ({ ...t, cand: body.filter((c) => c.ok && c.theme === t.name).length })) : null;
+  const topThemes = boardTop || topThemesOld;
   const index = all.filter((c) => c.isIndex).map((c) => ({ code: c.code, name: c.name, rate: c.m.rate, crash: (c.m.rate ?? 0) <= PICK.CRASH_RATE, flow: c.flow, valueEok: c.m.valueEok, mult: c.m.mult }));
   // R11: 받은 일봉이 상장일부터 시작(첫 줄이 받은 범위 시작보다 늦음)하고 그날이 상장 3거래일 안
   const newList = all.filter((c) => c.m.listedDays <= PICK.NEW_LIST_DAYS && c.firstBar && c.firstBar > (stocks.find((s) => s.code === c.code).from || "")).map((c) => ({ code: c.code, name: c.name, day: c.m.listedDays, rate: c.m.rate, valueEok: c.m.valueEok }));
   const card = (c) => ({ code: c.code, name: c.name, theme: c.theme, themeSrc: c.themeSrc, role: c.role, score: c.score, parts: c.parts, flags: c.flags,
     rate: c.m.rate, prevRate: c.m.prevRate, nxtRate: c.nxtRate, valueEok: c.m.valueEok, mult: c.m.mult, prevMult: c.m.prevMult, new60: c.m.new60, breakout: c.m.breakout,
     nature: c.nature, up10N: c.m.up10N, market: c.market, cap: c.cap, flow: c.flow, flowScored: c.flowScored, mateOf: c.mateOf || null, close: c.m.close,
-    orderbook: c.ob || null, chart: c.m.chart, multLive: c.m.multLive || false, upper: c.upper || false, nxtPrice: c.nxtPrice, fEst: c.fEst });
-  return { date, slot, picks: pool.map(card), topThemes, index, nasdaq, newList, thin, obMin, scanned: all.length };
+    orderbook: c.ob || null, chart: c.m.chart, multLive: c.m.multLive || false, upper: c.upper || false, nxtPrice: c.nxtPrice, fEst: c.fEst, fromHigh: c.m.fromHigh ?? null, starHeld: c.starHeld || false });
+  return { date, slot, picks: pool.map(card), topThemes, themeSrc: boardTop ? "네이버 테마 구성 전체" : "거래대금 상위 100 안", bigExcluded: board && Array.isArray(board.themes) ? board.themes.filter((t) => t.excluded).slice(0, 5).map((t) => t.name) : [], index, nasdaq, newList, thin, obMin, scanned: all.length, starOn };
 }
 
 // 9.29-185 게이트 r1: 19:30 은 15:20 회차 호가를 따로 둔 파일(auto/observe/picks-1520.json)에서 읽음(picks.json 은 늦게 온 예약·수시가 덮을 수 있음)
@@ -276,4 +305,125 @@ export function fillNext(logRows, barsByCode, { runDate = null } = {}) {
     p.next = { date: n[0], close: r1(pct(n[4], base)), high: r1(pct(n[2], base)), open: r1(pct(n[1], base)), base, final: true }; delete p.nextSkip; filled++;
   }
   return filled;
+}
+
+// ===== 9.29-187 테마 정확도 + 화면 추가(티켓 187 · 근거 work/도구/187/검토_종목테마.md A·B·C팀) =====
+const nn = (x) => { if (x === null || x === undefined || x === "" || x === "N/A") return null; const v = Number(String(x).replace(/[,+%]/g, "")); return Number.isFinite(v) ? v : null; };
+export const THEME_GENERIC = /지주사|밸류업|대표주|신규상장/; // server/surge.js GENERIC_RE 와 같은 목록
+// 네이버 테마 목록 한 쪽(m.stock.naver.com/api/stocks/theme?page=N&pageSize=100) → [{ no, name, total, rate, rise, fall }]
+// 실측 2026-11-30 12:37: groups[] = { no:426, name:"양자암호/양자컴퓨팅", totalCount:26, changeRate:"11.48", riseCount:25, fallCount:1 } · changeRate 큰 순 · 3쪽 ≈ 265 테마
+export function parseThemeList(pages) {
+  const out = [], seen = new Set();
+  for (const j of Array.isArray(pages) ? pages : []) for (const g of (j && Array.isArray(j.groups) ? j.groups : [])) {
+    if (!g || g.no === undefined || !g.name || seen.has(g.no)) continue; seen.add(g.no);
+    out.push({ no: g.no, name: String(g.name).trim(), total: nn(g.totalCount) ?? 0, rate: nn(g.changeRate), rise: nn(g.riseCount) ?? 0, fall: nn(g.fallCount) ?? 0 });
+  }
+  return out;
+}
+// 테마 상세(m.stock.naver.com/api/stocks/theme/{no}?page=1&pageSize=100) → 구성 종목 [{ code, name, rate, value(억), cap(억), upper }]
+// 실측 2026-11-30 12:37 theme/426: stocks[] = { itemCode, stockName, fluctuationsRatio:"29.97", accumulatedTradingValueRaw:"32186000000"(원), marketValueRaw(원), compareToPreviousPrice.name:"UPPER_LIMIT" }
+export function parseThemeDetail(j) {
+  return (j && Array.isArray(j.stocks) ? j.stocks : []).filter((s) => s && s.itemCode).map((s) => {
+    const v = nn(s.accumulatedTradingValueRaw), vm = nn(s.accumulatedTradingValue), cap = nn(s.marketValueRaw);
+    return { code: String(s.itemCode), name: String(s.stockName || ""), rate: nn(s.fluctuationsRatio), value: v !== null ? Math.round(v / 1e6) / 100 : vm !== null ? Math.round(vm) / 100 : null, cap: cap !== null ? Math.round(cap / 1e8) : nn(s.marketValue), upper: !!(s.compareToPreviousPrice && s.compareToPreviousPrice.name === "UPPER_LIMIT") };
+  });
+}
+// 상세 받을 테마 고르기(요청 상한): 넓은 이름 빼고 구성 3↑ · 평균 등락률 큰 순 nRate + 오른 종목 수 큰 순 nRise(겹치면 한 번) · 최대 max
+export function themesToDetail(list, { nRate = 10, nRise = 3, max = 12 } = {}) {
+  const ok = (list || []).filter((t) => t && !THEME_GENERIC.test(t.name) && t.total >= PICK.THEME_DETAIL_MIN && (t.rate ?? 0) > 0);
+  const a = ok.slice().sort((x, y) => y.rate - x.rate).slice(0, nRate), b = ok.slice().sort((x, y) => y.rise - x.rise || y.rate - x.rate).slice(0, nRise);
+  const out = []; for (const t of [...a, ...b]) if (!out.some((x) => x.no === t.no)) out.push(t);
+  return out.slice(0, max);
+}
+// 테마 판: list = parseThemeList · details = { no: parseThemeDetail 결과 } · top10 = Set(시총 상위 10 코드)
+// 점수(power) = 대금 가중 등락률(Σ 대금×등락 ÷ Σ 대금 · 구성 전체) + 10%↑ 종목 수 — B팀 고칠 방향 「네이버 구성 전체 대금 가중 등락 + 10%↑ 종목 수(겹쳐 소속)」
+// 한 종목이 여러 테마에 있으면 테마마다 셈 · 시총 상위 10 몫 50%↑ = excluded(A3 · server/surge.js RANKC_TOP10_SHARE) · 대장 = 그 테마 안 오른 종목 중 거래대금 1위(rankAndScore 대장 = 후보끼리 거래대금 순과 같은 자)
+export function themeBoardOf({ list = [], details = {}, top10 = new Set() } = {}) {
+  const today = new Map(); for (const t of list || []) if (t && t.name && !THEME_GENERIC.test(t.name)) today.set(t.name, { rate: t.rate ?? 0, rise: t.rise, total: t.total });
+  const themes = [];
+  for (const t of list || []) {
+    const st = details && details[t.no]; if (!Array.isArray(st) || !st.length || THEME_GENERIC.test(t.name)) continue;
+    const rated = st.filter((s) => typeof s.rate === "number"); if (rated.length < PICK.THEME_MIN_N) continue;
+    const V = rated.reduce((a, s) => a + (s.value > 0 ? s.value : 0), 0);
+    const wRate = V > 0 ? rated.reduce((a, s) => a + (s.value > 0 ? s.value * s.rate : 0), 0) / V : avg(rated.map((s) => s.rate));
+    const big = rated.reduce((a, s) => a + (top10.has(s.code) && s.value > 0 ? s.value : 0), 0);
+    const up = rated.filter((s) => s.rate > 0), up10 = rated.filter((s) => s.rate >= PICK.RATE_STRONG).length, upperN = rated.filter((s) => s.upper || s.rate >= PICK.LIMIT_RATE).length;
+    const lead = up.slice().sort((a, b) => (b.value ?? 0) - (a.value ?? 0))[0] || null;
+    themes.push({ no: t.no, name: t.name, n: rated.length, total: t.total, valueEok: Math.round(V), rate: r1(avg(rated.map((s) => s.rate))), wRate: r1(wRate), upN: up.length, downN: rated.filter((s) => s.rate < 0).length, up10, upperN,
+      upRatio: Math.round((up.length / rated.length) * 100), power: r1(wRate + up10), big10: V > 0 ? r1((big / V) * 100) : 0, excluded: V > 0 && big / V >= PICK.BIG10_SHARE, small: V < PICK.THEME_MIN_VALUE || rated.filter((s) => s.rate >= 5).length < PICK.THEME_MIN_UP5,
+      leader: lead ? { code: lead.code, name: lead.name, rate: lead.rate, upper: lead.upper || lead.rate >= PICK.LIMIT_RATE } : null,
+      risers: up.slice().sort((a, b) => b.rate - a.rate || (b.value ?? 0) - (a.value ?? 0)).slice(0, 15).map((s) => ({ code: s.code, name: s.name, rate: s.rate, valueEok: s.value === null ? null : Math.round(s.value) })) });
+  }
+  themes.sort((a, b) => b.power - a.power || b.valueEok - a.valueEok);
+  return { today, themes };
+}
+// 그날 움직인 테마 구성을 theme-map 에 덧붙임(상세 받은 테마 = 오늘 네이버 구성 · 묵은 표에 없던 새 종목도 배정 · A팀 원인③)
+export function mergeMap(map, list, details) {
+  const themes = (map && Array.isArray(map.themes) ? map.themes : []).map((t) => ({ ...t, codes: [...(t.codes || [])] }));
+  for (const t of list || []) { const st = details && details[t.no]; if (!Array.isArray(st)) continue; let m = themes.find((x) => x.no === t.no || x.name === t.name); if (!m) { m = { no: t.no, name: t.name, codes: [] }; themes.push(m); } for (const s of st) if (!m.codes.includes(s.code)) m.codes.push(s.code); }
+  return { ...(map || {}), themes };
+}
+// 종목 뉴스(m.stock.naver.com/api/news/stock/{code}?pageSize=5&page=1) → 오늘 기사 중 가장 최근 1건 { title, url, office, at } | null
+// 실측 2026-11-30 12:40: [ { total, items:[{ officeName, datetime:"202611300927", title, mobileNewsUrl }] } ] · 오늘(date) 기사 없으면 null(지난 기사로 지어내지 않음)
+// dry 실측(11-30 12:45): 「가장 최근 기사」만 고르면 시황 기사(「코스피, 증안펀드 기대감에…」·「인기 검색 종목 20選」)가 걸림 → 오늘 기사 목록(newsItemsOf · 최대 5)에서 제목에 종목 이름이 든 것만(newsPick · 없으면 null)
+export function newsItemsOf(j, date) {
+  const d8 = String(date || "").replace(/-/g, ""), items = [];
+  const dec = (t) => String(t).replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  for (const g of Array.isArray(j) ? j : []) for (const it of (g && Array.isArray(g.items) ? g.items : [])) if (it && it.title && String(it.datetime || "").startsWith(d8)) {
+    const url = /^https:\/\/n\.news\.naver\.com\//.test(String(it.mobileNewsUrl || "")) ? String(it.mobileNewsUrl) : it.officeId && it.articleId ? `https://n.news.naver.com/mnews/article/${it.officeId}/${it.articleId}` : null;
+    if (url) items.push({ title: dec(it.title).slice(0, 80), url, office: it.officeName || null, at: String(it.datetime).slice(8, 10) + ":" + String(it.datetime).slice(10, 12), dt: String(it.datetime) });
+  }
+  items.sort((a, b) => (a.dt < b.dt ? 1 : -1));
+  return items.slice(0, 5).map(({ dt, ...x }) => x);
+}
+export function newsPick(items, names) {
+  const ns = (names || []).filter((n) => typeof n === "string" && n.length >= 2);
+  return (items || []).find((it) => ns.some((n) => it.title.includes(n))) || null;
+}
+export const newsOf = (j, date, names) => newsPick(newsItemsOf(j, date), names);
+// 지수 투자자별(m.stock.naver.com/api/index/{KOSPI|KOSDAQ}/trend) → { indi, frgn, inst } 억원 · bizdate 가 그날일 때만
+// 실측 2026-11-30 12:37 KOSPI: { bizdate:"20261130", personalValue:"-12,836", foreignValue:"+11,895", institutionalValue:"-4,064" } · 단위 억원(같은 날 11:52 뉴스1 「외국인 8800억 사자」와 같은 자릿수)
+export function indexFlowOf(j, date) {
+  if (!j || String(j.bizdate || "") !== String(date || "").replace(/-/g, "")) return null;
+  const v = { indi: nn(j.personalValue), frgn: nn(j.foreignValue), inst: nn(j.institutionalValue) };
+  return v.indi === null && v.frgn === null && v.inst === null ? null : v;
+}
+// 지난 후보 성적표(B11): picks-log 확정(next.final) 줄 → 다음 날 종가 평균·승률(종가 > 0)·표본 수 · 대장/후속/그 밖 · starN = ★ 붙은 확정 표본 수(A6 점수 켜는 기준)
+export function scorecardOf(rows) {
+  const g = { all: [], 대장: [], 후속: [], 기타: [] }; let star = 0;
+  for (const r of Array.isArray(rows) ? rows : []) for (const p of r.picks || []) {
+    if (!(p.next && p.next.final && typeof p.next.close === "number")) continue;
+    g.all.push(p.next.close); g[p.role === "대장" ? "대장" : p.role === "후속" ? "후속" : "기타"].push(p.next.close);
+    if ((p.flags || []).some((f) => String(f).startsWith("★"))) star++;
+  }
+  const one = (xs) => (xs.length ? { n: xs.length, avg: r1(xs.reduce((a, x) => a + x, 0) / xs.length), win: Math.round((xs.filter((x) => x > 0).length / xs.length) * 100) } : { n: 0, avg: null, win: null });
+  return { all: one(g.all), lead: one(g.대장), follow: one(g.후속), other: one(g.기타), starN: star, min: PICK.STAR_MIN_SAMPLES };
+}
+// 직전 회차 대비 순위 변화(13): prevNames = 직전 같은 날 회차 주도 테마 이름 순 · 돌려줌 = 숫자(+ 오름 · - 내림 · 0 같음) | "NEW" | null(직전 없음)
+export function rankMove(name, idx, prevNames) {
+  if (!Array.isArray(prevNames)) return null;
+  const k = prevNames.indexOf(name); return k < 0 ? "NEW" : k - idx;
+}
+// 회차 기록 파일(7 · auto/observe/picks-themes.json): 오늘 회차들(시각·본 종목·후보·주도 테마 5·후보 테마별 개수 상위 12) + 날짜별 마지막 주도 테마 5·처음 1위 된 시각 · 최근 THEMES_DAYS 일만 · 지난 날은 요약만
+export const THEMES_DAYS = 10;
+// 9.29-187 B9·8: last = 이 회차 후보(코드·이름 · 다음 회차 NEW·빠짐 원천) · newsCache = 오늘 뉴스 캐시(다음 회차가 30분 안이면 다시 안 받음) — picks.json 은 안 읽음(185r1 원칙)
+export function themesRecOf(prev, { date, at, slot, scanned, picks = [], topThemes = [], newsCache = null }) {
+  const rec = prev && prev.kind === "picks-themes" && prev.days && typeof prev.days === "object" ? prev : { app: "jangjeon-cockpit", kind: "picks-themes", v: 1, days: {} };
+  const d = rec.days[date] || { top5: [], top1: {}, runs: [] };
+  const names = topThemes.map((t) => t.name), cnt = {}; for (const p of picks) if (p.theme) cnt[p.theme] = (cnt[p.theme] || 0) + 1;
+  const counts = Object.fromEntries(Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 12));
+  d.runs = (d.runs || []).filter((r) => r.at !== at).concat([{ at, slot, scanned, cand: picks.length, top5: names, counts }]).slice(-100);
+  if (names[0] && !(d.top1 || {})[names[0]]) d.top1 = { ...(d.top1 || {}), [names[0]]: at };
+  if (String(slot) !== "19:30" || !(d.top5 || []).length) d.top5 = names; // 날짜 마지막 주도 테마 = 장중·15:20 마지막(19:30 은 덮지 않음 · 그날 첫 기록이면 넣음)
+  d.at = at; d.last = { at, picks: picks.map((p) => ({ code: p.code, name: p.name })) }; if (newsCache) d.newsCache = newsCache; rec.days[date] = d;
+  for (const k of Object.keys(rec.days).sort().slice(0, -THEMES_DAYS)) delete rec.days[k];
+  for (const k of Object.keys(rec.days)) if (k !== date) { delete rec.days[k].runs; delete rec.days[k].last; delete rec.days[k].newsCache; }
+  rec.updatedAt = Date.now();
+  return rec;
+}
+// 며칠째(15): 오늘 포함 · 앞 거래일(prevBiz 로 하루씩 뒤로) 기록의 주도 테마 5 안에 이어서 있던 날 수 · 기록 끊기면 멈춤
+export function streakOf(rec, name, date, prevBiz) {
+  let n = 1, d = date;
+  for (let k = 0; k < 30; k++) { d = prevBiz(d); const x = rec && rec.days && rec.days[d]; if (!x || !Array.isArray(x.top5) || !x.top5.includes(name)) break; n++; }
+  return n;
 }

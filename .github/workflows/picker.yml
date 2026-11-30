@@ -40,6 +40,7 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add auto/picks.json auto/observe/picks-log.json auto/observe/picker-codes.json 2>/dev/null || true
           git add auto/observe/picks-1520.json 2>/dev/null || true  # 185 게이트 r1: 15:20 호가 기록 · 따로 add(파일이 아직 없으면 한 줄에 같이 쓴 add 가 통째로 실패함)
+          git add auto/observe/picks-themes.json 2>/dev/null || true  # 9.29-187 A7: 회차별 본 종목·테마 개수(며칠째·처음 1위 시각 원천) · 따로 add
           if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
           git commit -q -m "검색기 $(TZ=Asia/Seoul date +%F) ${IN_SLOT:-$(TZ=Asia/Seoul date +%H:%M)}"
           for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*5)); done
