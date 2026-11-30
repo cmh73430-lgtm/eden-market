@@ -376,11 +376,30 @@ export function newsItemsOf(j, date) {
   items.sort((a, b) => (a.dt < b.dt ? 1 : -1));
   return items.slice(0, 5).map(({ dt, ...x }) => x);
 }
-export function newsPick(items, names) {
-  const ns = (names || []).filter((n) => typeof n === "string" && n.length >= 2);
-  return (items || []).find((it) => ns.some((n) => it.title.includes(n))) || null;
+// 9.29-188 2: 「오른 이유」 거르기(규칙 · LLM 0) — 제목에 종목 이름 + (오름 낱말 또는 그 종목 테마 낱말) 이고 부정·무관 낱말이 없는 기사만 · 없으면 null(표시 안 함)
+// 실측 2026-11-30 네이버 종목 뉴스(오늘 기사) — 맞춘 예: 「인탑스 上·삼현 9% 급등…로봇주 동반 강세」(上·급등·강세) · 뺀 예: 「힐스테이트 민간임대 …」(임대) · 「…하도급 위반 …」(위반) · 「큐리언트, 706억원 유상증자 완료」(유상증자) · 「[서울데이터랩]개장 직후 인기 검색 종목 20選」(인기 검색)
+export const NEWS_RISE = ["상한가", "급등", "강세", "↑", "上", "신고가", "수혜", "기대", "계약", "수주", "공급", "특징주", "폭등", "급상승", "상승", "올랐", "오른", "돌파", "호재", "테마", "동반", "흑자", "승인", "선정", "개발"];
+export const NEWS_BAD = ["위반", "과징금", "분양", "임대", "소송", "유상증자", "횡령", "배임", "제재", "적발", "급락", "하락", "약세", "하한가", "입주", "청약", "인기 검색", "주주총회", "공시", "벌금", "리콜", "부진", "적자"];
+// 테마 이름 → 낱말들: 「로봇(산업용/협동로봇 등)」 → 로봇 · 산업용 · 협동로봇 / 「피지컬 AI/휴머노이드 로봇」 → 피지컬 AI · 휴머노이드 로봇 · 휴머노이드 · 로봇
+export function themeWords(name) {
+  const out = new Set(); const t = String(name || "");
+  const parts = t.replace(/[()（）]/g, "/").split(/[\/,·]/).map((x) => x.replace(/\s*등$/, "").trim()).filter((x) => x.length >= 2);
+  for (const x of parts) { out.add(x); for (const w of x.split(/\s+/)) if (w.length >= 2 && !/^(대표주|관련주|관련)$/.test(w)) out.add(w); }
+  return [...out];
 }
-export const newsOf = (j, date, names) => newsPick(newsItemsOf(j, date), names);
+export function newsPick(items, names, theme) {
+  const ns = (names || []).filter((n) => typeof n === "string" && n.length >= 2), tw = themeWords(theme);
+  let best = null, bestS = 0;
+  for (const it of items || []) {
+    const t = it.title; if (!ns.some((n) => t.includes(n))) continue;
+    const rest = ns.reduce((a, n) => a.split(n).join(" "), t); // 종목 이름 자체에 든 글자(삼성「증권」·「로봇」틱스)가 오름·테마 낱말로 세어지지 않게 이름을 뺀 제목으로 본다
+    if (NEWS_BAD.some((w) => rest.includes(w))) continue;
+    const s = (NEWS_RISE.some((w) => rest.includes(w)) ? 2 : 0) + (tw.some((w) => rest.includes(w)) ? 1 : 0);
+    if (s > bestS) { best = it; bestS = s; } // 같은 점수면 먼저(= 가장 최근) 기사 유지
+  }
+  return best;
+}
+export const newsOf = (j, date, names, theme) => newsPick(newsItemsOf(j, date), names, theme);
 // 지수 투자자별(m.stock.naver.com/api/index/{KOSPI|KOSDAQ}/trend) → { indi, frgn, inst } 억원 · bizdate 가 그날일 때만
 // 실측 2026-11-30 12:37 KOSPI: { bizdate:"20261130", personalValue:"-12,836", foreignValue:"+11,895", institutionalValue:"-4,064" } · 단위 억원(같은 날 11:52 뉴스1 「외국인 8800억 사자」와 같은 자릿수)
 export function indexFlowOf(j, date) {
@@ -389,9 +408,22 @@ export function indexFlowOf(j, date) {
   return v.indi === null && v.frgn === null && v.inst === null ? null : v;
 }
 // 지난 후보 성적표(B11): picks-log 확정(next.final) 줄 → 다음 날 종가 평균·승률(종가 > 0)·표본 수 · 대장/후속/그 밖 · starN = ★ 붙은 확정 표본 수(A6 점수 켜는 기준)
+// 9.29-188 1: 같은 날 같은 종목은 한 번만(15:20 줄 우선 · 19:30 줄은 그날 15:20 줄에 없던 종목만) — 표본·★ 개수 둘 다
+export function dedupPicks(rows) {
+  // 게이트 188 r1: 같은 날 안에서는 15:20 → 수시 → 19:30 순으로 먼저 본 줄만 셈(기록 줄 순서에 기대지 않음 · 예: 11-25 수시 10:40 이 15:20 보다 앞에 있어도 KH바텍은 15:20 의 「후속」으로)
+  const rank = (slot) => { const t = String(slot || ""); return t === "15:20" ? 0 : t.startsWith("수시") ? 1 : t === "19:30" ? 2 : 3; };
+  const list = (Array.isArray(rows) ? rows : []).filter((r) => r && Array.isArray(r.picks)).map((r, k) => ({ r, k }));
+  list.sort((a, b) => (String(a.r.date) < String(b.r.date) ? -1 : String(a.r.date) > String(b.r.date) ? 1 : 0) || rank(a.r.slot) - rank(b.r.slot) || a.k - b.k);
+  const out = [], seen = new Set();
+  for (const { r } of list) for (const p of r.picks) {
+    if (r.date && p && p.code) { const key = r.date + "|" + p.code; if (seen.has(key)) continue; seen.add(key); }
+    out.push(p);
+  }
+  return out;
+}
 export function scorecardOf(rows) {
   const g = { all: [], 대장: [], 후속: [], 기타: [] }; let star = 0;
-  for (const r of Array.isArray(rows) ? rows : []) for (const p of r.picks || []) {
+  for (const p of dedupPicks(rows)) {
     if (!(p.next && p.next.final && typeof p.next.close === "number")) continue;
     g.all.push(p.next.close); g[p.role === "대장" ? "대장" : p.role === "후속" ? "후속" : "기타"].push(p.next.close);
     if ((p.flags || []).some((f) => String(f).startsWith("★"))) star++;
@@ -407,7 +439,7 @@ export function rankMove(name, idx, prevNames) {
 // 회차 기록 파일(7 · auto/observe/picks-themes.json): 오늘 회차들(시각·본 종목·후보·주도 테마 5·후보 테마별 개수 상위 12) + 날짜별 마지막 주도 테마 5·처음 1위 된 시각 · 최근 THEMES_DAYS 일만 · 지난 날은 요약만
 export const THEMES_DAYS = 10;
 // 9.29-187 B9·8: last = 이 회차 후보(코드·이름 · 다음 회차 NEW·빠짐 원천) · newsCache = 오늘 뉴스 캐시(다음 회차가 30분 안이면 다시 안 받음) — picks.json 은 안 읽음(185r1 원칙)
-export function themesRecOf(prev, { date, at, slot, scanned, picks = [], topThemes = [], newsCache = null }) {
+export function themesRecOf(prev, { date, at, slot, scanned, picks = [], topThemes = [], newsCache = null, starOn = null }) {
   const rec = prev && prev.kind === "picks-themes" && prev.days && typeof prev.days === "object" ? prev : { app: "jangjeon-cockpit", kind: "picks-themes", v: 1, days: {} };
   const d = rec.days[date] || { top5: [], top1: {}, runs: [] };
   const names = topThemes.map((t) => t.name), cnt = {}; for (const p of picks) if (p.theme) cnt[p.theme] = (cnt[p.theme] || 0) + 1;
@@ -415,9 +447,9 @@ export function themesRecOf(prev, { date, at, slot, scanned, picks = [], topThem
   d.runs = (d.runs || []).filter((r) => r.at !== at).concat([{ at, slot, scanned, cand: picks.length, top5: names, counts }]).slice(-100);
   if (names[0] && !(d.top1 || {})[names[0]]) d.top1 = { ...(d.top1 || {}), [names[0]]: at };
   if (String(slot) !== "19:30" || !(d.top5 || []).length) d.top5 = names; // 날짜 마지막 주도 테마 = 장중·15:20 마지막(19:30 은 덮지 않음 · 그날 첫 기록이면 넣음)
-  d.at = at; d.last = { at, picks: picks.map((p) => ({ code: p.code, name: p.name })) }; if (newsCache) d.newsCache = newsCache; rec.days[date] = d;
+  d.at = at; d.last = { at, picks: picks.map((p) => ({ code: p.code, name: p.name })) }; if (newsCache) d.newsCache = newsCache; if (typeof starOn === "boolean" && typeof d.starOn !== "boolean") d.starOn = starOn; /* 9.29-188 1: ★ 점수 켬/끔 = 그날 첫 판정 고정 */ rec.days[date] = d;
   for (const k of Object.keys(rec.days).sort().slice(0, -THEMES_DAYS)) delete rec.days[k];
-  for (const k of Object.keys(rec.days)) if (k !== date) { delete rec.days[k].runs; delete rec.days[k].last; delete rec.days[k].newsCache; }
+  for (const k of Object.keys(rec.days)) if (k !== date) { delete rec.days[k].runs; delete rec.days[k].last; delete rec.days[k].newsCache; delete rec.days[k].starOn; }
   rec.updatedAt = Date.now();
   return rec;
 }

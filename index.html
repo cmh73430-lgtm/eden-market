@@ -3752,7 +3752,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-187";
+  const APP_VER = "9.29-188";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -4733,7 +4733,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       + `<dt>거래대금</dt><dd>${pkNum(p.valueEok, "억")} · 평소 ×${p.mult ?? "—"}${p.multLive ? " <small>장중 환산</small>" : ""} (전날 ×${p.prevMult ?? "—"})</dd>`
       + `<dt>성격</dt><dd>${esc(p.nature || "—")}${p.new60 ? ' · <span class="key">60일 신고가</span>' : ""}${p.mateOf ? " · 상한가 " + esc(p.mateOf.join("·")) + " 다음" : ""}</dd>`
       + `<dt>수급</dt><dd>${flow(p)}</dd><dt>호가</dt><dd>${ob(p)}</dd><dt>차트</dt><dd>${ch(p)}</dd></dl></div>`;
-    const dropTxt = (P.dropped || []).length ? `<div class="pkdrop">5분 전보다 빠짐: ${P.dropped.map(esc).join(" · ")}</div>` : "";
+    const dropTxt = (P.dropped || []).length ? `<div class="pkdrop">${/^수시/.test(String(P.slot || "")) ? "5분 전보다" : "직전 회차보다"} 빠짐: ${P.dropped.map(esc).join(" · ")}</div>` : "";
     const list = P.picks.length ? `<h3>후보 ${P.picks.length}${P.picks.some((p) => p.isNew) ? ` <small>새로 ${P.picks.filter((p) => p.isNew).length}</small>` : ""}</h3>${dropTxt}<div class="pklist">${P.picks.slice(0, 15).map(card).join("")}</div>${P.picks.length > 15 ? `<details><summary>나머지 ${P.picks.length - 15}</summary><div class="pklist">${P.picks.slice(15).map(card).join("")}</div></details>` : ""}` : `<div class="muted">조건 맞는 종목 없음 (평소 3배↑ 거래대금 + 오늘 상승)</div>`;
     const ix = (P.index || []).length ? `<h3>지수관련주</h3><ul class="pkthemes">${P.index.map((x) => `<li><span>${esc(x.name)}${x.crash ? " · 급락일" : ""}</span><small>${pkC(x.rate, pkPct(x.rate))}</small></li>`).join("")}<li><span>나스닥 선물</span><small>${P.nasdaq ? pkC(P.nasdaq.rate, pkPct(P.nasdaq.rate)) + (P.nasdaq.at ? " · " + esc(P.nasdaq.at) : "") : "자료 없음"}</small></li></ul>` : "";
     const nl = (P.newList || []).length ? `<h3>신규 상장(3일 안)</h3><ul class="pkthemes">${P.newList.map((x) => `<li><span>${esc(x.name)} · ${x.day}일째</span><small>${pkC(x.rate, pkPct(x.rate))}</small></li>`).join("")}</ul>` : "";
@@ -4741,7 +4741,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const tn = (P.thin || []).length ? `<h3>호가 얇아 뺀 종목 <small>10호가 ${esc(obTxt)}${P.obSrc && P.obSrc !== "지금 호가" ? " · " + esc(P.obSrc) : ""}</small></h3><div class="muted">${P.thin.map((x) => esc(x.name)).join(" · ")}</div>` : "";
     /* 9.29-187 B11 지난 후보 성적표: picks-log 확정(다음 날 종가) · 표본 100건 전 = 경고 */
     const scRow = (n, x) => x && x.n ? `<li><span>${n} ${x.n}건</span><small>평균 ${pkC(x.avg, pkPct(x.avg))} · 오른 비율 ${x.win}%</small></li>` : "";
-    const S = P.scorecard, sc = S && S.all ? `<h3>지난 후보 성적표 <small>다음 날 종가 기준</small></h3>${S.all.n ? `<ul class="pkthemes">${scRow("전체", S.all)}${scRow("대장", S.lead)}${scRow("후속", S.follow)}</ul>` : ""}${S.all.n < (S.min || 100) ? `<div class="pkdrop">표본 ${S.all.n}건 · 아직 판단 이름(${S.min || 100}건↑부터 믿을 만함)</div>` : ""}` : "";
+    const S = P.scorecard, sc = S && S.all ? `<h3>지난 후보 성적표 <small>다음 날 종가 기준</small></h3>${S.all.n ? `<ul class="pkthemes">${scRow("전체", S.all)}${scRow("대장", S.lead)}${scRow("후속", S.follow)}</ul>` : ""}${S.all.n < (S.min || 100) ? `<div class="pkdrop">표본 ${S.all.n}건 · 아직 판단하기 일러요(${S.min || 100}건↑부터 믿을 만함)</div>` : ""}` : "";
     body.innerHTML = mf + th + list + tn + ix + nl + sc;
   }
   /* 9.29-180 디렉터 「finviz … 연동」→「자동받기해」: ② 뉴욕증시 카드에 Finviz 미국 업종 지도(섹터 11 · 오른 업종·내린 업종 위 5) · auto/us-map.json(아침 자동) · 값 그대로 */
