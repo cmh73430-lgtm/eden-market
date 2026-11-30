@@ -148,7 +148,7 @@ async function loadCautionFile() {
     return { file: r.file, prevDays };
   } catch (e) { console.log("종배 피함 자료 실패:", e.message || e); return { file: null, prevDays }; }
 }
-// 테마 구성표 (9.29-100): 저장소(또는 --map 로컬 · --dry 면 공개 저장소) 에서 읽고 · rebuild=true(아침) 면 7일 지났을 때, 아니면 아예 없을 때만 다시 만든다(약 270회 · 0.2초 간격 · 2분 30초 예산) · 실패면 옛 표
+// 테마 구성표 (9.29-100): 저장소(또는 --map 로컬 · --dry 면 공개 저장소) 에서 읽고 · rebuild=true(아침) 면 하루 지났을 때(9.29-188 주석 정정 · 예전 7일), 아니면 아예 없을 때만 다시 만든다(약 270회 · 0.2초 간격 · 2분 30초 예산) · 실패면 옛 표
 async function loadThemeMap({ rebuild = false } = {}) {
   let m = null;
   try { m = arg("map") ? JSON.parse(readFileSync(arg("map"), "utf8")) : save ? (await readFile(MAP_FILE)).json : await readPublic(MAP_FILE); } catch (e) {}

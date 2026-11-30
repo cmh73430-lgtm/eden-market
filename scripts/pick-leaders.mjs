@@ -76,7 +76,9 @@ if (!tList.length) errors.push("테마 목록 못 받음 — 주도 테마 = 예
 const map = tList.length ? mergeMap(map0, tList, tDetail) : map0;
 // 9.29-187 A6: ★ 점수 = ★ 붙은 후보의 확정 성과 100건 쌓인 뒤에만(그 전엔 표시만)
 const log = readJson("auto/observe/picks-log.json", { app: "jangjeon-cockpit", kind: "picks-log", v: 1, rows: [] });
-const sc0 = scorecardOf(log.rows), starOn = sc0.starN >= PICK.STAR_MIN_SAMPLES;
+const sc0 = scorecardOf(log.rows), starOnNew = sc0.starN >= PICK.STAR_MIN_SAMPLES;
+// 9.29-188 1: 같은 날은 첫 회차 판정 고정(회차 기록 파일 days[date].starOn) — 15:20 과 19:30 사이에 표본이 100 을 넘어 같은 날 점수가 달라지지 않게
+const starOn = prevDay && typeof prevDay.starOn === "boolean" ? prevDay.starOn : starOnNew;
 
 // 관심 테마·지수관련주 종목 이름 → 코드(상위 100 에 있으면 그대로 · 없으면 네이버 자동완성 · 캐시 auto/observe/picker-codes.json)
 const codeCache = readJson("auto/observe/picker-codes.json", {});
@@ -172,8 +174,8 @@ let newsReq = 0;
 // 캐시 = 오늘 기사 최대 5건(제목·주소) · 고르기 = 제목에 그 종목 이름(테마 = 대장 뉴스 중 테마 오른 종목 이름 하나라도)
 const newsFor = async (code) => { if (!code) return null; if (newsCache[code]) return newsCache[code].items; if (newsReq >= NEWS_MAX) return null; newsReq++; try { const items = newsItemsOf(await get(`https://m.stock.naver.com/api/news/stock/${code}?pageSize=10&page=1`, { tries: 2 }), date); newsCache[code] = { got: hm, items }; await sleep(120); return items; } catch (e) { errors.push(`뉴스 ${code}: ${e.message || e}`); return null; } };
 const used = new Set();
-for (const p of r.picks.slice(0, 20)) { used.add(p.code); const n = newsPick(await newsFor(p.code), [p.name]); if (n) p.news = n; }
-for (const t of r.topThemes || []) if (t.leader) { used.add(t.leader.code); const n = newsPick(await newsFor(t.leader.code), [t.leader.name, ...(t.risers || []).map((x) => x.name)]); if (n) t.news = { ...n, of: t.leader.name }; }
+for (const p of r.picks.slice(0, 20)) { used.add(p.code); const n = newsPick(await newsFor(p.code), [p.name], p.theme); if (n) p.news = n; }
+for (const t of r.topThemes || []) if (t.leader) { used.add(t.leader.code); const n = newsPick(await newsFor(t.leader.code), [t.leader.name, ...(t.risers || []).map((x) => x.name)], t.name); if (n) t.news = { ...n, of: t.leader.name }; }
 // 9.29-187 B10: 코스피·코스닥 장중 투자자별 합계(억원 · m.stock.naver.com/api/index/{KOSPI|KOSDAQ}/trend 실측 2026-11-30 12:37 KOSPI 개인 -12,836 · 외국인 +11,895 · 기관 -4,064)
 const mktFlow = {};
 for (const [k, c] of [["kospi", "KOSPI"], ["kosdaq", "KOSDAQ"]]) { try { const f = indexFlowOf(await get(`https://m.stock.naver.com/api/index/${c}/trend`, { tries: 2 }), date); if (f) mktFlow[k] = f; } catch (e) { errors.push(`지수 수급 ${c}: ${e.message || e}`); } }
@@ -185,7 +187,7 @@ const nowCodes = new Set(r.picks.map((p) => p.code)), dropped = prevRun ? prevRu
 // 9.29-187 13·15: 주도 테마 순위 변화(직전 같은 날 회차) · 며칠째(최근 거래일 주도 테마 5 연속 · 2일↑만) · 오늘 처음 1위 된 시각(회차 기록 파일)
 const prevTop = prevDay && Array.isArray(prevDay.runs) && prevDay.runs.length ? prevDay.runs[prevDay.runs.length - 1].top5 : null;
 const newsKeep = Object.fromEntries(Object.entries(newsCache).filter(([c]) => used.has(c)));
-const tRec = themesRecOf(tPrev, { date, at: hm, slot, scanned: r.scanned, picks: r.picks, topThemes: r.topThemes || [], newsCache: newsKeep });
+const tRec = themesRecOf(tPrev, { date, at: hm, slot, scanned: r.scanned, picks: r.picks, topThemes: r.topThemes || [], newsCache: newsKeep, starOn });
 (r.topThemes || []).forEach((t, i) => { t.move = rankMove(t.name, i, prevTop); const d = streakOf(tRec, t.name, date, prevBiz); if (d >= 2) t.days = d; if (i === 0 && tRec.days[date] && tRec.days[date].top1[t.name]) t.top1At = tRec.days[date].top1[t.name]; });
 
 const out = { app: "jangjeon-cockpit", kind: "picks", v: 1, date, slot, at: hm, ...r, mktFlow, dropped, scorecard: sc0, newsReq, pool: { top: top100.length, interest: pool.size - top100.length }, requests, errors: errors.slice(0, 30), note: "후보 표시 도구 · 자동 주문 0 · 투자 권유 아님 · 호가 10단계(R5) 1억 미만 = 탈락 · 못 받은 종목 = 보류", updatedAt: Date.now() };
@@ -202,6 +204,7 @@ const need = isLive ? [] : [...new Set(log.rows.filter((x) => x.date < date && x
 const barsByCode = Object.fromEntries(stocks.map((s) => [s.code, s.bars]));
 for (const c of need) { if (barsByCode[c]) continue; try { const b = parseSise(await get(`https://api.finance.naver.com/siseJson.naver?symbol=${c}&requestType=1&startTime=${d8(addDays(date, -45))}&endTime=${d8(date)}&timeframe=day`, { json: false })); let reg = null; try { reg = (await trendOf(c)).reg; } catch (e) { errors.push(`성과 정규장 종가 ${c}: ${e.message || e}`); } if (reg) barsByCode[c] = regularizeBars(b, reg); } catch (e) { errors.push(`성과 일봉 ${c}: ${e.message || e}`); } await sleep(120); } // 정규장 종가 못 받은 종목 = 이번엔 안 채움(다음 회차에 다시)
 const filled = isLive ? 0 : fillNext(log.rows, barsByCode, { runDate: date }); log.updatedAt = Date.now();
+if (!isLive) out.scorecard = scorecardOf(log.rows); // 게이트 188 r1 참고: 성적표는 이번 회차 성과 채움 뒤 값으로(★ 켬/끔 판정은 그날 고정값 sc0 그대로)
 
 console.log(`호가 기준 ${Math.round(r.obMin / 1e6) / 100}억(시장 ×${r.obRatio ?? "—"} · 오늘 ${r.marketAmt ?? "—"}억 · 쌓인 비율 ${Math.round(mt.elapsed * 1000) / 1000}(${mt.src}) · 평균 ${r.marketAvg20 ?? "—"}억 · ${obSrc})`); console.log(`검색기 ${date} ${slot}(${hm}) · 본 종목 ${r.scanned}(상위 ${top100.length} + 관심 ${pool.size - top100.length}) · 후보 ${r.picks.length} · 요청 ${requests} · 성과 채움 ${filled}`);
 for (const p of r.picks.slice(0, 10)) console.log(`  ${p.score} ${p.name} [${p.theme}${p.role ? " " + p.role : ""}] ${p.rate}%${p.upper ? "(상한)" : ""} · 배수 ${p.mult}${p.multLive ? "(장중 환산)" : ""}/${p.prevMult} · ${p.nature}${p.orderbook ? ` · 호가 ${Math.round(p.orderbook.sell / 1e6) / 100}/${Math.round(p.orderbook.buy / 1e6) / 100}억` : ""}${p.fEst ? " · 외국계 " + p.fEst.net : ""}${p.flags.length ? " · " + p.flags.join(" ") : ""}`);
