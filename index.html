@@ -864,6 +864,8 @@ body.simple #usList .ugbox.open .urow.usb { display: grid; }
 .pickcard h3 { font-size: 13px; margin: 12px 0 6px; }
 .pickcard .pkthemes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .pickcard .pkthemes li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 8px; } .pickcard .pkthemes li span { overflow-wrap: anywhere; } .pickcard .pkthemes li small { font-variant-numeric: tabular-nums; color: var(--muted); }
+.pickcard .pkthemes.pkwide li { grid-template-columns: minmax(0, 1fr); row-gap: 1px; } .pickcard .pkthemes.pkwide li small { overflow-wrap: anywhere; } /* 9.29-186 주도 테마 = 이름 아래 한 줄 풀이(390px 넘침 0) */
+.pickcard .pkthemes .up { color: var(--up); font-weight: 600; } .pickcard .pkthemes .dn { color: var(--down); font-weight: 600; } .pickcard .pkthemes .nw { white-space: nowrap; } /* 게이트 186 r1: 주도 테마·지수관련·신규상장 목록은 후보 카드(.pk) 밖이라 색 규칙 따로 · 「오름 N」 안 끊김 */
 .pickcard .pklist { display: grid; gap: 8px; }
 .pickcard .pk { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
 .pickcard .pk .pkt { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 2px; } .pickcard .pk .pkt b { font-size: 15px; overflow-wrap: anywhere; } .pickcard .pk .pkt b a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } .pickcard h3 small { font-weight: 400; color: var(--muted); font-size: 12px; } .pickcard .pk .pkt .sc { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -3742,7 +3744,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-183";
+  const APP_VER = "9.29-186";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -4672,7 +4674,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     body.innerHTML = newsSec("⚡ 속보", N.flash, "flash", today) + newsSec("📌 주요 뉴스", N.main, "main", today);
   }
   /* 9.29-177 검색기(주도주 후보) 카드: auto/picks.json(scripts/pick-leaders.mjs · 15:20·19:30) · 열려 있을 때만 받음(처음 + 1분마다) · 값은 파일 그대로(지어내기 0) · 후보 표시만 */
-  let PICKS = null, pickTimer = null;
+  let PICKS = null, pickTimer = null, PICK_ERR = false; // 9.29-185 화면: 받기 실패(PICK_ERR) ↔ 자료 없음(파일 없음·404) 구분
   const pkNum = (x, unit = "") => (typeof x === "number" ? x.toLocaleString("ko-KR") + unit : "—");
   const pkPct = (x) => (typeof x === "number" ? (x > 0 ? "+" : "") + x + "%" : "—");
   // 9.29-181 순매수 수량(주) · 1만 넘으면 「만주」 · 옛 자료(수량 없음)는 % 그대로
@@ -4683,31 +4685,40 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   };
   // 9.29-181 디렉터 「매수매도별로 색상표시」「중요한것도 색갈표시」: + = 빨강(up) · - = 파랑(dn) · 중요 = key(빨강 바탕)
   const pkC = (x, t) => `<span class="${typeof x === "number" ? (x > 0 ? "up" : x < 0 ? "dn" : "") : ""}">${t}</span>`;
+  /* 9.29-186 디렉터 「수치 어려워」→「말로 풀기」·「대금 금액으로」·「+는 뭐야?」·「총 몇개중 몇개 오르는지 몇개 하락하는지」: 거래대금 금액 · 평균 N% 오름/내림 · N종목 중 오름 N · 내림 N (옛 자료는 upRatio 로 오름만) */
+  const pkThemeLine = (t) => {
+    const amt = typeof t.valueEok === "number" ? "거래대금 " + pkNum(Math.round(t.valueEok), "억") : "";
+    const r = typeof t.rate === "number" ? pkC(t.rate, "평균 " + Math.abs(t.rate) + "% " + (t.rate > 0 ? "오름" : t.rate < 0 ? "내림" : "보합")) : "";
+    const n = typeof t.n === "number" ? t.n : null;
+    const cnt = n !== null && typeof t.upN === "number" ? `${n}종목 중 <span class="up nw">오름 ${t.upN}</span> · <span class="dn nw">내림 ${typeof t.downN === "number" ? t.downN : 0}</span>` : n !== null && typeof t.upRatio === "number" ? `${n}종목 중 오름 ${Math.round((n * t.upRatio) / 100)}` : "";
+    return [amt, r, cnt].filter(Boolean).join(" · ");
+  };
   function paintPicks() {
     const body = $("pickBody"), at = $("pickAt"); if (!body) return;
     const P = PICKS;
-    if (!P || !Array.isArray(P.picks)) { if (at) at.textContent = ""; body.innerHTML = `<div class="muted">기록 없음 · 평일 장중 5분마다 · 15:20·19:30 자동</div>`; return; }
-    if (at) at.textContent = (P.date === kstDate() ? "오늘 " : mdw(P.date) + " ") + (P.slot || "") + (P.at && !String(P.slot || "").includes(P.at) ? " (" + P.at + " 받음)" : "") + " · 본 종목 " + (P.scanned ?? "—");
+    if (!P || !Array.isArray(P.picks)) { if (at) at.textContent = ""; body.innerHTML = PICK_ERR ? `<div class="muted">받기 실패 · 다음에 다시(1분 뒤)</div>` : `<div class="muted">기록 없음 · 평일 장중 5분마다 · 15:20·19:30 자동</div>`; return; }
+    if (at) at.textContent = (P.date === kstDate() ? "오늘 " : mdw(P.date) + " ") + (P.slot || "") + (P.at && !String(P.slot || "").includes(P.at) ? " (" + P.at + " 받음)" : "") + " · 본 종목 " + (P.scanned ?? "—") + (PICK_ERR ? " · 받기 실패 · 옛 값" : "");
     /* 9.29-179 디렉터 「검색기 주도테마가 실시간주도테마와 겹치거나 협력할건?」: ④ 실시간 주도 테마(live.json · 같은 날)와 이름 같은 테마 = 「④ 겹침」 · 두 선정 방식은 그대로 */
-    const live4 = new Set(LIVE && LIVE.date === P.date && Array.isArray(LIVE.themes) ? LIVE.themes.map((t) => t && t.name).filter(Boolean) : []);
+    const live4 = new Set(LIVE && LIVE.date === P.date && Array.isArray(LIVE.themes) ? LIVE.themes.flatMap((t) => (t ? [t.name].concat(Array.isArray(t.alias) ? t.alias : []) : [])).filter(Boolean) : []); // 9.29-185: ④ 테마에 합쳐진 이름(alias)도 겹침으로
     const both4 = (name) => live4.has(name) ? ` <span class="pill g">④ 겹침</span>` : "";
-    const th = (P.topThemes || []).length ? `<h3>${P.date === kstDate() ? "오늘" : esc(mdw(P.date))} 주도 테마 <small>돈 쏠림 × 상승${P.slot ? " · " + esc(P.slot) : ""}</small></h3><ul class="pkthemes">${P.topThemes.map((t) => `<li><span>${esc(t.name)}${both4(t.name)}</span><small>대금 ${typeof t.share === "number" ? t.share + "%" : pkNum(t.valueEok, "억")} · ${pkPct(t.rate)}${typeof t.upRatio === "number" ? " · 오른 종목 " + t.upRatio + "%" : ""}</small></li>`).join("")}</ul>` : "";
+    const th = (P.topThemes || []).length ? `<h3>${P.date === kstDate() ? "오늘" : esc(mdw(P.date))} 주도 테마 <small>돈 몰림 × 오름${P.slot ? " · " + esc(P.slot) : ""}</small></h3><ul class="pkthemes pkwide">${P.topThemes.map((t) => `<li><span>${esc(t.name)}${both4(t.name)}</span><small>${pkThemeLine(t)}</small></li>`).join("")}</ul>` : "";
     const fl = (f) => `<span class="${f.startsWith("★") ? "star" : f.startsWith("⚠") ? "warn" : "key"}">${esc(f)}</span>`;
-    const flow = (p) => !p.flow ? "자료 없음" : `${p.flow.today === false && p.flow.date ? "전날(" + mdw(p.flow.date) + ") " : ""}외 ${pkC(p.flow.frgnQ ?? p.flow.frgn, pkQty(p.flow.frgnQ, p.flow.frgn))} · 기 ${pkC(p.flow.instQ ?? p.flow.inst, pkQty(p.flow.instQ, p.flow.inst))} · 개 ${pkC(p.flow.indiQ ?? p.flow.indi, pkQty(p.flow.indiQ, p.flow.indi))}${(p.flow.frgnQ ?? p.flow.frgn) > 0 && (p.flow.instQ ?? p.flow.inst) > 0 ? ' <span class="key">외·기 동시 매수</span>' : ""}${p.flowScored ? "" : " (중소형 · 점수 안 넣음)"}`;
-    const ob = (p) => !p.orderbook || typeof p.orderbook !== "object" || !(p.orderbook.sell >= 0) || !(p.orderbook.buy >= 0) ? "자료 없음(보류)" : /* 9.29-182 게이트 181 별개 결함: 옛 자료 orderbook = 문자열 "보류" → NaN 억 표시 막음 */ `<span class="dn">매도 ${pkNum(Math.round(p.orderbook.sell / 1e6) / 100, "억")}</span> · <span class="up">매수 ${pkNum(Math.round(p.orderbook.buy / 1e6) / 100, "억")}</span>${p.orderbook.at ? " (" + esc(p.orderbook.at) + ")" : ""}`;
+    const flow = (p) => !p.flow ? "자료 없음" : `${p.flow.today === false && p.flow.date ? "전날(" + mdw(p.flow.date) + ") " : ""}외 ${pkC(p.flow.frgnQ ?? p.flow.frgn, pkQty(p.flow.frgnQ, p.flow.frgn))} · 기 ${pkC(p.flow.instQ ?? p.flow.inst, pkQty(p.flow.instQ, p.flow.inst))} · 개 ${pkC(p.flow.indiQ ?? p.flow.indi, pkQty(p.flow.indiQ, p.flow.indi))}${(p.flow.frgnQ ?? p.flow.frgn) > 0 && (p.flow.instQ ?? p.flow.inst) > 0 ? ' <span class="key">외·기 동시 매수</span>' : ""}${!p.flowScored ? " (중소형 · 점수 안 넣음)" : p.flow.today === false ? " (표시만 · 전날 수급)" : ""}`
+      + (p.fEst && typeof p.fEst.net === "number" ? `<br>외국계 추정 ${pkC(p.fEst.net, pkQty(p.fEst.net))}(장중${p.fEst.at ? " " + esc(p.fEst.at) : ""})` : ""); /* 9.29-185 R10 · 디렉터 「후보 전부에 표시」: 장중 외국계 창구 추정(기관 없음 · 점수 0) · 매수 빨강/매도 파랑 */
+    const ob = (p) => !p.orderbook || typeof p.orderbook !== "object" || !(p.orderbook.sell >= 0) || !(p.orderbook.buy >= 0) ? "자료 없음(보류)" : /* 9.29-182 게이트 181 별개 결함: 옛 자료 orderbook = 문자열 "보류" → NaN 억 표시 막음 */ `<span class="dn">매도 ${pkNum(Math.round(p.orderbook.sell / 1e6) / 100, "억")}</span> · <span class="up">매수 ${pkNum(Math.round(p.orderbook.buy / 1e6) / 100, "억")}</span>${p.orderbook.at ? " (" + esc(p.orderbook.at) + ")" : ""}${p.upper ? " · 상한가 = 매수만 봄" : ""}`;
     const ch = (p) => { const c = p.chart; if (!c) return "—"; const t = [c.aligned && '<span class="up">정배열</span>', c.longBull && '<span class="up">장대양봉</span>', c.box20 && '<span class="key">20일 박스 돌파</span>', c.longWick && '<span class="wn">윗꼬리 김</span>'].filter(Boolean); return (t.length ? t.join(" · ") : "해당 없음") + " (점수 미반영 · 검증 중)"; };
     const nv = (p) => "https://m.stock.naver.com/fchart/domestic/stock/" + encodeURIComponent(p.code); // 게이트 179 F1: stock.naver.com 은 휴대폰에서 /total(오늘 분 차트)로 넘어감 → fchart = 휴대폰 「일」 일봉 캔들
     const card = (p) => `<div class="pk"><div class="pkt"><b><a href="https://stock.naver.com/domestic/stock/${encodeURIComponent(p.code)}/price" target="_blank" rel="noopener" title="네이버 증권 차트·시세(종목 상세)">${esc(p.name)} ↗</a></b><a class="pkd" href="${nv(p)}" target="_blank" rel="noopener" title="네이버 증권 일봉 차트(휴대폰용)">일봉 ↗</a>${p.market ? `<span class="pkm">${esc(p.market)}</span>` : ""}<small>${esc(p.theme || "")}${p.role ? " · " + esc(p.role) : ""}${both4(p.theme)}</small><span class="sc${p.score >= 60 ? " hi" : ""}">${p.score}점</span></div>`
       + (p.flags && p.flags.length ? `<div class="pkf">${p.flags.map(fl).join("")}</div>` : "")
-      + `<dl><dt>등락</dt><dd>오늘 ${pkC(p.rate, pkPct(p.rate))} · 전날 ${pkC(p.prevRate, pkPct(p.prevRate))}${typeof p.nxtRate === "number" ? " · NXT " + pkC(p.nxtRate, pkPct(p.nxtRate)) : ""}</dd>`
-      + `<dt>거래대금</dt><dd>${pkNum(p.valueEok, "억")} · 평소 ×${p.mult ?? "—"} (전날 ×${p.prevMult ?? "—"})</dd>`
+      + `<dl><dt>등락</dt><dd>오늘 ${pkC(p.rate, pkPct(p.rate))}${p.upper ? ' <span class="key">상한가</span>' : ""} · 전날 ${pkC(p.prevRate, pkPct(p.prevRate))}${typeof p.nxtRate === "number" ? " · NXT " + pkC(p.nxtRate, pkPct(p.nxtRate)) : ""}</dd>`
+      + `<dt>거래대금</dt><dd>${pkNum(p.valueEok, "억")} · 평소 ×${p.mult ?? "—"}${p.multLive ? " <small>장중 환산</small>" : ""} (전날 ×${p.prevMult ?? "—"})</dd>`
       + `<dt>성격</dt><dd>${esc(p.nature || "—")}${p.new60 ? ' · <span class="key">60일 신고가</span>' : ""}${p.mateOf ? " · 상한가 " + esc(p.mateOf.join("·")) + " 다음" : ""}</dd>`
       + `<dt>수급</dt><dd>${flow(p)}</dd><dt>호가</dt><dd>${ob(p)}</dd><dt>차트</dt><dd>${ch(p)}</dd></dl></div>`;
     const list = P.picks.length ? `<h3>후보 ${P.picks.length}</h3><div class="pklist">${P.picks.slice(0, 15).map(card).join("")}</div>${P.picks.length > 15 ? `<details><summary>나머지 ${P.picks.length - 15}</summary><div class="pklist">${P.picks.slice(15).map(card).join("")}</div></details>` : ""}` : `<div class="muted">조건 맞는 종목 없음 (평소 3배↑ 거래대금 + 오늘 상승)</div>`;
-    const ix = (P.index || []).length ? `<h3>지수관련주</h3><ul class="pkthemes">${P.index.map((x) => `<li><span>${esc(x.name)}${x.crash ? " · 급락일" : ""}</span><small>${pkPct(x.rate)}</small></li>`).join("")}<li><span>나스닥 선물</span><small>${P.nasdaq ? pkPct(P.nasdaq.rate) + (P.nasdaq.at ? " · " + esc(P.nasdaq.at) : "") : "자료 없음"}</small></li></ul>` : "";
-    const nl = (P.newList || []).length ? `<h3>신규 상장(3일 안)</h3><ul class="pkthemes">${P.newList.map((x) => `<li><span>${esc(x.name)} · ${x.day}일째</span><small>${pkPct(x.rate)}</small></li>`).join("")}</ul>` : "";
+    const ix = (P.index || []).length ? `<h3>지수관련주</h3><ul class="pkthemes">${P.index.map((x) => `<li><span>${esc(x.name)}${x.crash ? " · 급락일" : ""}</span><small>${pkC(x.rate, pkPct(x.rate))}</small></li>`).join("")}<li><span>나스닥 선물</span><small>${P.nasdaq ? pkC(P.nasdaq.rate, pkPct(P.nasdaq.rate)) + (P.nasdaq.at ? " · " + esc(P.nasdaq.at) : "") : "자료 없음"}</small></li></ul>` : "";
+    const nl = (P.newList || []).length ? `<h3>신규 상장(3일 안)</h3><ul class="pkthemes">${P.newList.map((x) => `<li><span>${esc(x.name)} · ${x.day}일째</span><small>${pkC(x.rate, pkPct(x.rate))}</small></li>`).join("")}</ul>` : "";
     const obTxt = (typeof P.obMin === "number" ? (Math.round(P.obMin / 1e6) / 100) + "억" : "1억") + " 미만" + (typeof P.obRatio === "number" ? " (오늘 시장 거래대금 평소의 " + P.obRatio + "배)" : "");
-    const tn = (P.thin || []).length ? `<h3>호가 얇아 뺀 종목 <small>10호가 ${esc(obTxt)}</small></h3><div class="muted">${P.thin.map((x) => esc(x.name)).join(" · ")}</div>` : "";
+    const tn = (P.thin || []).length ? `<h3>호가 얇아 뺀 종목 <small>10호가 ${esc(obTxt)}${P.obSrc && P.obSrc !== "지금 호가" ? " · " + esc(P.obSrc) : ""}</small></h3><div class="muted">${P.thin.map((x) => esc(x.name)).join(" · ")}</div>` : "";
     body.innerHTML = th + list + tn + ix + nl;
   }
   /* 9.29-180 디렉터 「finviz … 연동」→「자동받기해」: ② 뉴욕증시 카드에 Finviz 미국 업종 지도(섹터 11 · 오른 업종·내린 업종 위 5) · auto/us-map.json(아침 자동) · 값 그대로 */
@@ -4721,7 +4732,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       + `<h3>오른 업종</h3><ul>${(M.indUp || []).slice(0, 5).map((x) => li(x.name, x.rate)).join("")}</ul><h3>내린 업종</h3><ul>${(M.indDn || []).slice(0, 5).map((x) => li(x.name, x.rate)).join("")}</ul></div>`;
   }
   async function usMapPull() { try { const j = await pubGet(PUB_RAW + "us-map.json"); if (j && j.sectors) USMAP = j; } catch (e) {} paintUsMap(); }
-  async function pickPull() { try { const j = await pubGet(PUB_RAW + "picks.json"); if (j && j.date) PICKS = j; } catch (e) {} paintPicks(); }
+  async function pickPull() { try { const j = await pubGet(PUB_RAW + "picks.json"); PICK_ERR = false; if (j && j.date) PICKS = j; } catch (e) { PICK_ERR = true; } paintPicks(); } // 9.29-185: 실패면 옛 값 유지 + 「받기 실패」 표시
   function pickBind() {
     const btn = $("pickBtn"), card = $("pickCard"), x = $("pickClose"); if (!btn || !card || pickBind.h) return; pickBind.h = 1;
     const set = (on) => { card.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); btn.textContent = on ? "🔎 검색기 닫기" : "🔎 검색기"; clearInterval(pickTimer); pickTimer = on ? setInterval(pickPull, 60000) : null; if (on) pickPull(); };
