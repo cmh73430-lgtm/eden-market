@@ -4,7 +4,7 @@
 // 쓰기는 로컬 파일만(커밋·푸시는 eden/picker.yml 이 함). 자동 주문 0 · 투자 권유 아님 · 실행 중 LLM 0 · 키·토큰 0(네이버 공개 주소만).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf } from "../shared/picker.js";
+import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf, themes1520Of, themeHitScore } from "../shared/picker.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] ?? true] : [a, true]; }));
 const DIR = args.dir || process.cwd();
@@ -205,14 +205,20 @@ const barsByCode = Object.fromEntries(stocks.map((s) => [s.code, s.bars]));
 for (const c of need) { if (barsByCode[c]) continue; try { const b = parseSise(await get(`https://api.finance.naver.com/siseJson.naver?symbol=${c}&requestType=1&startTime=${d8(addDays(date, -45))}&endTime=${d8(date)}&timeframe=day`, { json: false })); let reg = null; try { reg = (await trendOf(c)).reg; } catch (e) { errors.push(`성과 정규장 종가 ${c}: ${e.message || e}`); } if (reg) barsByCode[c] = regularizeBars(b, reg); } catch (e) { errors.push(`성과 일봉 ${c}: ${e.message || e}`); } await sleep(120); } // 정규장 종가 못 받은 종목 = 이번엔 안 채움(다음 회차에 다시)
 const filled = isLive ? 0 : fillNext(log.rows, barsByCode, { runDate: date }); log.updatedAt = Date.now();
 if (!isLive) out.scorecard = scorecardOf(log.rows); // 게이트 188 r1 참고: 성적표는 이번 회차 성과 채움 뒤 값으로(★ 켬/끔 판정은 그날 고정값 sc0 그대로)
+// 9.29-189 테마 맞힌 비율: 15:20 회차 주도 테마 위 5 를 날짜별로 쌓음(같은 날 = 덮어씀 · 60일) · 검색기 위 3 · ④(leaders-ab pick.a) ↔ 그날 마감 정답(날짜 파일 close.themes 구성 10↑ 위 10) · 오늘(정답 확정 전)은 뺌 · 정답 늦게 오면 다음 회차에 들어감
+const t1520 = slot === "15:20" ? themes1520Of(readJson("auto/observe/picks-themes-1520.json"), { date, top: r.topThemes || [] }) : readJson("auto/observe/picks-themes-1520.json");
+const closeByDate = {}; for (const d of (t1520 && Array.isArray(t1520.days) ? t1520.days : [])) if (d && d.date < date) { const j = readJson(`auto/${d.date}.json`); if (j && j.close && Array.isArray(j.close.themes)) closeByDate[d.date] = j.close.themes; }
+out.themeHit = themeHitScore({ pickerHist: t1520, abHist: readJson("auto/observe/leaders-ab.json"), closeByDate, aliases: cfg.aliases || {}, before: date });
 
 console.log(`호가 기준 ${Math.round(r.obMin / 1e6) / 100}억(시장 ×${r.obRatio ?? "—"} · 오늘 ${r.marketAmt ?? "—"}억 · 쌓인 비율 ${Math.round(mt.elapsed * 1000) / 1000}(${mt.src}) · 평균 ${r.marketAvg20 ?? "—"}억 · ${obSrc})`); console.log(`검색기 ${date} ${slot}(${hm}) · 본 종목 ${r.scanned}(상위 ${top100.length} + 관심 ${pool.size - top100.length}) · 후보 ${r.picks.length} · 요청 ${requests} · 성과 채움 ${filled}`);
 for (const p of r.picks.slice(0, 10)) console.log(`  ${p.score} ${p.name} [${p.theme}${p.role ? " " + p.role : ""}] ${p.rate}%${p.upper ? "(상한)" : ""} · 배수 ${p.mult}${p.multLive ? "(장중 환산)" : ""}/${p.prevMult} · ${p.nature}${p.orderbook ? ` · 호가 ${Math.round(p.orderbook.sell / 1e6) / 100}/${Math.round(p.orderbook.buy / 1e6) / 100}억` : ""}${p.fEst ? " · 외국계 " + p.fEst.net : ""}${p.flags.length ? " · " + p.flags.join(" ") : ""}`);
 console.log(`주도 테마(${r.themeSrc}): ` + r.topThemes.map((t, i) => `${i + 1}.${t.name} 점수 ${t.power}(가중 ${t.wRate ?? t.rate}% · 10%↑ ${t.up10 ?? "—"}${t.leader ? " · 대장 " + t.leader.name + " " + t.leader.rate + "%" : ""}${t.move !== null && t.move !== undefined ? " · " + t.move : ""})`).join(" / ") + (r.bigExcluded && r.bigExcluded.length ? " · 대형주 테마 뺌: " + r.bigExcluded.join(",") : "") + ` · 테마 목록 ${tList.length} · 상세 ${Object.keys(tDetail).length} · 뉴스 새로 ${newsReq} · ★점수 ${starOn ? "켬" : "보류(표본 " + sc0.starN + "/" + PICK.STAR_MIN_SAMPLES + ")"}` + (r.thin.length ? " · 호가 얇아 뺌: " + r.thin.map((x) => x.name).join(",") : ""));
+console.log(`테마 맞힌 비율(최근 ${out.themeHit.n}일 · 5일부터 표시): 검색기 ${out.themeHit.picker.hit}/${out.themeHit.picker.of} · ④ ${out.themeHit.ab.hit}/${out.themeHit.ab.of} · 15:20 기록 ${t1520 && t1520.days ? t1520.days.length : 0}일`);
 if (errors.length) console.log("참고(일부 실패):", errors.slice(0, 8).join(" / "));
 if (args.dry) { console.log("(--dry: 저장 안 함)"); process.exit(0); }
 writeJson("auto/picks.json", out); if (!isLive) writeJson("auto/observe/picks-log.json", log);
 if (slot === "15:20") writeJson("auto/observe/picks-1520.json", rec1520Of({ date, at: hm, obMin: r.obMin, obRatio: r.obRatio, stocks, thin: r.thin })); // 게이트 r1 2: 19:30 이 읽을 15:20 호가 기록(하나만 · date 칸으로 같은 날 확인)
 writeJson("auto/observe/picker-codes.json", codeCache);
+if (slot === "15:20" && t1520 && t1520.days && t1520.days.length) writeJson("auto/observe/picks-themes-1520.json", t1520); // 9.29-189 15:20 주도 테마 날짜별 기록
 writeJson("auto/observe/picks-themes.json", tRec); // 9.29-187 A7: 회차별 본 종목·테마별 개수(검증용 · 지난 날 요약만) // 게이트 185 r2: 주석 안으로 들어가 저장 안 되던 것 되돌림(모든 회차 저장)
 console.log("저장: auto/picks.json · auto/observe/picks-log.json" + (slot === "15:20" ? " · auto/observe/picks-1520.json" : ""));
