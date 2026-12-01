@@ -471,6 +471,8 @@ export function themes1520Of(prev, { date, top, shadow = null, values = null, at
   const day = { date, top: names };
   const sh = (Array.isArray(shadow) ? shadow : []).map((t) => (t && typeof t === "object" ? t.name : t)).filter((x) => typeof x === "string" && x).slice(0, THEME_HIT.TOP);
   if (sh.length) day.shadow = sh;
+  const parts = {}; for (const t of (Array.isArray(shadow) ? shadow : []).slice(0, THEME_HIT.TOP)) if (t && typeof t === "object" && t.name && ("lead" in t || "news" in t || "prior" in t)) parts[t.name] = { lead: t.lead ? { name: t.lead.name, rate: t.lead.rate, both: t.lead.both, upper: t.lead.upper, pts: t.lead.pts } : null, news: t.news ? 1 : 0, prior: Number.isFinite(t.prior) ? t.prior : 0 }; // 9.29-191 새 기준 위 5 의 대장주·재료·며칠째(나중 분석용 · 없으면 칸 없음 = 189·190 기록과 같은 꼴)
+  if (Object.keys(parts).length) day.parts = parts;
   if (values && typeof values === "object" && Object.keys(values).length) day.values = values;
   if (at) day.at = at;
   rec.days = rec.days.filter((d) => d && d.date !== date).concat([day]).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(-THEME_HIT.KEEP);
@@ -509,7 +511,35 @@ export function themeHitScore({ pickerHist, abHist, closeByDate = {}, aliases = 
 //   + 열기 점수       = 3 × (min(열기, 4) − 1)                          (−3~+9 · 열기 없음 = 0)
 //   열기(heat) = 오늘 그 테마 구성 거래대금 합 ÷ 지난 15:20 기록 날들(최근 60일 · 오늘 뺌) 평균 · 지난 기록 3일 미만이면 null(만들지 않음 · 점수 0)
 //   장중·마감 뒤 회차는 시각이 달라 쌓인 양이 다름 → 오늘 값·지난 값 모두 SHAPE_CURVE 로 15:20 기준에 맞춤(값 × 쌓인비율(15:20) ÷ 쌓인비율(그 시각)) · 쌓인 비율 0.05 미만(09:05 무렵 전) = null
-export const SHADOW = { UP_W: 5, TOP30: 30, TOP30_W: 2, HEAT_W: 3, HEAT_CAP: 4, HEAT_MIN_DAYS: 3, MIN_FRAC: 0.05 };
+//   + 대장주 점수(9.29-191 디렉터 「대장주 강도도 새 기준에 넣어」) = min(대장 등락률, 30) ÷ 10 + 둘 다 1위 1 + 상한가 1   (0~5 · 대장 없음 = 0)
+//     대장 = 그 테마 구성 중 거래대금이 테마 합의 5%↑ 인 오른 종목 가운데 등락률 1위(같으면 거래대금 큰 쪽) · 몫 기준이라 장중·마감 시각과 무관
+//     둘 다 1위 = 그 대장이 테마 구성 전체 거래대금 1위이기도 함 · 상한가 = 상세의 upper 표시 또는 등락률 29.5%↑
+//   + 재료 점수(9.29-191 「재료랑 며칠째도」) = 오늘 「오른 이유」 기사 있으면 1 (0/1 · 규칙 · LLM 0)
+//     = 이번 회차가 이미 받아 둔 종목 뉴스 캐시(newsCache · 오늘 기사만 · 요청 새로 0)에서 그 테마 오른 구성 종목들의 기사를 모아 newsPick(188 규칙: 이름 + 오름/테마 낱말 · 부정 낱말 뺌)이 고른 게 있으면 · 캐시 없음·기사 없음 = 0
+//   + 며칠째 점수(9.29-191) = min(앞 거래일 연속 주도 테마 위 5 날 수, 3) × 1   (0~3 · 오늘 처음 = 0 → 이어진 테마를 더 침 · 원천 = picks-themes.json 날짜별 top5 · streakOf − 1 · 기록 없음 = 0)
+//   최종: shadow = power + 오른비율×5 + 위30×2 + 3×(min(열기,4)−1) + [min(대장%,30)/10 + 둘다1위 1 + 상한 1] + 재료 1 + min(앞 연속일,3)
+export const SHADOW = { UP_W: 5, TOP30: 30, TOP30_W: 2, HEAT_W: 3, HEAT_CAP: 4, HEAT_MIN_DAYS: 3, MIN_FRAC: 0.05, LEAD_SHARE: 0.05, LEAD_CAP: 30, LEAD_DIV: 10, LEAD_BOTH: 1, LEAD_UPPER: 1, NEWS_W: 1, STREAK_CAP: 3, STREAK_W: 1 };
+// 재료: st = 구성 · newsCache = { 코드: { got, items(newsItemsOf = 오늘 기사) } } · 돌려줌 = { title, url, ... } 또는 null — 캐시에 있는 종목만 봄(요청 0)
+export function themeNewsOf(st, newsCache, theme) {
+  if (!newsCache || typeof newsCache !== "object") return null;
+  const up = (Array.isArray(st) ? st : []).filter((s) => s && s.code && typeof s.rate === "number" && s.rate > 0);
+  const items = []; for (const s of up) { const c = newsCache[s.code]; if (c && Array.isArray(c.items)) items.push(...c.items); }
+  if (!items.length) return null;
+  return newsPick(items, up.map((s) => s.name), theme);
+}
+// 며칠째: prior = 앞 거래일 연속 날 수(오늘 뺌) · 숫자 아님·음수 = 0
+export const streakPtsOf = (prior) => (Number.isFinite(prior) && prior > 0 ? Math.min(Math.floor(prior), SHADOW.STREAK_CAP) * SHADOW.STREAK_W : 0);
+// 대장주 강도: st = parseThemeDetail 구성 [{ code, name, rate, value(억), upper }] · 돌려줌 = { code, name, rate, valueEok, both, upper, pts } 또는 null(대장 없음)
+export function leaderStrengthOf(st) {
+  const rated = (Array.isArray(st) ? st : []).filter((s) => s && typeof s.rate === "number");
+  const V = rated.reduce((a, s) => a + (s.value > 0 ? s.value : 0), 0); if (!(V > 0)) return null;
+  const lead = rated.filter((s) => s.rate > 0 && s.value > 0 && s.value / V >= SHADOW.LEAD_SHARE).sort((a, b) => b.rate - a.rate || b.value - a.value)[0];
+  if (!lead) return null;
+  const topV = rated.filter((s) => s.value > 0).sort((a, b) => b.value - a.value)[0];
+  const both = !!topV && topV.code === lead.code, upper = lead.upper === true || lead.rate >= PICK.LIMIT_RATE;
+  const pts = Math.round((Math.min(lead.rate, SHADOW.LEAD_CAP) / SHADOW.LEAD_DIV + (both ? SHADOW.LEAD_BOTH : 0) + (upper ? SHADOW.LEAD_UPPER : 0)) * 100) / 100;
+  return { code: lead.code, name: lead.name, rate: lead.rate, valueEok: Math.round(lead.value), both, upper, pts };
+}
 // 그 시각 값을 15:20 기준으로 맞춤 · 못 맞추면 null
 export function to1520(valueEok, hm) {
   const f = curveFrac(hm, SHAPE_CURVE), base = curveFrac("15:20", SHAPE_CURVE);
@@ -529,7 +559,7 @@ export function themeHeatOf(name, valueEok, { hist, date, hm }) {
   return avgPast > 0 ? Math.round((now / avgPast) * 100) / 100 : null;
 }
 // board = themeBoardOf 결과 · details = { 테마번호: parseThemeDetail } · top30 = Set(시장 전체 거래대금 위 30 코드) · 돌려줌 = 새 기준 위 top 개
-export function shadowThemesOf({ board, details = {}, top30 = new Set(), hist = null, date = null, hm = "15:20", top = PICK.THEME_TOP } = {}) {
+export function shadowThemesOf({ board, details = {}, top30 = new Set(), hist = null, date = null, hm = "15:20", top = PICK.THEME_TOP, newsCache = null, prior = null } = {}) { // 9.29-191: newsCache = 이번 회차 뉴스 캐시 · prior = { 테마: 앞 거래일 연속 날 수 }
   if (!board || !Array.isArray(board.themes)) return null;
   const r1s = (x) => Math.round(x * 10) / 10;
   return board.themes.filter((t) => !t.excluded && !t.small).map((t) => {
@@ -537,6 +567,9 @@ export function shadowThemesOf({ board, details = {}, top30 = new Set(), hist = 
     const top30N = new Set(st.filter((s) => top30.has(s.code)).map((s) => s.code)).size;
     const heat = themeHeatOf(t.name, t.valueEok, { hist, date, hm });
     const upPts = t.n ? (t.upN / t.n) * SHADOW.UP_W : 0, topPts = top30N * SHADOW.TOP30_W, heatPts = heat === null ? 0 : SHADOW.HEAT_W * (Math.min(heat, SHADOW.HEAT_CAP) - 1);
-    return { name: t.name, shadow: r1s(t.power + upPts + topPts + heatPts), power: t.power, upRatio: t.upRatio, top30N, heat, valueEok: t.valueEok };
+    const lead = leaderStrengthOf(st), leadPts = lead ? lead.pts : 0; // 9.29-191 대장주 강도
+    const nw = themeNewsOf(st, newsCache, t.name), newsPts = nw ? SHADOW.NEWS_W : 0; // 9.29-191 재료
+    const days = prior && Number.isFinite(prior[t.name]) ? prior[t.name] : 0, dayPts = streakPtsOf(days); // 9.29-191 며칠째
+    return { name: t.name, shadow: r1s(t.power + upPts + topPts + heatPts + leadPts + newsPts + dayPts), power: t.power, upRatio: t.upRatio, top30N, heat, lead, news: nw ? nw.title : null, prior: days, valueEok: t.valueEok };
   }).sort((a, b) => b.shadow - a.shadow || b.valueEok - a.valueEok).slice(0, top);
 }
