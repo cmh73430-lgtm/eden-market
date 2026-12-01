@@ -459,3 +459,38 @@ export function streakOf(rec, name, date, prevBiz) {
   for (let k = 0; k < 30; k++) { d = prevBiz(d); const x = rec && rec.days && rec.days[d]; if (!x || !Array.isArray(x.top5) || !x.top5.includes(name)) break; n++; }
   return n;
 }
+
+// ===== 9.29-189 테마 맞힌 비율(디렉터 승인 · 티켓 189): 검색기 15:20 주도 테마 위 3 · ④ 장중 주도 테마(leaders-ab pick.a 3개) ↔ 그날 시장 정답 =====
+// 정답 = 그날 날짜 파일 close.themes(네이버 테마 평균 등락률 순위 · 순서 그대로) 중 구성 10종목↑ 위 10개 이름 · 실측 2026-11-25~11-30 ④ 6/12(검색기 15:20 기록은 189 부터 쌓음)
+export const THEME_HIT = { KEEP: 60, TOP: 5, PICK: 3, TRUTH_K: 10, TRUTH_MIN_N: 10, MIN_DAYS: 5, N: 20 };
+// 15:20 주도 테마 날짜별 기록(auto/observe/picks-themes-1520.json): 같은 날 = 덮어씀 · 최근 60일
+export function themes1520Of(prev, { date, top }) {
+  const rec = prev && prev.kind === "picks-themes-1520" && Array.isArray(prev.days) ? { ...prev, days: prev.days.slice() } : { app: "jangjeon-cockpit", kind: "picks-themes-1520", v: 1, days: [] };
+  const names = (Array.isArray(top) ? top : []).map((t) => (t && typeof t === "object" ? t.name : t)).filter((x) => typeof x === "string" && x).slice(0, THEME_HIT.TOP);
+  if (!date || !names.length) return rec;
+  rec.days = rec.days.filter((d) => d && d.date !== date).concat([{ date, top: names }]).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(-THEME_HIT.KEEP);
+  rec.updatedAt = Date.now();
+  return rec;
+}
+// 정답 이름(위 10) · close.themes 없거나 10종목↑ 테마 0 = null(그날 건너뜀)
+export function themeTruthOf(closeThemes) {
+  if (!Array.isArray(closeThemes)) return null;
+  const out = closeThemes.filter((t) => t && t.name && (t.count ?? t.n ?? 0) >= THEME_HIT.TRUTH_MIN_N).slice(0, THEME_HIT.TRUTH_K).map((t) => String(t.name).trim());
+  return out.length ? out : null;
+}
+// pickerHist = themes1520Of 결과 · abHist = leaders-ab.json(rows[].pick.a) · closeByDate = { 날짜: close.themes } · aliases = config/picker-themes.json aliases(관심 이름 → 네이버 이름)
+// before = 이 날짜 앞 날만(그날 마감 정답이 아직 확정 전) · 돌려줌 = 최근 n 일(검색기 기록 + 정답 있는 날) 각각 맞은 수/고른 수 합
+export function themeHitScore({ pickerHist, abHist, closeByDate = {}, aliases = {}, n = THEME_HIT.N, before = null } = {}) {
+  const canon = (x) => { const s = String(x || "").trim(); return String((aliases && aliases[s]) || s).trim(); };
+  const hits = (list, truth) => { const T = new Set(truth.map(canon)); const L = [...new Set((list || []).map(canon))].slice(0, THEME_HIT.PICK); return { hit: L.filter((x) => T.has(x)).length, of: L.length }; };
+  const abBy = {}; for (const r of (abHist && Array.isArray(abHist.rows) ? abHist.rows : Array.isArray(abHist) ? abHist : [])) if (r && r.date && r.pick && Array.isArray(r.pick.a) && r.pick.a.length) abBy[r.date] = r.pick.a;
+  const days = [];
+  for (const d of (pickerHist && Array.isArray(pickerHist.days) ? pickerHist.days : [])) {
+    if (!d || !d.date || !Array.isArray(d.top) || !d.top.length || (before && d.date >= before)) continue;
+    const truth = themeTruthOf(closeByDate[d.date]); if (!truth) continue;
+    days.push({ date: d.date, picker: hits(d.top, truth), ab: abBy[d.date] ? hits(abBy[d.date], truth) : null });
+  }
+  days.sort((a, b) => (a.date < b.date ? -1 : 1));
+  const last = days.slice(-n), sum = (k) => last.reduce((a, x) => (x[k] ? { hit: a.hit + x[k].hit, of: a.of + x[k].of } : a), { hit: 0, of: 0 });
+  return { n: last.length, min: THEME_HIT.MIN_DAYS, ok: last.length >= THEME_HIT.MIN_DAYS, picker: sum("picker"), ab: sum("ab"), abDays: last.filter((x) => x.ab).length, days: last };
+}

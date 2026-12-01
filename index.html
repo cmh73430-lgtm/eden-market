@@ -3752,7 +3752,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-188";
+  const APP_VER = "9.29-189";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -4742,7 +4742,9 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     /* 9.29-187 B11 지난 후보 성적표: picks-log 확정(다음 날 종가) · 표본 100건 전 = 경고 */
     const scRow = (n, x) => x && x.n ? `<li><span>${n} ${x.n}건</span><small>평균 ${pkC(x.avg, pkPct(x.avg))} · 오른 비율 ${x.win}%</small></li>` : "";
     const S = P.scorecard, sc = S && S.all ? `<h3>지난 후보 성적표 <small>다음 날 종가 기준</small></h3>${S.all.n ? `<ul class="pkthemes">${scRow("전체", S.all)}${scRow("대장", S.lead)}${scRow("후속", S.follow)}</ul>` : ""}${S.all.n < (S.min || 100) ? `<div class="pkdrop">표본 ${S.all.n}건 · 아직 판단하기 일러요(${S.min || 100}건↑부터 믿을 만함)</div>` : ""}` : "";
-    body.innerHTML = mf + th + list + tn + ix + nl + sc;
+    /* 9.29-189 테마 맞힌 비율: 검색기 15:20 주도 테마 위 3 · ④ 장중 주도 테마 3개가 그날 마감 상위 10 테마(10종목↑)에 든 수 · 5일 전 = 쌓는 중 */
+    const TH = P.themeHit, thl = TH && typeof TH.n === "number" ? `<div class="pkdrop">${TH.n >= (TH.min || 5) ? `테마 맞힌 비율(최근 ${TH.n}일): 검색기 ${TH.picker.hit}/${TH.picker.of} · ④ ${TH.ab.hit}/${TH.ab.of}` : `테마 맞힌 비율: 아직 쌓는 중(${TH.n}일)`} · 마감 상위 10 테마에 든 수</div>` : "";
+    body.innerHTML = mf + th + list + tn + ix + nl + sc + thl;
   }
   /* 9.29-180 디렉터 「finviz … 연동」→「자동받기해」: ② 뉴욕증시 카드에 Finviz 미국 업종 지도(섹터 11 · 오른 업종·내린 업종 위 5) · auto/us-map.json(아침 자동) · 값 그대로 */
   const US_SEC_KO = { "Technology": "기술", "Financial": "금융", "Healthcare": "헬스케어", "Consumer Cyclical": "경기소비재", "Communication Services": "통신·미디어", "Industrials": "산업재", "Energy": "에너지", "Basic Materials": "소재", "Consumer Defensive": "필수소비재", "Real Estate": "부동산", "Utilities": "유틸리티" };
