@@ -464,11 +464,16 @@ export function streakOf(rec, name, date, prevBiz) {
 // 정답 = 그날 날짜 파일 close.themes(네이버 테마 평균 등락률 순위 · 순서 그대로) 중 구성 10종목↑ 위 10개 이름 · 실측 2026-11-25~11-30 ④ 6/12(검색기 15:20 기록은 189 부터 쌓음)
 export const THEME_HIT = { KEEP: 60, TOP: 5, PICK: 3, TRUTH_K: 10, TRUTH_MIN_N: 10, MIN_DAYS: 5, N: 20 };
 // 15:20 주도 테마 날짜별 기록(auto/observe/picks-themes-1520.json): 같은 날 = 덮어씀 · 최근 60일
-export function themes1520Of(prev, { date, top }) {
+export function themes1520Of(prev, { date, top, shadow = null, values = null, at = null }) { // 9.29-190: shadow = 새 기준 위 5 이름 · values = { 테마: 구성 거래대금 합(억) }(열기 원천) · at = 잰 시각
   const rec = prev && prev.kind === "picks-themes-1520" && Array.isArray(prev.days) ? { ...prev, days: prev.days.slice() } : { app: "jangjeon-cockpit", kind: "picks-themes-1520", v: 1, days: [] };
   const names = (Array.isArray(top) ? top : []).map((t) => (t && typeof t === "object" ? t.name : t)).filter((x) => typeof x === "string" && x).slice(0, THEME_HIT.TOP);
   if (!date || !names.length) return rec;
-  rec.days = rec.days.filter((d) => d && d.date !== date).concat([{ date, top: names }]).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(-THEME_HIT.KEEP);
+  const day = { date, top: names };
+  const sh = (Array.isArray(shadow) ? shadow : []).map((t) => (t && typeof t === "object" ? t.name : t)).filter((x) => typeof x === "string" && x).slice(0, THEME_HIT.TOP);
+  if (sh.length) day.shadow = sh;
+  if (values && typeof values === "object" && Object.keys(values).length) day.values = values;
+  if (at) day.at = at;
+  rec.days = rec.days.filter((d) => d && d.date !== date).concat([day]).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(-THEME_HIT.KEEP);
   rec.updatedAt = Date.now();
   return rec;
 }
@@ -488,9 +493,50 @@ export function themeHitScore({ pickerHist, abHist, closeByDate = {}, aliases = 
   for (const d of (pickerHist && Array.isArray(pickerHist.days) ? pickerHist.days : [])) {
     if (!d || !d.date || !Array.isArray(d.top) || !d.top.length || (before && d.date >= before)) continue;
     const truth = themeTruthOf(closeByDate[d.date]); if (!truth) continue;
-    days.push({ date: d.date, picker: hits(d.top, truth), ab: abBy[d.date] ? hits(abBy[d.date], truth) : null });
+    days.push({ date: d.date, picker: hits(d.top, truth), shadow: Array.isArray(d.shadow) && d.shadow.length ? hits(d.shadow, truth) : null, ab: abBy[d.date] ? hits(abBy[d.date], truth) : null }); // 9.29-190 새 기준(shadow) 위 3 도 같은 정답으로
   }
   days.sort((a, b) => (a.date < b.date ? -1 : 1));
   const last = days.slice(-n), sum = (k) => last.reduce((a, x) => (x[k] ? { hit: a.hit + x[k].hit, of: a.of + x[k].of } : a), { hit: 0, of: 0 });
-  return { n: last.length, min: THEME_HIT.MIN_DAYS, ok: last.length >= THEME_HIT.MIN_DAYS, picker: sum("picker"), ab: sum("ab"), abDays: last.filter((x) => x.ab).length, days: last };
+  return { n: last.length, min: THEME_HIT.MIN_DAYS, ok: last.length >= THEME_HIT.MIN_DAYS, picker: sum("picker"), shadow: sum("shadow"), shadowDays: last.filter((x) => x.shadow).length, ab: sum("ab"), abDays: last.filter((x) => x.ab).length, days: last };
+}
+
+// ===== 9.29-190 새 기준(그림자) 주도 테마 — 디렉터 승인 「쌓인 뒤 비교」(티켓 190) =====
+// 화면 순위(지금 기준 power)는 그대로 · 새 기준은 기록만(15:20 위 5) · 같은 정답으로 둘 다 매일 채점 → 5거래일↑ 쌓인 뒤 나은 쪽 채택.
+// 거르기 = 지금과 같음(구성 거래대금 합 500억↑ · +5%↑ 2종목↑ · 시총 상위 10 몫 50%↑ 뺌 = board.themes 의 small·excluded).
+// 새 기준 점수(shadow) = 지금 점수(power = 대금 가중 등락률 + 10%↑ 종목 수)
+//   + 오른 비율 점수   = 오른 종목 수 ÷ 구성 수 × 5                      (0~5)
+//   + 쏠림 점수       = 시장 전체 거래대금 위 30 안에 든 구성 종목 수 × 2
+//   + 열기 점수       = 3 × (min(열기, 4) − 1)                          (−3~+9 · 열기 없음 = 0)
+//   열기(heat) = 오늘 그 테마 구성 거래대금 합 ÷ 지난 15:20 기록 날들(최근 60일 · 오늘 뺌) 평균 · 지난 기록 3일 미만이면 null(만들지 않음 · 점수 0)
+//   장중·마감 뒤 회차는 시각이 달라 쌓인 양이 다름 → 오늘 값·지난 값 모두 SHAPE_CURVE 로 15:20 기준에 맞춤(값 × 쌓인비율(15:20) ÷ 쌓인비율(그 시각)) · 쌓인 비율 0.05 미만(09:05 무렵 전) = null
+export const SHADOW = { UP_W: 5, TOP30: 30, TOP30_W: 2, HEAT_W: 3, HEAT_CAP: 4, HEAT_MIN_DAYS: 3, MIN_FRAC: 0.05 };
+// 그 시각 값을 15:20 기준으로 맞춤 · 못 맞추면 null
+export function to1520(valueEok, hm) {
+  const f = curveFrac(hm, SHAPE_CURVE), base = curveFrac("15:20", SHAPE_CURVE);
+  if (!(valueEok > 0) || f === null || f < SHADOW.MIN_FRAC) return null;
+  return (valueEok * base) / f;
+}
+// hist = picks-themes-1520.json(days[].values = { 테마: 구성 거래대금 합(억) } · days[].at = 잰 시각) · 오늘(date) 이후 날은 안 씀
+export function themeHeatOf(name, valueEok, { hist, date, hm }) {
+  const now = to1520(valueEok, hm); if (now === null) return null;
+  const past = [];
+  for (const d of (hist && Array.isArray(hist.days) ? hist.days : [])) {
+    if (!d || !d.date || (date && d.date >= date) || !d.values || !(d.values[name] > 0)) continue;
+    const v = to1520(d.values[name], d.at || "15:20"); if (v !== null) past.push(v);
+  }
+  if (past.length < SHADOW.HEAT_MIN_DAYS) return null;
+  const avgPast = past.reduce((a, x) => a + x, 0) / past.length;
+  return avgPast > 0 ? Math.round((now / avgPast) * 100) / 100 : null;
+}
+// board = themeBoardOf 결과 · details = { 테마번호: parseThemeDetail } · top30 = Set(시장 전체 거래대금 위 30 코드) · 돌려줌 = 새 기준 위 top 개
+export function shadowThemesOf({ board, details = {}, top30 = new Set(), hist = null, date = null, hm = "15:20", top = PICK.THEME_TOP } = {}) {
+  if (!board || !Array.isArray(board.themes)) return null;
+  const r1s = (x) => Math.round(x * 10) / 10;
+  return board.themes.filter((t) => !t.excluded && !t.small).map((t) => {
+    const st = Array.isArray(details[t.no]) ? details[t.no] : [];
+    const top30N = new Set(st.filter((s) => top30.has(s.code)).map((s) => s.code)).size;
+    const heat = themeHeatOf(t.name, t.valueEok, { hist, date, hm });
+    const upPts = t.n ? (t.upN / t.n) * SHADOW.UP_W : 0, topPts = top30N * SHADOW.TOP30_W, heatPts = heat === null ? 0 : SHADOW.HEAT_W * (Math.min(heat, SHADOW.HEAT_CAP) - 1);
+    return { name: t.name, shadow: r1s(t.power + upPts + topPts + heatPts), power: t.power, upRatio: t.upRatio, top30N, heat, valueEok: t.valueEok };
+  }).sort((a, b) => b.shadow - a.shadow || b.valueEok - a.valueEok).slice(0, top);
 }
