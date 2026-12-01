@@ -411,6 +411,7 @@ export function rankCOf({ stocks, map, kiwoom = null, top10 = new Set(), at = nu
 }
 // 9.29-108 원장 [2287] A·B 채점: 장중 회차마다 고른 3개(a · b)가 그날 마감 확정 주도 테마(이름 + 합친 이름 alias)와 몇 개 같은지 → 하루 평균 · 누적 파일 auto/observe/leaders-ab.json(날짜마다 한 줄 · 같은 날 다시 돌면 그 줄만 바꿈)
 export const AB_FILE = "auto/observe/leaders-ab.json", AB_RUNS_MAX = 100;
+export const AB_P1520 = "15:20"; /* 9.29-194 ④ 채점 기준 회차 */
 /* 9.29-160 원장 [집2710] ②(155 A 개선안 ②): 회차 기록에 칸별 합친 이름(alias)도 — ax[i] = a[i] 칸의 합친 이름 · cx[i] = c[i] 칸(C 도 합침) · ax 가 있는 회차 = 「새 자(칸 단위)」 채점 대상 · a·b·c 이름 칸은 그대로(옛 자·다른 읽는 쪽 무변) */
 const abAliasOf = (t) => (t && Array.isArray(t.alias) ? t.alias.filter((x) => typeof x === "string" && x.trim()) : []);
 export const abRunOf = (live) => { if (!live || !live.at) return null; const A = (live.themes || []).filter((t) => t && t.name).slice(0, 3), C = live.rankC && Array.isArray(live.rankC.themesC) ? live.rankC.themesC.filter((t) => t && t.name).slice(0, 3) : null;
@@ -444,7 +445,10 @@ export function abScore(runs, leaders, date) {
   const rc = (runs || []).filter((r) => r && r.at && Array.isArray(r.c) && r.c.length), lr = rs[rs.length - 1]; /* C = 별도 필터(C 고른 회차만) · last.c·pick.c = A·B 마지막 회차에 c 가 있을 때만 */
   if (rc.length) { out.c = Number((rc.reduce((s, r) => s + hit(r.c), 0) / rc.length).toFixed(2)); out.cN = rc.length; }
   if (Array.isArray(lr.c) && lr.c.length) { out.last.c = hit(lr.c); out.pick.c = lr.c.slice(0, 3); }
-  const sd = abSlotDay(runs, ((leaders && leaders.themes) || []).filter((t) => t && t.name).map((t) => new Set([t.name, ...((t.alias) || [])]))); if (sd) out.s = sd; /* 9.29-160 ② 새 자(칸 단위 · 합친 이름 인정) · 옛 a·b·c 무변 */
+  const sd = abSlotDay(runs, ((leaders && leaders.themes) || []).filter((t) => t && t.name).map((t) => new Set([t.name, ...((t.alias) || [])]))); if (sd) out.s = sd;
+  /* 9.29-194 4절 ④ 채점 15:20 기준: 그날 15:20 회차(없으면 그 앞 가장 가까운 회차)의 A·B·C 3개를 줄에 남김(p1520) → 검색기 colHitOf(at "15:20")가 먼저 씀 · 날짜 파일 abRuns 가 줄어도 남음 · 옛 칸 무변 */
+  const p15 = (runs || []).filter((r) => r && typeof r.at === "string" && r.at <= AB_P1520 && ((Array.isArray(r.a) && r.a.length) || (Array.isArray(r.b) && r.b.length))).reduce((m, r) => (!m || r.at >= m.at ? r : m), null);
+  if (p15) out.p1520 = Object.assign({ at: p15.at, a: (p15.a || []).slice(0, 3), b: (p15.b || []).slice(0, 3) }, Array.isArray(p15.c) && p15.c.length ? { c: p15.c.slice(0, 3) } : {}); /* 9.29-160 ② 새 자(칸 단위 · 합친 이름 인정) · 옛 a·b·c 무변 */
   return out;
 }
 export function abUpsert(file, row) {

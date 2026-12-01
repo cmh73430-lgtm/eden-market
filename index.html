@@ -903,6 +903,10 @@ body.simple #usList .ugbox.open .urow.usb { display: grid; }
 .pfr.pfe { grid-template-columns: 64px minmax(0, 1fr); } .pfr.pfe .pfs { grid-column: auto; }
 .pfmore { margin: 6px 0; font-size: 13px; } .pfmore > summary { cursor: pointer; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .pfsp { margin: 6px 0; display: grid; gap: 2px; font-size: 13px; overflow-wrap: anywhere; } .pfsp b { font-size: 12px; } .pfsp small { font-size: 12px; color: var(--muted); } .pfsp .up { color: var(--up); font-weight: 600; } .pfsp .dn { color: var(--down); font-weight: 600; } .pfsp .wn, .pkthemes .wn { color: var(--a); }
+/* 9.29-194 시장 신호등 한 줄 · 체결 어려움 꼬리표 */
+.pklt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13px; margin: 0 0 6px; overflow-wrap: anywhere; } .pklt small { font-size: 12px; color: var(--muted); } .pkltw { flex-basis: 100%; font-size: 12px; color: var(--a); }
+.pkdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); } .pkdot.g { background: var(--g); } .pkdot.a { background: var(--a); } .pkdot.r { background: var(--r); }
+.pkhard { display: inline-block; font-size: 12px; line-height: 1.3; border: 1px solid var(--a); border-radius: 4px; padding: 0 3px; color: var(--a); white-space: nowrap; margin-left: 2px; }
 .pkov { display: inline-block; font-size: 12px; line-height: 1.3; border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; color: var(--muted); white-space: nowrap; margin-left: 2px; }
 .pickcard .pk .pbon { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; } .pickcard .pk .pbon li { color: var(--muted); overflow-wrap: anywhere; } .pickcard .pk .pbon li.on { color: var(--ink); } .pickcard .pk .pbon small { font-size: 12px; color: var(--muted); }
 .l4perf { margin: 8px 0 4px; font-size: 13px; } .l4perf > summary { cursor: pointer; font-weight: 600; } .l4perf > summary small { font-weight: 400; color: var(--muted); font-size: 12px; } .l4perf .pkthemes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .l4perf .pkthemes li { display: grid; } .l4perf .pkthemes small { font-size: 12px; color: var(--muted); } .l4perf .up { color: var(--up); } .l4perf .dn { color: var(--down); }
@@ -3777,7 +3781,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-193";
+  const APP_VER = "9.29-194";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -4745,7 +4749,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const card = (p) => `<div class="pk"><div class="pkt"><b><a href="https://stock.naver.com/domestic/stock/${encodeURIComponent(p.code)}/price" target="_blank" rel="noopener" title="네이버 증권 차트·시세(종목 상세)">${esc(p.name)} ↗</a></b><a class="pkd" href="${nv(p)}" target="_blank" rel="noopener" title="네이버 증권 일봉 차트(휴대폰용)">일봉 ↗</a>${p.market ? `<span class="pkm">${esc(p.market)}</span>` : ""}${ov4Html(p)}<small>${esc(p.theme || "")}${p.role ? " · " + esc(p.role) : ""}${P.track ? "" : both4(p.theme)}</small>${p.isNew ? '<span class="pkmv nw2">NEW</span>' : ""}<span class="sc${p.score >= 60 ? " hi" : ""}">${p.score}점</span></div>`
       + (p.flags && p.flags.length ? `<div class="pkf">${p.flags.map((f) => fl(f, p)).join("")}</div>` : "")
       + (p.news ? `<div class="pknl">${pkNews(p.news)}</div>` : "")
-      + `<dl><dt>등락</dt><dd>오늘 ${pkC(p.rate, pkPct(p.rate))}${p.upper ? ' <span class="key">상한가</span>' : ""}${typeof p.fromHigh === "number" ? (p.fromHigh < 0 ? ` · <span class="${p.fromHigh <= -5 ? "wn" : ""}">고점 대비 ${p.fromHigh}%</span>` : " · 오늘 고점") : ""} · 전날 ${pkC(p.prevRate, pkPct(p.prevRate))}${typeof p.nxtRate === "number" ? " · NXT " + pkC(p.nxtRate, pkPct(p.nxtRate)) : ""}</dd>`
+      + `<dl><dt>등락</dt><dd>오늘 ${pkC(p.rate, pkPct(p.rate))}${p.upper ? ' <span class="key">상한가</span>' : ""}${p.lock === true ? ' <span class="pkhard" title="15:20 매도잔량 0(상한가 잠김) · 사기 어려움">체결 어려움</span>' : ""}${typeof p.fromHigh === "number" ? (p.fromHigh < 0 ? ` · <span class="${p.fromHigh <= -5 ? "wn" : ""}">고점 대비 ${p.fromHigh}%</span>` : " · 오늘 고점") : ""} · 전날 ${pkC(p.prevRate, pkPct(p.prevRate))}${typeof p.nxtRate === "number" ? " · NXT " + pkC(p.nxtRate, pkPct(p.nxtRate)) : ""}</dd>`
       + `<dt>거래대금</dt><dd>${pkNum(p.valueEok, "억")} · 평소 ×${p.mult ?? "—"}${p.multLive ? " <small>장중 환산</small>" : ""} (전날 ×${p.prevMult ?? "—"})</dd>`
       + `<dt>성격</dt><dd>${esc(p.nature || "—")}${p.new60 ? ' · <span class="key">60일 신고가</span>' : ""}${p.mateOf ? " · 상한가 " + esc(p.mateOf.join("·")) + " 다음" : ""}</dd>`
       + `<dt>수급</dt><dd>${flow(p)}</dd><dt>호가</dt><dd>${ob(p)}</dd><dt>차트</dt><dd>${ch(p)}</dd></dl></div>`;
@@ -4758,7 +4762,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     /* 9.29-187 B11 지난 후보 성적표: picks-log 확정(다음 날 종가) · 표본 100건 전 = 경고 */
     const scRow = (n, x) => x && x.n ? `<li><span>${n} ${x.n}건</span><small>평균 ${pkC(x.avg, pkPct(x.avg))} · 오른 비율 ${x.win}%</small></li>` : "";
     const S = P.scorecard, sc = S && S.all ? `<h3>지난 후보 성적표 <small>다음 날 종가 기준</small></h3>${S.all.n ? `<ul class="pkthemes">${scRow("전체", S.all)}${scRow("대장", S.lead)}${scRow("후속", S.follow)}</ul>` : ""}${S.all.n < (S.min || 100) ? `<div class="pkdrop">${S.all.n}건 쌓는 중(${S.min || 100}건↑부터 믿을 만함)</div>` : ""}` : "";
-    body.innerHTML = list + pbHtml(P) + tn + ix + nl + (P.track ? pfABHtml(P, sc) : sc); /* 193 r2: 옛 성적표 = A·B 성적 「자세히」 안(손실 0) */ if (typeof paintLead4 === "function") paintLead4(P); /* 9.29-193 같은 picks.json · ④ 칸 성적도 새로 */ /* 9.29-193 검색기 카드 = 검색기 A·B 종목과 그 성적만(테마·시장 흐름 = ④ C 「자세히」) · 옛 파일(track 없음) = 옛 성적표 */
+    body.innerHTML = lightHtml(P) + list + pbHtml(P) + tn + ix + nl + (P.track ? pfABHtml(P, sc) : sc); /* 9.29-194 3절: 시장 신호등 = 카드 맨 위 한 줄 */ /* 193 r2: 옛 성적표 = A·B 성적 「자세히」 안(손실 0) */ if (typeof paintLead4 === "function") paintLead4(P); /* 9.29-193 같은 picks.json · ④ 칸 성적도 새로 */ /* 9.29-193 검색기 카드 = 검색기 A·B 종목과 그 성적만(테마·시장 흐름 = ④ C 「자세히」) · 옛 파일(track 없음) = 옛 성적표 */
   }
   /* 9.29-193 디렉터 원칙 「검색기 = 종목 검색만」 + 객관식 「오늘 주도 테마 빼기」: 검색기 카드에 있던 오늘 주도 테마 목록(종목 펼쳐 보기·오른 이유 뉴스·대장·10%↑ 수·순위 변화·며칠째/언제부터) · 대형주 뺀 테마 · 장중 지수 수급 · 테마 맞힌 비율
      → ④ C 종합 기준 칸 「자세히」로 옮김(손실 0 · 같은 picks.json · 같은 글 · 검색기 내부 계산 무변) */
@@ -4781,7 +4785,16 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   }
   /* 9.29-193 검색기 A·B · ④ 칸 성적 = 아주 보기 쉽게(디렉터): 한 줄 = 한 항목(이름 · 큰 숫자 % · 막대 · 작은 근거) · 수익률 = 오름 빨강·내림 파랑(막대 = 평균 %, 10%면 꽉 참)
      맞힘(적중률) 막대 = 중립 색 · 5건 미만 = 「쌓는 중(N건)」 · 이긴 쪽만 「▲ 더 높음」 · 숫자·용어 풀이 = 「자세히」 안 · 값 = picks.json(track·lead4·pickB) 그대로(지어내기 0) */
-  const PF_H = [["d1o", "다음 날 시가"], ["d1c", "다음 날 종가"], ["d3", "3일 뒤"], ["d5", "5일 뒤"], ["d10", "10일 뒤"], ["d20", "20일 뒤"]], PF_MAIN = ["d1c", "d5", "d20"], PF_MORE = ["d1o", "d3", "d10"]; /* 193 r1 designer: 본 화면 = 다음 날 종가·5일 뒤·20일 뒤 · 나머지 = 「자세히」 */
+  const PF_H = [["d1o", "다음 날 시가"], ["d1c", "다음 날 종가"], ["d3", "3일 뒤"], ["d5", "5일 뒤"], ["d10", "10일 뒤"], ["d20", "20일 뒤"]], PF_MAIN = ["d1o"], PF_MORE = ["d1c", "d3", "d5", "d10", "d20"]; /* 9.29-194 1절(트레이더 권고 · 디렉터 객관식): 파는 때 기본 = 다음 날 시가 → 본 화면 첫 줄 = 다음 날 시가만 · 다음 날 종가·3·5·10·20일 = 「자세히」 안 「참고(들고 가면 나빠짐)」 */
+  const PF_REF = '<div class="pfnote">참고(들고 가면 나빠짐) · 과거 시험: 오래 들수록 평균이 낮아짐</div>';
+  /* 9.29-194 3절 시장 신호등: 15:20 기준 지수 60일선·비차익 프로그램·외국인 선물 → 좋음/보통/나쁨 한 줄 · 60일선 아래 = 「내림장 · B 쉬기 권장」(막지 않음) · 값 = picks.json light 그대로 */
+  function lightHtml(P) {
+    const L = P && P.light; if (!L) return "";
+    const cls = L.k === "좋음" ? "g" : L.k === "나쁨" ? "r" : L.k === "보통" ? "a" : "", pt = L.parts || {};
+    const ix = (n, x) => n + " " + (x && typeof x.above === "boolean" ? (x.above ? "60일선 위" : "60일선 아래") : "모름");
+    const fl = (n, x, u) => n + " " + (x && typeof x.v === "number" ? (x.v > 0 ? "매수 " : x.v < 0 ? "매도 " : "") + Math.abs(x.v).toLocaleString("ko-KR") + u : "모름");
+    return `<div class="pklt"><span class="pkdot ${cls}" aria-hidden="true"></span><b>시장 신호등 ${esc(L.k || "모름")}</b><small>${esc(L.at || "")} · ${ix("코스피", pt.kospi)} · ${ix("코스닥", pt.kosdaq)} · ${fl("비차익", pt.nonArb, "억")} · ${fl("외국인 선물", pt.fut, "계약")}${L.src && /그대로/.test(L.src) ? " · " + esc(L.src) : ""}</small>${L.warn ? `<div class="pkltw">⚠ ${esc(L.warn)}</div>` : ""}</div>`;
+  }
   const PF_NOTE = '<div class="pfnote">막대 = 평균 수익률(10%면 꽉 참)</div>';
   const pfPct = (v) => (typeof v === "number" && isFinite(v) ? (v > 0 ? "+" : "") + (Math.round(v * 10) / 10).toFixed(1) + "%" : "—"); /* 193 r3: 소수 한 자리로 맞춤(+1.0%) */
   function ov4Html(p) { return p && Array.isArray(p.ov4) && p.ov4.length ? p.ov4.map((k) => `<span class="pkov" title="④ ${esc(k)} 칸 테마의 구성 종목">④${esc(k)}</span>`).join("") : ""; }
@@ -4805,13 +4818,14 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   // 나눠 보기 한 묶음 = 세로 줄(D+1 종가 · 5일 · 20일)
   function pfSplitHtml(title, g) {
     const ks = Object.keys(g || {}); if (!ks.length) return "";
-    const one = (s) => ["d1c", "d5", "d20"].map((k) => { const x = s.h[k]; return `${PF_H.find((h) => h[0] === k)[1]} ` + (!x || !x.n ? "—" : x.building ? `쌓는 중(${x.n})` : `<span class="${x.avg > 0 ? "up" : x.avg < 0 ? "dn" : ""}">${pfPct(x.avg)}</span>(${x.n})`); }).join(" · ");
-    return `<div class="pfsp"><b>${esc(title)}</b>${ks.map((k) => `<div><span>${esc(k)}</span> <small>${one(g[k])}</small></div>`).join("")}</div>`;
+    const one = (s) => ["d1o", "d1c"].map((k) => { const x = s.h[k]; return `${PF_H.find((h) => h[0] === k)[1]} ` + (!x || !x.n ? "—" : x.building ? `쌓는 중(${x.n})` : `<span class="${x.avg > 0 ? "up" : x.avg < 0 ? "dn" : ""}">${pfPct(x.avg)}</span>(${x.n})`); }).join(" · "); /* 194: 다음 날 시가 먼저 */
+    const mn = ks.map((k) => g[k] && g[k].min).find((v) => v);
+    return `<div class="pfsp"><b>${esc(title)}${mn ? ` <small>${mn}건 미만 쌓는 중</small>` : ""}</b>${ks.map((k) => `<div><span>${esc(k)}</span> <small>${one(g[k])}</small></div>`).join("")}</div>`;
   }
   function pfItemHtml(it) {
     const r = it.r || {}, d = typeof it.d === "string" ? Number(it.d.slice(5, 7)) + "/" + Number(it.d.slice(8, 10)) : "";
     const f = (k, lab) => `${lab} ${typeof r[k] === "number" ? `<span class="${r[k] > 0 ? "up" : r[k] < 0 ? "dn" : ""}">${pfPct(r[k])}</span>` : "—"}`;
-    return `<li><span>${esc(d)} ${esc(it.name || "")}${it.col ? " · ④" + esc(it.col) : ""}${ov4Html(it)}${typeof it.relax === "number" && it.relax > 0 ? ` <small>완화 ${it.relax}</small>` : ""}${it.stop ? ` <small class="wn">${esc(it.stop)}</small>` : ""}${it.up ? " <small>상한가 마감(체결 불확실)</small>" : ""}</span><small>${f("d1o", "다음 날 시가")} · ${f("d1c", "다음 날 종가")} · ${f("d5", "5일 뒤")} · ${f("d20", "20일 뒤")} · 최고 ${pfPct(it.mx)} · 최저 ${pfPct(it.mn)}</small></li>`;
+    return `<li><span>${esc(d)} ${esc(it.name || "")}${it.col ? " · ④" + esc(it.col) : ""}${ov4Html(it)}${typeof it.relax === "number" && it.relax > 0 ? ` <small>완화 ${it.relax}</small>` : ""}${it.stop ? ` <small class="wn">${esc(it.stop)}</small>` : ""}${it.up ? " <small>상한가 마감(체결 불확실)</small>" : ""}${it.lock === true ? ' <small class="pkhard">15:20 상한가 잠김</small>' : ""}</span><small>${f("d1o", "다음 날 시가")} · ${f("d1c", "다음 날 종가")} · ${f("d5", "5일 뒤")} · ${f("d20", "20일 뒤")} · 최고 ${pfPct(it.mx)} · 최저 ${pfPct(it.mn)}${typeof it.cd === "number" ? " · 15:20→종가 " + pfPct(it.cd) : ""}</small></li>`;
   }
   function pfNetHtml(series) {
     return `<div class="pfsp"><b>비용 뺀 평균 (매도세 0.20%·수수료 0.015%×2 · 밀림 0% / 0.3% / 0.6% / 1.0% · 사고 팔 때 각각)</b>${series.map((x) => `<div><span>${esc(x.name)}</span> <small>${PF_H.map(([k, lab]) => { const h = x.s && x.s.h && x.s.h[k]; return lab + " " + (h && h.n ? (Array.isArray(h.nets) ? h.nets.map(pfPct).join(" / ") : pfPct(h.net) + " / " + pfPct(h.net1)) : "—"); }).join(" · ")}</small></div>`).join("")}</div>`
@@ -4821,35 +4835,39 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   function pfABHtml(P, oldSc) {
     const T = P && P.track; if (!T || !T.A || !T.B) return "";
     const series = [{ k: "A", name: "검색기 A", s: T.A }, { k: "B", name: "검색기 B", s: T.B }], sp = T.split || {};
-    const det = `<details class="pfmore"><summary>자세히</summary><div class="pkdrop">${esc(T.basis || "")} · 막대 = 평균 %(10%면 꽉 참) · 오른 비율 = 0%보다 높게 끝난 종목 비율 · 5건 미만 쌓는 중${T.from ? " · 기록 " + esc(T.from) + "부터" : ""}</div><div class="pf">${pfGroups(series, T.cmp || {}, PF_MORE)}</div>`
+    const shadow = T.S ? `<div class="pfg pfsh"><div class="pfh">비교 · 500억 빠진 판 <small>B와 같은 규칙에서 거래대금 500억만 뺌 · 기록만</small></div>${pfRetRow("500억 뺌", T.S.h && T.S.h.d1o, false)}</div>` : ""; /* 194 1절: 성적 비교 줄(쌓는 중 표시) · 화면 순위 = B 그대로 */
+    const cdl = T.cd ? `<div class="pfsp"><b>15:20 가격 → 그날 종가 차이 <small>밀림 대용 · 실제 체결(MTS)은 앱이 모름</small></b>${[["검색기 A", T.cd.A], ["검색기 B", T.cd.B]].map(([n, x]) => `<div><span>${n}</span> <small>${x && x.n ? `평균 ${pfPct(x.avg)} · ${x.n}건` : "—"}</small></div>`).join("")}</div>` : "";
+    const det = `<details class="pfmore"><summary>자세히</summary><div class="pkdrop">${esc(T.basis || "")} · 파는 때 기본 = 다음 날 시가 · 막대 = 평균 %(10%면 꽉 참) · 오른 비율 = 0%보다 높게 끝난 종목 비율 · 5건 미만 쌓는 중${T.from ? " · 기록 " + esc(T.from) + "부터" : ""}</div>${PF_REF}<div class="pf">${pfGroups(series, T.cmp || {}, PF_MORE)}</div>`
       + pfNetHtml(series)
-      + pfSplitHtml("대장·후속·기타 · 검색기 A", sp.roleA) + pfSplitHtml("④ 겹침 · 검색기 A", sp.ovA) + pfSplitHtml("④ 겹침 · 검색기 B", sp.ovB) + pfSplitHtml("연속 상승 · 검색기 A", sp.streakA) + pfSplitHtml("연속 상승 · 검색기 B", sp.streakB) + pfSplitHtml("완화 단계 · 검색기 B", sp.relaxB) + pfSplitHtml("필수만 vs 가점 · 검색기 B", sp.bonusB)
+      + pfSplitHtml("상한가 잠김(15:20) vs 일반 · 검색기 A", sp.lockA) + pfSplitHtml("상한가 잠김(15:20) vs 일반 · 검색기 B", sp.lockB) + cdl
+      + pfSplitHtml("시장 신호등별 · 검색기 A", sp.lightA) + pfSplitHtml("시장 신호등별 · 검색기 B", sp.lightB) + pfSplitHtml("호가 3번 유지 · 검색기 A", sp.ob3A) + pfSplitHtml("호가 3번 유지 · 검색기 B", sp.ob3B)
+      + pfSplitHtml("대장·후속·기타 · 검색기 A", sp.roleA) + pfSplitHtml("④ 겹침 · 검색기 A", sp.ovA) + pfSplitHtml("④ 겹침 · 검색기 B", sp.ovB) + pfSplitHtml("연속 상승 · 검색기 A", sp.streakA) + pfSplitHtml("연속 상승 · 검색기 B", sp.streakB) + pfSplitHtml("완화 단계 · 검색기 B", sp.relaxB) + pfSplitHtml("필수만 vs 가점·감점 · 검색기 B", sp.bonusB)
       + ((T.recent && (T.recent.A || []).length) ? `<div class="pfsp"><b>검색기 A 종목별(최근)</b><ul class="pkthemes pkwide">${T.recent.A.map(pfItemHtml).join("")}</ul></div>` : "")
       + ((T.recent && (T.recent.B || []).length) ? `<div class="pfsp"><b>검색기 B 종목별(최근)</b><ul class="pkthemes pkwide">${T.recent.B.map(pfItemHtml).join("")}</ul></div>` : "") + (T.bf ? `<div class="pkdrop">검색기 A 중 ${T.bf}일은 옛 회차 기록(15:20)에서 채워 넣어 같은 기준(고른 날 종가)으로 다시 채점</div>` : "") + (oldSc ? `<div class="pfsp pfold">${oldSc}<div class="pkdrop">옛 성적표 = 다음 날 종가만 · 19:30·장중 수시 회차 포함 · 참고</div></div>` : "") + `</details>`;
-    return `<h3>검색기 A·B 성적 <small>고른 날 종가에 샀다면 · ${T.days || 0}일 기록</small></h3><div class="pf">${pfGroups(series, T.cmp || {})}</div>${PF_NOTE}${det}`;
+    return `<h3>검색기 A·B 성적 <small>종가에 사서 다음 날 시가에 팔면 · ${T.days || 0}일 기록</small></h3><div class="pf">${pfGroups(series, T.cmp || {})}${shadow}</div>${PF_NOTE}${det}`;
   }
   // 검색기 B(내 조건) 종목 목록 + 조건별 탈락 수
   function pbHtml(P) {
     const B = P && P.pickB; if (!B) return "";
     if (!B.on) return `<h3>검색기 B <small>내 조건</small></h3><div class="muted">${esc(B.note || "판정 없음")}</div>`;
     const pc = (v) => `<span class="${v > 0 ? "up" : v < 0 ? "dn" : ""}">${pfPct(v)}</span>`;
-    const card = (p) => `<div class="pk"><div class="pkt"><b><a href="https://stock.naver.com/domestic/stock/${encodeURIComponent(p.code)}/price" target="_blank" rel="noopener">${esc(p.name)} ↗</a></b>${p.market ? `<span class="pkm">${esc(p.market)}</span>` : ""}${ov4Html(p)}${p.relax > 0 ? `<span class="pkrx" title="단계 완화 ${p.relax}단계로 걸림">완화${p.relax}</span>` : ""}<span class="pkk">${pc(p.rate)} · ${pkNum(p.valueEok, "억")}</span></div>` /* 193 r1 designer: 첫 줄 = 이름·시장·④·핵심 숫자 · 완화는 작은 표시(정직) */
-      + `<details class="pkx"><summary>자세히</summary><div class="pkdrop">${esc(p.theme || "")}${p.relax > 0 ? " · 완화 " + p.relax + "단계" : ""}${p.upper ? " · 상한가(매도잔량 0)" : ""} · 가점 ${p.bonus}</div>`
+    const card = (p) => `<div class="pk"><div class="pkt"><b><a href="https://stock.naver.com/domestic/stock/${encodeURIComponent(p.code)}/price" target="_blank" rel="noopener">${esc(p.name)} ↗</a></b>${p.market ? `<span class="pkm">${esc(p.market)}</span>` : ""}${ov4Html(p)}${p.relax > 0 ? `<span class="pkrx" title="단계 완화 ${p.relax}단계로 걸림">완화${p.relax}</span>` : ""}${p.lock === true ? '<span class="pkhard" title="15:20 매도잔량 0(상한가 잠김) · 사기 어려움">체결 어려움</span>' : ""}${p.ob3 && p.ob3.k === "유지" ? '<span class="pkrx" title="호가 확인 3번(15:00·15:05·15:20) 모두 두터움 · 30건 쌓일 때까지 참고 표시">두터움 유지</span>' : ""}<span class="pkk">${pc(p.rate)} · ${pkNum(p.valueEok, "억")}</span></div>` /* 193 r1 designer: 첫 줄 = 이름·시장·④·핵심 숫자 · 완화는 작은 표시(정직) */
+      + `<details class="pkx"><summary>자세히</summary><div class="pkdrop">${esc(p.theme || "")}${p.relax > 0 ? " · 완화 " + p.relax + "단계" : ""}${p.upper ? " · 상한가(매도잔량 0)" : ""} · 점수 ${p.bonus}${typeof p.bidEok === "number" ? " · 매수잔량 " + pkNum(p.bidEok, "억") : ""}${p.ob3 ? " · 호가 3번 " + (p.ob3.k === "유지" ? "유지" : p.ob3.k === "아님" ? "유지 안 됨" : "모름(" + p.ob3.n + "/3)") : ""}</div>`
       + (p.news && p.news.url && /^https:\/\/n\.news\.naver\.com\//.test(p.news.url) ? `<div class="pknl">${pkNews(p.news)}</div>` : "")
       + `<dl><dt>등락</dt><dd>오늘 ${pc(p.rate)} · ${esc(p.why.streak)}</dd><dt>거래대금</dt><dd>${pkNum(p.valueEok, "억")} · ${esc(p.why.mult)}</dd><dt>저항</dt><dd>${esc(p.why.res)}</dd><dt>호가</dt><dd>${esc(p.why.ob)}</dd><dt>시총</dt><dd>${esc(p.why.cap)}</dd>`
-      + `<dt>가점</dt><dd><ul class="pbon">${(p.bonusItems || []).map((x) => `<li class="${x.ok ? "on" : ""}">${x.ok ? "✓" : "·"} ${esc(x.k)} <small>${esc(x.why)}</small></li>`).join("")}</ul></dd></dl></details></div>`;
+      + `<dt>가점</dt><dd><ul class="pbon">${(p.bonusItems || []).map((x) => `<li class="${x.ok ? "on" : ""}">${x.ok ? (x.neg ? "−1" : "✓") : "·"} ${esc(x.k)}${x.neg ? " (감점)" : ""} <small>${esc(x.why)}</small></li>`).join("")}</ul></dd></dl></details></div>`; /* 194: 끼 = 감점 −1 */
     const S = B.stat || {}, fun = Array.isArray(S.funnel) ? `<div class="pfsp"><b>조건별 탈락 (원래 조건 · 본 ${S.universe ?? "—"}종목 · 차례대로)</b>${S.funnel.map((x) => `<div><span>${esc(x.label)}</span> <small>−${x.drop} · 남음 ${x.left}</small></div>`).join("")}${Array.isArray(S.byStep) ? `<div><small>단계별 통과 수: ${S.byStep.map((n, i) => i + "단계 " + n).join(" · ")}</small></div>` : ""}</div>` : "";
-    const days = P.track && Array.isArray(P.track.bDaily) && P.track.bDaily.length ? `<div class="pfsp"><b>날짜별 걸린 수</b>${P.track.bDaily.slice().reverse().map((d) => `<div><span>${esc(Number(d.date.slice(5, 7)) + "/" + Number(d.date.slice(8, 10)))} ${d.n}종목</span> <small>${d.step === null || d.step === undefined ? "" : d.n ? "완화 " + d.step + "단계" : "완화 3단계까지 0"}${Array.isArray(d.funnel) ? " · 많이 떨어진 조건 " + esc(d.funnel.slice().sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => ({ value: "거래대금", cap: "시총", theme: "테마", rate: "상승률", mult: "전날 배수", streak: "연속 상승", res: "저항", ob: "호가" })[x[0]] + " " + x[1]).join(" · ")) : ""}</small></div>`).join("")}</div>` : "";
-    const det = `<details class="pfmore"><summary>자세히 · 조건·탈락 수</summary><div class="pkdrop">${esc(B.rules || "")}</div><div class="pkdrop">${esc(B.prevNote || "")}${S.valErr ? ` · 같은 날 근사 오차 중앙 ${S.valErr.med}%(${S.valErr.n}종목)` : ""} · 가점 = 정배열·돌파/신고가·재료·재무·끼·수급 각 1점 · 수급은 참고(MTS 확인)</div>${fun}${days}</details>`;
+    const days = P.track && Array.isArray(P.track.bDaily) && P.track.bDaily.length ? `<div class="pfsp"><b>날짜별 걸린 수</b>${P.track.bDaily.slice().reverse().map((d) => `<div><span>${esc(Number(d.date.slice(5, 7)) + "/" + Number(d.date.slice(8, 10)))} ${d.n}종목</span> <small>${d.step === null || d.step === undefined ? "" : d.n ? "완화 " + d.step + "단계" : "오늘 없음"}${typeof d.s === "number" ? " · 500억 빠진 판 " + d.s : ""}${d.light ? " · 신호등 " + esc(d.light) : ""}${Array.isArray(d.funnel) ? " · 많이 떨어진 조건 " + esc(d.funnel.slice().sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => ({ value: "거래대금", cap: "시총", theme: "테마", rate: "상승률", mult: "전날 배수", streak: "연속 상승", res: "저항", ob: "호가" })[x[0]] + " " + x[1]).join(" · ")) : ""}</small></div>`).join("")}</div>` : "";
+    const det = `<details class="pfmore"><summary>자세히 · 조건·탈락 수</summary><div class="pkdrop">${esc(B.rules || "")}</div><div class="pkdrop">${esc(B.prevNote || "")}${S.valErr ? ` · 같은 날 근사 오차 중앙 ${S.valErr.med}%(${S.valErr.n}종목)` : ""} · 가점 = 정배열·돌파/신고가·재료·재무·수급 각 +1점 · 끼(1년 상한가 1회↑ 또는 +15% 3회↑) = 감점 1점 · 수급은 참고(MTS 확인) · 완화 = 1단계(호가)까지만 · 체결 어려움 = 15:20 이미 상한가(매도잔량 0)</div>${B.shadow ? `<div class="pkdrop">500억 빠진 판(기록만) 오늘 ${B.shadow.n}종목${B.shadow.picks && B.shadow.picks.length ? ": " + B.shadow.picks.slice(0, 8).map((x) => esc(x.name)).join(" · ") : ""}</div>` : ""}${fun}${days}</details>`;
     return `<h3>검색기 B · 내 조건 ${B.picks.length}종목 <small>${esc(B.label || "")}${B.src ? " · " + esc(B.src) : ""}${B.at ? " · " + esc(B.at) + " 판정" : ""}</small></h3>${B.picks.length ? `<div class="pklist">${B.picks.map(card).join("")}</div>` : `<div class="muted">오늘 조건 맞는 종목 없음</div>`}${det}`;
   }
   // ④ 칸 성적(테마 맞힘 · 칸별 대장주 수익률) — ④ 카드 아래 「자세히」 · 검색기에는 안 넣음
   function lead4Html(P) {
     const L = P && P.lead4, H = P && P.themeHit && P.themeHit.cols; if (!L && !H) return "";
-    const hit = H ? `<div class="pfh">테마 맞힘 <small>그날 마감 상위 10 테마와 비교 · 오늘 뺌</small></div>${[["a", "④A 급등주 몰린"], ["b", "④B 돈 몰린"], ["c", "④C 종합"], ["d", "④D 수급"]].filter(([k]) => H[k]).map(([k, n]) => pfHitRow(n, H[k])).join("")}` : "";
+    const hit = H ? `<div class="pfh">테마 맞힘 <small>15:20 회차 고른 것 ↔ 그날 마감 상위 10 테마 · 오늘 뺌</small></div>${[["a", "④A 급등주 몰린"], ["b", "④B 돈 몰린"], ["c", "④C 종합"], ["d", "④D 수급"]].filter(([k]) => H[k]).map(([k, n]) => pfHitRow(n, H[k])).join("")}` : "";
     const series = L ? [{ k: "a", name: "④A 대장", s: L.a }, { k: "b", name: "④B 대장", s: L.b }, { k: "c", name: "④C 대장", s: L.c }] : [];
     const perf = L ? `<div class="pfh">칸별 대장주 수익률 <small>고른 날 종가 기준 · ${L.days || 0}일 기록</small></div><div class="pf">${pfGroups(series, null)}</div>${PF_NOTE}` : "";
-    const det = L ? `<details class="pfmore"><summary>자세히</summary><div class="pkdrop">${esc(L.basis || "")} · 막대 = 평균 %(10%면 꽉 참) · 맞힘 막대 = 비율(중립 색)</div><div class="pf">${pfGroups(series, null, PF_MORE)}</div>${pfNetHtml(series)}${(L.recent || []).length ? `<ul class="pkthemes pkwide">${L.recent.map(pfItemHtml).join("")}</ul>` : ""}</details>` : "";
+    const det = L ? `<details class="pfmore"><summary>자세히</summary><div class="pkdrop">${esc(L.basis || "")} · 막대 = 평균 %(10%면 꽉 참) · 맞힘 막대 = 비율(중립 색)</div>${PF_REF}<div class="pf">${pfGroups(series, null, PF_MORE)}</div>${pfNetHtml(series)}${(L.recent || []).length ? `<ul class="pkthemes pkwide">${L.recent.map(pfItemHtml).join("")}</ul>` : ""}</details>` : "";
     return `<div class="pf">${hit}</div>${perf}${det}`;
   }
   function paintLead4(P) { const el = $("lead4Perf"), b = $("lead4Body"); if (!el || !b) return; const h = lead4Html(P); el.hidden = !h; if (h) b.innerHTML = h; }

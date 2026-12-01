@@ -14,6 +14,7 @@ export const TRACK = {
   LIMIT_RATE: 29.5,  // 고른 날 종가 상한가(+29.5%↑) = 「체결 불확실」 묶음
   KEEP_DAYS: 90,     // 기록 보관·옛 기록 채워 넣기 창(달력 90일 ≈ 60거래일) — 193 r2 게이트: 같은 창이라 정리한 줄을 다시 넣지 않음
   FETCH_MAX: 100,    // 회차당 새로 받는 종목 수 상한(오래된 것부터 · 193 r2: 하루 최대 필요 ≈ (A 20 + B + 대장 9) × 채점일 6 ≈ 190 → 15:20·19:30 두 회차 200)
+  SPLIT_MIN: 30,     // 9.29-194 신호등별·호가 3번 유지 나눠 보기 = 30건 미만 「쌓는 중」(194 지시 2·3절)
   TREND_N: 70,       // 정규장 종가 받는 거래일 수(채워 넣은 60거래일 전 기준가도 정규장 종가로 · 실측 investor-trend size=70 = 70줄)
 };
 const r2 = (x) => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
@@ -59,6 +60,8 @@ export function retFill(it, bars, { runDate, isHol = () => false } = {}) {
   const passed = days.filter((d) => d < runDate), end = passed[passed.length - 1];
   if (end) { const w = B.filter((b) => b[0] > it.d && b[0] <= end && okBar(b)); if (w.length) { it.mx = r2(pct(Math.max(...w.map((b) => b[2] > 0 ? b[2] : b[4])), base)); it.mn = r2(pct(Math.min(...w.map((b) => b[3] > 0 ? b[3] : b[4])), base)); } }
   if (stop.length) it.stop = "거래정지·폐지 의심 " + stop[0]; else delete it.stop;
+  if (it.p > 0) it.cd = r2(pct(base, it.p)); // 9.29-194 2절: 15:20 가격 → 그날 정규장 종가 차이(%) = 밀림 대용(디렉터 MTS 체결은 앱이 모름)
+  if (typeof r.d1o === "number") it.gap = r.d1o; // 194: 다음 날 시가 갭(종가 대비 % · = r.d1o)
   if (days.length >= TRACK.LAST && days[TRACK.LAST - 1] < runDate) it.done = true;
   return JSON.stringify([it.base, it.r, it.mx, it.mn, it.stop]) !== before || it.done === true;
 }
@@ -108,9 +111,10 @@ export function backfillA(rows, logRows, runDate) {
 }
 export const roleKey = (it) => (it.role === "대장" ? "대장" : it.role === "후속" ? "후속" : "기타");
 // 나눠 보기: fn(it) = 묶음 이름(null = 뺌)
-export function splitSum(items, fn) {
+// minN(194) = 그 수 미만이면 기간마다 building(「쌓는 중」) · 없으면 TRACK.MIN_N(5) 그대로
+export function splitSum(items, fn, minN = null) {
   const g = new Map(); for (const it of items || []) { const k = fn(it); if (k === null || k === undefined) continue; if (!g.has(k)) g.set(k, []); g.get(k).push(it); }
-  return Object.fromEntries([...g.entries()].map(([k, v]) => [k, trackSummary(v)]));
+  return Object.fromEntries([...g.entries()].map(([k, v]) => { const s = trackSummary(v); if (minN) for (const h of Object.values(s.h)) if (h.n < minN) h.building = true; if (minN) s.min = minN; return [k, s]; }));
 }
 // A vs B: 기간마다 둘 다 5건↑이고 평균이 다를 때만 더 높은 쪽("A"|"B") · 아니면 null
 export function cmpAB(sa, sb) {
@@ -123,9 +127,13 @@ export function cmpAB(sa, sb) {
 export const ovKey = (it) => (!Array.isArray(it.ov4) ? "모름" : it.ov4.length ? "겹침" : "안 겹침");
 export const streakKey = (it) => (typeof it.streak === "number" ? (it.streak >= 3 ? "3일째↑" : it.streak <= 1 ? "1일째" : "2일째") : "모름");
 export const relaxKey = (it) => (typeof it.relax === "number" ? it.relax + "단계" : null);
-export const bonusKey = (it) => (typeof it.bonus === "number" ? (it.bonus === 0 ? "가점 0(필수만)" : it.bonus <= 2 ? "가점 1~2" : "가점 3↑") : null);
+export const bonusKey = (it) => (typeof it.bonus === "number" ? (it.bonus < 0 ? "감점(끼)" : it.bonus === 0 ? "가점 0(필수만)" : it.bonus <= 2 ? "가점 1~2" : "가점 3↑") : null); // 194: 끼 = −1 → 음수 = 감점 묶음
+// 9.29-194 2절 상한가 잠김(15:20 매도잔량 0) vs 일반 · 3절 신호등 · 2절 호가 3번 유지 — 안 잰 줄(옛 기록) = 「모름」(비교에 안 섞음)
+export const lockKey = (it) => (it.lock === true ? "상한가 잠김" : it.lock === false ? "일반" : "모름");
+export const lightKey = (it) => (it.light === "좋음" || it.light === "보통" || it.light === "나쁨" ? it.light : "모름");
+export const ob3Key = (it) => (it.ob3 === "유지" ? "두터움 유지" : it.ob3 === "아님" ? "유지 안 됨" : "모름");
 // 기록 정리: 기록 줄 { date, ... } · KEEP_DAYS 넘고 전부 끝난 줄만 뺌(안 끝난 줄은 D+20 채울 때까지 둠 · 80줄 상한)
-export function pruneRows(rows, runDate, lists = ["A", "B"]) {
+export function pruneRows(rows, runDate, lists = ["A", "B", "S"]) { // 194: S = 500억 빠진 판
   const old = addDays(runDate, -TRACK.KEEP_DAYS);
   return (rows || []).filter((r) => !(r.date < old && lists.every((k) => (r[k] || []).every((it) => it.done || it.skip)))).slice(-80);
 }
