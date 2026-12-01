@@ -502,6 +502,23 @@ export function themeHitScore({ pickerHist, abHist, closeByDate = {}, aliases = 
   return { n: last.length, min: THEME_HIT.MIN_DAYS, ok: last.length >= THEME_HIT.MIN_DAYS, picker: sum("picker"), shadow: sum("shadow"), shadowDays: last.filter((x) => x.shadow).length, ab: sum("ab"), abDays: last.filter((x) => x.ab).length, days: last };
 }
 
+/* 9.29-192 디렉터 객관식 「정확도 %」: ④ A·B·C·D 칸 이름 옆 「맞힘 NN%」 — 같은 정답(themeTruthOf · 마감 상위 10 · 구성 10종목↑) · 같은 셈(그날 고른 3개 중 정답에 든 수 ÷ 고른 수 · 별칭 적용)
+   A·B·D = leaders-ab 줄의 그날 마지막 회차(pick.a · pick.b · pick.c) · C = 검색기 15:20 새 기준 위 3(189~191 기록 shadow) · 오늘 뺌(before) · 최근 n(20) 거래일 · min(5)일 미만 = ok false(「쌓는 중」) · 고른 날 없는 칸 = 없음 */
+export function colHitOf({ abHist, pickerHist, closeByDate = {}, aliases = {}, n = THEME_HIT.N, before = null, days: cal = null } = {}) { /* 9.29-192 r1 게이트 [REJECT 2]: cal = 오늘 앞 최근 n 거래일 달력(모든 칸 같은 창) · 그 안에 자료 있는 날만 셈 · cal 없으면 칸마다 자료 있는 마지막 n 일(옛 동작) */
+  const canon = (x) => { const s = String(x || "").trim(); return String((aliases && aliases[s]) || s).trim(); };
+  const days = { a: [], b: [], c: [], d: [] };
+  const win = Array.isArray(cal) && cal.length ? new Set(cal.slice(0, n)) : null;
+  const push = (k, date, list) => { if (!date || (before && date >= before) || (win && !win.has(date)) || !Array.isArray(list) || !list.length) return; const truth = themeTruthOf(closeByDate[date]); if (!truth) return; const T = new Set(truth.map(canon)), L = [...new Set(list.map(canon))].slice(0, THEME_HIT.PICK); days[k].push({ date, hit: L.filter((x) => T.has(x)).length, of: L.length }); };
+  for (const r of (abHist && Array.isArray(abHist.rows) ? abHist.rows : [])) if (r && r.pick) { push("a", r.date, r.pick.a); push("b", r.date, r.pick.b); push("d", r.date, r.pick.c); }
+  for (const d of (pickerHist && Array.isArray(pickerHist.days) ? pickerHist.days : [])) if (d) push("c", d.date, d.shadow);
+  const out = { n, min: THEME_HIT.MIN_DAYS };
+  for (const k of Object.keys(days)) { const xs = days[k].sort((x, y) => (x.date < y.date ? -1 : 1)).slice(-n); if (!xs.length) continue; const hit = xs.reduce((s, x) => s + x.hit, 0), of = xs.reduce((s, x) => s + x.of, 0); out[k] = { d: xs.length, hit, of, pct: of ? Math.round((hit / of) * 100) : null, ok: xs.length >= THEME_HIT.MIN_DAYS, from: xs[0].date, to: xs[xs.length - 1].date }; }
+  const zero = { d: 0, hit: 0, of: 0, pct: null, ok: false }; /* 고른 기록은 있는데 채점된 날 0(오늘만 · 정답 전) = 「쌓는 중」 · D 는 자료 있을 때만 */
+  if (abHist && Array.isArray(abHist.rows) && abHist.rows.some((r) => r && r.pick)) for (const k of ["a", "b"]) if (!out[k]) out[k] = Object.assign({}, zero);
+  if (!out.c && pickerHist && Array.isArray(pickerHist.days) && pickerHist.days.some((d) => d && Array.isArray(d.shadow) && d.shadow.length)) out.c = Object.assign({}, zero);
+  return out;
+}
+
 // ===== 9.29-190 새 기준(그림자) 주도 테마 — 디렉터 승인 「쌓인 뒤 비교」(티켓 190) =====
 // 화면 순위(지금 기준 power)는 그대로 · 새 기준은 기록만(15:20 위 5) · 같은 정답으로 둘 다 매일 채점 → 5거래일↑ 쌓인 뒤 나은 쪽 채택.
 // 거르기 = 지금과 같음(구성 거래대금 합 500억↑ · +5%↑ 2종목↑ · 시총 상위 10 몫 50%↑ 뺌 = board.themes 의 small·excluded).
