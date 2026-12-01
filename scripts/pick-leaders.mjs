@@ -4,7 +4,7 @@
 // 쓰기는 로컬 파일만(커밋·푸시는 eden/picker.yml 이 함). 자동 주문 0 · 투자 권유 아님 · 실행 중 LLM 0 · 키·토큰 0(네이버 공개 주소만).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf, themes1520Of, themeHitScore } from "../shared/picker.js";
+import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf, themes1520Of, themeHitScore, shadowThemesOf } from "../shared/picker.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] ?? true] : [a, true]; }));
 const DIR = args.dir || process.cwd();
@@ -206,14 +206,19 @@ for (const c of need) { if (barsByCode[c]) continue; try { const b = parseSise(a
 const filled = isLive ? 0 : fillNext(log.rows, barsByCode, { runDate: date }); log.updatedAt = Date.now();
 if (!isLive) out.scorecard = scorecardOf(log.rows); // 게이트 188 r1 참고: 성적표는 이번 회차 성과 채움 뒤 값으로(★ 켬/끔 판정은 그날 고정값 sc0 그대로)
 // 9.29-189 테마 맞힌 비율: 15:20 회차 주도 테마 위 5 를 날짜별로 쌓음(같은 날 = 덮어씀 · 60일) · 검색기 위 3 · ④(leaders-ab pick.a) ↔ 그날 마감 정답(날짜 파일 close.themes 구성 10↑ 위 10) · 오늘(정답 확정 전)은 뺌 · 정답 늦게 오면 다음 회차에 들어감
-const t1520 = slot === "15:20" ? themes1520Of(readJson("auto/observe/picks-themes-1520.json"), { date, top: r.topThemes || [] }) : readJson("auto/observe/picks-themes-1520.json");
+// 9.29-190 새 기준(그림자) 주도 테마: 화면 순위는 그대로 · 기록만(out.shadowThemes · 15:20 = 날짜별 기록 shadow·values) · 열기 = 지난 15:20 기록 대비(오늘 뺌)
+const t1520prev = readJson("auto/observe/picks-themes-1520.json");
+const top30 = new Set(top100.slice(0, 30).map((s) => s.code));
+out.shadowThemes = r.themeSrc === "네이버 테마 구성 전체" ? shadowThemesOf({ board, details: tDetail, top30, hist: t1520prev, date, hm }) : null; // 상세 못 받은 날(예전 방식) = 새 기준 없음
+const t1520 = slot === "15:20" ? themes1520Of(t1520prev, { date, top: r.topThemes || [], shadow: out.shadowThemes || [], values: board && Array.isArray(board.themes) ? Object.fromEntries(board.themes.filter((t) => t.valueEok > 0).map((t) => [t.name, t.valueEok])) : null, at: hm }) : t1520prev;
 const closeByDate = {}; for (const d of (t1520 && Array.isArray(t1520.days) ? t1520.days : [])) if (d && d.date < date) { const j = readJson(`auto/${d.date}.json`); if (j && j.close && Array.isArray(j.close.themes)) closeByDate[d.date] = j.close.themes; }
 out.themeHit = themeHitScore({ pickerHist: t1520, abHist: readJson("auto/observe/leaders-ab.json"), closeByDate, aliases: cfg.aliases || {}, before: date });
 
 console.log(`호가 기준 ${Math.round(r.obMin / 1e6) / 100}억(시장 ×${r.obRatio ?? "—"} · 오늘 ${r.marketAmt ?? "—"}억 · 쌓인 비율 ${Math.round(mt.elapsed * 1000) / 1000}(${mt.src}) · 평균 ${r.marketAvg20 ?? "—"}억 · ${obSrc})`); console.log(`검색기 ${date} ${slot}(${hm}) · 본 종목 ${r.scanned}(상위 ${top100.length} + 관심 ${pool.size - top100.length}) · 후보 ${r.picks.length} · 요청 ${requests} · 성과 채움 ${filled}`);
 for (const p of r.picks.slice(0, 10)) console.log(`  ${p.score} ${p.name} [${p.theme}${p.role ? " " + p.role : ""}] ${p.rate}%${p.upper ? "(상한)" : ""} · 배수 ${p.mult}${p.multLive ? "(장중 환산)" : ""}/${p.prevMult} · ${p.nature}${p.orderbook ? ` · 호가 ${Math.round(p.orderbook.sell / 1e6) / 100}/${Math.round(p.orderbook.buy / 1e6) / 100}억` : ""}${p.fEst ? " · 외국계 " + p.fEst.net : ""}${p.flags.length ? " · " + p.flags.join(" ") : ""}`);
 console.log(`주도 테마(${r.themeSrc}): ` + r.topThemes.map((t, i) => `${i + 1}.${t.name} 점수 ${t.power}(가중 ${t.wRate ?? t.rate}% · 10%↑ ${t.up10 ?? "—"}${t.leader ? " · 대장 " + t.leader.name + " " + t.leader.rate + "%" : ""}${t.move !== null && t.move !== undefined ? " · " + t.move : ""})`).join(" / ") + (r.bigExcluded && r.bigExcluded.length ? " · 대형주 테마 뺌: " + r.bigExcluded.join(",") : "") + ` · 테마 목록 ${tList.length} · 상세 ${Object.keys(tDetail).length} · 뉴스 새로 ${newsReq} · ★점수 ${starOn ? "켬" : "보류(표본 " + sc0.starN + "/" + PICK.STAR_MIN_SAMPLES + ")"}` + (r.thin.length ? " · 호가 얇아 뺌: " + r.thin.map((x) => x.name).join(",") : ""));
-console.log(`테마 맞힌 비율(최근 ${out.themeHit.n}일 · 5일부터 표시): 검색기 ${out.themeHit.picker.hit}/${out.themeHit.picker.of} · ④ ${out.themeHit.ab.hit}/${out.themeHit.ab.of} · 15:20 기록 ${t1520 && t1520.days ? t1520.days.length : 0}일`);
+console.log("새 기준(기록만): " + (out.shadowThemes ? out.shadowThemes.map((t, i) => `${i + 1}.${t.name} ${t.shadow}(지금 ${t.power} · 오른 ${t.upRatio}% · 위30 ${t.top30N} · 열기 ${t.heat ?? "없음"})`).join(" / ") : "없음(테마 상세 못 받음)"));
+console.log(`테마 맞힌 비율(최근 ${out.themeHit.n}일 · 5일부터 표시): 검색기 ${out.themeHit.picker.hit}/${out.themeHit.picker.of} · 새 기준 ${out.themeHit.shadow.hit}/${out.themeHit.shadow.of} · ④ ${out.themeHit.ab.hit}/${out.themeHit.ab.of} · 15:20 기록 ${t1520 && t1520.days ? t1520.days.length : 0}일`);
 if (errors.length) console.log("참고(일부 실패):", errors.slice(0, 8).join(" / "));
 if (args.dry) { console.log("(--dry: 저장 안 함)"); process.exit(0); }
 writeJson("auto/picks.json", out); if (!isLive) writeJson("auto/observe/picks-log.json", log);
