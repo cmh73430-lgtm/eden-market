@@ -504,12 +504,16 @@ export function themeHitScore({ pickerHist, abHist, closeByDate = {}, aliases = 
 
 /* 9.29-192 디렉터 객관식 「정확도 %」: ④ A·B·C·D 칸 이름 옆 「맞힘 NN%」 — 같은 정답(themeTruthOf · 마감 상위 10 · 구성 10종목↑) · 같은 셈(그날 고른 3개 중 정답에 든 수 ÷ 고른 수 · 별칭 적용)
    A·B·D = leaders-ab 줄의 그날 마지막 회차(pick.a · pick.b · pick.c) · C = 검색기 15:20 새 기준 위 3(189~191 기록 shadow) · 오늘 뺌(before) · 최근 n(20) 거래일 · min(5)일 미만 = ok false(「쌓는 중」) · 고른 날 없는 칸 = 없음 */
-export function colHitOf({ abHist, pickerHist, closeByDate = {}, aliases = {}, n = THEME_HIT.N, before = null, days: cal = null } = {}) { /* 9.29-192 r1 게이트 [REJECT 2]: cal = 오늘 앞 최근 n 거래일 달력(모든 칸 같은 창) · 그 안에 자료 있는 날만 셈 · cal 없으면 칸마다 자료 있는 마지막 n 일(옛 동작) */
+/* 9.29-194 4절 ④ 채점 15:20 기준(디렉터 객관식): at("15:20") 주면 A·B·D = 그날 at 이하 가장 늦은 회차 — 원천 = leaders-ab 줄 p1520(194 마감 채점부터) → 없으면 runsBy[날짜](날짜 파일 abRuns) · 둘 다 없는 날 = 안 셈 · at 없으면 옛 동작(마지막 회차 pick) */
+export function runAtOf(runs, at) { const xs = (Array.isArray(runs) ? runs : []).filter((r) => r && typeof r.at === "string" && r.at <= at && ((Array.isArray(r.a) && r.a.length) || (Array.isArray(r.b) && r.b.length) || (Array.isArray(r.c) && r.c.length))); return xs.length ? xs.reduce((m, r) => (r.at >= m.at ? r : m)) : null; }
+export function colHitOf({ abHist, pickerHist, closeByDate = {}, aliases = {}, n = THEME_HIT.N, before = null, days: cal = null, at = null, runsBy = null } = {}) { /* 9.29-192 r1 게이트 [REJECT 2]: cal = 오늘 앞 최근 n 거래일 달력(모든 칸 같은 창) · 그 안에 자료 있는 날만 셈 · cal 없으면 칸마다 자료 있는 마지막 n 일(옛 동작) */
   const canon = (x) => { const s = String(x || "").trim(); return String((aliases && aliases[s]) || s).trim(); };
   const days = { a: [], b: [], c: [], d: [] };
   const win = Array.isArray(cal) && cal.length ? new Set(cal.slice(0, n)) : null;
   const push = (k, date, list) => { if (!date || (before && date >= before) || (win && !win.has(date)) || !Array.isArray(list) || !list.length) return; const truth = themeTruthOf(closeByDate[date]); if (!truth) return; const T = new Set(truth.map(canon)), L = [...new Set(list.map(canon))].slice(0, THEME_HIT.PICK); days[k].push({ date, hit: L.filter((x) => T.has(x)).length, of: L.length }); };
-  for (const r of (abHist && Array.isArray(abHist.rows) ? abHist.rows : [])) if (r && r.pick) { push("a", r.date, r.pick.a); push("b", r.date, r.pick.b); push("d", r.date, r.pick.c); }
+  if (at) { const ds = new Set([...(abHist && Array.isArray(abHist.rows) ? abHist.rows.map((r) => r && r.date) : []), ...Object.keys(runsBy || {})].filter(Boolean));
+    for (const d of ds) { const row = (abHist && Array.isArray(abHist.rows) ? abHist.rows : []).find((r) => r && r.date === d), pr = row && row.p1520 && row.p1520.at && row.p1520.at <= at ? row.p1520 : runAtOf(runsBy && runsBy[d], at); if (!pr) continue; push("a", d, pr.a); push("b", d, pr.b); push("d", d, pr.c); } }
+  else for (const r of (abHist && Array.isArray(abHist.rows) ? abHist.rows : [])) if (r && r.pick) { push("a", r.date, r.pick.a); push("b", r.date, r.pick.b); push("d", r.date, r.pick.c); }
   for (const d of (pickerHist && Array.isArray(pickerHist.days) ? pickerHist.days : [])) if (d) push("c", d.date, d.shadow);
   const out = { n, min: THEME_HIT.MIN_DAYS };
   for (const k of Object.keys(days)) { const xs = days[k].sort((x, y) => (x.date < y.date ? -1 : 1)).slice(-n); if (!xs.length) continue; const hit = xs.reduce((s, x) => s + x.hit, 0), of = xs.reduce((s, x) => s + x.of, 0); out[k] = { d: xs.length, hit, of, pct: of ? Math.round((hit / of) * 100) : null, ok: xs.length >= THEME_HIT.MIN_DAYS, from: xs[0].date, to: xs[xs.length - 1].date }; }
