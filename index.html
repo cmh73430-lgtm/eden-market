@@ -490,6 +490,23 @@ details.learn { min-width: 0; max-width: 100%; box-sizing: border-box; } /* 넓�
 :is(#sigList, #sigListUs, #sigListFut) .lvl .ln { font-size: 13px; font-weight: 600; } :is(#sigList, #sigListUs, #sigListFut) .lvl .ln small { color: var(--muted); font-weight: 600; }
 :is(#sigList, #sigListUs, #sigListFut) .lvl .in input.num { width: 64px; font-size: 14px; padding: 4px 6px; } :is(#sigList, #sigListUs, #sigListFut) .lvl .status { min-width: 5em; }
 :is(#sigList, #sigListUs, #sigListFut) .lvl .lh, :is(#sigList, #sigListUs, #sigListFut) .lvl .autoat { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+/* 9.29-195 아침 테마 후보 기록·채점: 12px 이상 · 390/360 세로 쌓기(가로 넘침 0) */
+.tncard .tnsum { font-size: 14px; color: var(--muted); }
+.tncard .tnref, .tncard .tnscore { display: grid; gap: 6px; margin: 8px 0; font-size: 13px; line-height: 1.5; }
+.tncard .tnref > div, .tncard .tnscore > div { border-top: 1px solid var(--line); padding-top: 5px; overflow-wrap: anywhere; }
+.tncard .tnh { display: block; font-size: 12px; color: var(--muted); }
+.tncard .tnpick { display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 6px 0; }
+.tncard .tnpick .tnrow { display: flex; gap: 6px; align-items: center; }
+.tncard .tnpick input { font: inherit; font-size: 14px; min-width: 0; width: 100%; box-sizing: border-box; padding: 6px; }
+.tncard .tnpick input.tnp { width: 5.5em; flex: none; }
+.tncard .tnpick small, .tncard small { font-size: 12px; color: var(--muted); }
+.tncard .tnwarn { color: var(--down); }
+.tncard .tntag { display: inline-block; font-size: 12px; padding: 0 5px; border-radius: 6px; background: var(--line); color: inherit; margin-left: 4px; }
+.tncard .tnok { font-weight: 600; } .tncard .tnno { color: var(--muted); }
+.tncard textarea { width: 100%; box-sizing: border-box; font-size: 12px; }
+.tncard .tnbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.tncard details.tncal, .tncard details.tnio { font-size: 13px; margin-top: 6px; }
+.tncard .tnlim, .tncard .tnnote { font-size: 12px; color: var(--muted); display: block; margin-top: 6px; }
 /* 9.29-115 원장 [집2369][집2370][집2415][집2417] ②-2 선물시장 · ② 미국 지표 · ③ 한 줄 요약: 결과 한눈(줄 = 이름 | 값 | 변동 | 등락률 · 시각 · 원천) + 입력칸은 「직접 넣기」 접기 · 굵기 ≤600 · 390·320 가로 넘침 0 */
 .futlist { display: grid; } .futlist .frow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1px 8px; padding: 7px 0; border-top: 1px solid var(--line); } .futlist .frow:first-child { border-top: 0; }
 .futlist .frow .fn { flex: 1 1 8em; min-width: 0; font-size: 14px; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; } .futlist .frow .fq { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 7px; margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1601,6 +1618,27 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     </div>
   </section>
 
+  <!-- 9.29-195 아침 테마 후보 기록·채점(work/도구/195/지시.md): 참고 세 줄(표시만) + 디렉터가 직접 고른 후보 2~3개 + 마감 뒤 채점 · 앱 자동 예측·추천 0 · 흐름 막지 않게 「자세히」 접힘 -->
+  <section class="card tncard" id="tnCard" data-nav="아침 테마 후보 기록">
+    <h2>아침 테마 후보 기록 <small>내가 고르고 · 마감 뒤 채점</small></h2>
+    <div class="tnsum" id="tnSum">후보 없음 · 「자세히」에서 2~3개 적어요</div>
+    <details class="tnmore" id="tnMore"><summary>자세히 (참고 세 줄 · 적기 · 채점)</summary>
+      <div class="tnref" id="tnRef"></div>
+      <div class="tnpicks" id="tnPicks"></div>
+      <div class="tnpre" id="tnPre" hidden></div>
+      <datalist id="tnNames"></datalist>
+      <div class="tnscore" id="tnScore"></div>
+      <details class="tncal"><summary>확률 적중도 (내가 적은 확률 vs 실제)</summary><div id="tnCalib">아직 채점된 후보 없음</div></details>
+      <details class="tnio"><summary>저장 · 다른 기기로 옮기기</summary>
+        <p class="tnlim" id="tnLim"></p>
+        <div class="tnbtns"><button class="btn" type="button" id="tnOut">후보 기록 글자로 복사</button><button class="btn" type="button" id="tnIn">붙여넣어 가져오기</button></div>
+        <textarea id="tnBox" rows="3" hidden aria-label="후보 기록 글자"></textarea>
+        <small class="tnmsg" id="tnMsg"></small>
+      </details>
+      <small class="tnnote" id="tnNote"></small>
+    </details>
+  </section>
+
   </div>
 
   <div class="grp grp4" id="grp4" data-grp="④ 장중 주도 테마·재판정">
@@ -1955,6 +1993,268 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
 </div>
 
 <script>
+// 9.29-195 아침 테마 후보 기록·채점 (work/도구/195/지시.md · 디렉터 객관식 2026-12-02)
+//  앱은 테마를 고르지 않는다: 참고 줄은 표시만 · 후보 = 디렉터가 직접 고름 · 마감 뒤 채점만 (자동 예측·추천 0 · 원장 [2001]~[2005] 폐기 · [3621] 대화형만)
+//  순수 함수(네트워크 0 · 브라우저·Node 공용 · 빌드 때 standalone 에 인라인 → import 0 · 다른 공용 파일과 이름 겹치지 않게 tn 접두)
+//  거래일 달력 = 부르는 쪽이 넘김 cal = { next(d, n) → d 다음 거래일 n개, prev(d) → d 앞 거래일 } (앱 = shared/calendar.js nextBusinessDays·prevBusinessDay · shared/track.js bizDaysAfter 와 같은 셈)
+// 정답 = 그날 마감 네이버 테마(close.themes) 가운데 구성 10종목↑ 등락률 상위 10 · 별칭 = 그날 확정 주도 테마(close.market.leaders.themes)의 합친 이름(alias) 묶음
+const TN = {
+  TOP: 10, MIN_COUNT: 10, // 정답표 = 구성 10종목↑ 상위 10
+  WIN5: 5,                // 5일 안 = 그날 포함 5거래일(D ~ D+4)
+  REG_WIN: 10, REG_MIN: 5, REG_SHOW: 5, REG_BASE: 3, // 단골 = 앞 10거래일 상위 10 횟수 · 기록 5일 미만이면 안 셈 · 표시 5 · 기준선 3
+  Y_BASE: 3,              // 어제 마감 위 1~3
+  HOLD_DAYS: 40, HOLD_N: 100, // 이 전까지 판단 보류
+  MAX_PICKS: 3, MIN_PICKS: 2, OPEN: "09:00",
+  TXT: 120, NAME: 40, CACHE_MAX: 160,
+};
+const TN_RULE = "정답 = 그날 마감 네이버 테마 중 구성 10종목↑ 등락률 상위 10(그날 주도 테마의 합친 이름도 같은 테마로 봄) · 같은 날 = 그날 상위 10 · 5일 안 = 그날 포함 5거래일 안에 한 번이라도 상위 10 · 단골 위 3 = 앞 10거래일 상위 10에 많이 든 순(동률 이름순) · 어제 따라가기 = 앞 거래일 마감 위 1~3 · 9:00 앞 저장 = 「장전 기록」(굳힘 · 뒤에 안 바뀜) · 9:00 뒤 적거나 고친 것 = 「장중 사본」(누적 제외 · 지우면 「지움(시각)」)";
+const TN_NOTE = "투자 권유 아님 · 앱은 테마를 고르지 않아요(참고 줄은 표시만 · 채점은 마감 뒤)";
+
+const tnStr = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+const tnByName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+const tnPctOf = (h, n) => (n ? Math.round((h / n) * 100) : null);
+
+// 날짜 파일(auto/<날짜>.json) → 그날 정답표 { top: 이름 10개, g: 합친 이름 묶음 } · 마감 목록 없으면 null
+function tnDayOf(rec) {
+  const c = rec && rec.close, th = c && Array.isArray(c.themes) ? c.themes : null;
+  if (!th) return null;
+  const ok = th.map((t, i) => ({ t, i })).filter(({ t }) => t && typeof t.name === "string" && t.name.trim() && typeof t.rate === "number" && Number.isFinite(t.rate) && typeof t.count === "number" && t.count >= TN.MIN_COUNT);
+  if (!ok.length) return null;
+  const top = ok.sort((a, b) => b.t.rate - a.t.rate || a.i - b.i).slice(0, TN.TOP).map(({ t }) => t.name.trim());
+  const L = c.market && c.market.leaders, g = [];
+  for (const t of L && Array.isArray(L.themes) ? L.themes : []) {
+    if (!t || typeof t.name !== "string") continue;
+    const grp = [t.name, ...(Array.isArray(t.alias) ? t.alias : [])].filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim());
+    if (grp.length > 1) g.push([...new Set(grp)]);
+  }
+  return { top, g };
+}
+const tnHas = (day) => !!(day && Array.isArray(day.top));
+// 한 이름이 그날 상위 10 안인가: true / false / null(그날 정답표 없음)
+function tnHit(name, day) {
+  if (!tnHas(day)) return null;
+  const n = tnStr(name, TN.NAME); if (!n) return null;
+  const set = new Set(day.top);
+  if (set.has(n)) return true;
+  return (day.g || []).some((grp) => grp.includes(n) && grp.some((x) => set.has(x)));
+}
+// 5일 안: 그날 포함 5거래일 가운데 한 번이라도 상위 10 → true · 5일 모두 정답표(또는 「자료 없음」 확정)인데 못 들면 false · 아직 안 지난 날 있으면 null
+//  days[d] = { top, g } | { none: true }(그 날 자료 없음 확정) | undefined(아직 모름)
+function tnFive(name, D, days, cal) {
+  const ds = [D, ...cal.next(D, TN.WIN5 - 1)];
+  let seen = 0, known = 0;
+  for (const d of ds) {
+    const day = days[d];
+    if (day && day.none) { known++; continue; }
+    const r = tnHit(name, day);
+    if (r === null) continue;
+    seen++; known++;
+    if (r) return { hit: true, seen };
+  }
+  return { hit: known === ds.length && seen > 0 ? false : null, seen };
+}
+// 단골(그 날 아침 기준): 앞 10거래일 상위 10 횟수 순 · 동률 이름순 · 정답표 5일 미만이면 null
+function tnRegulars(days, D, cal, k = TN.REG_SHOW) {
+  const cnt = new Map(); let n = 0, d = D;
+  for (let i = 0; i < TN.REG_WIN; i++) {
+    d = cal.prev(d);
+    const day = days[d]; if (!tnHas(day)) continue;
+    n++; for (const nm of new Set(day.top)) cnt.set(nm, (cnt.get(nm) || 0) + 1);
+  }
+  if (n < TN.REG_MIN) return null;
+  return { n, list: [...cnt.entries()].map(([name, c]) => ({ name, n: c })).sort((a, b) => b.n - a.n || tnByName(a, b)).slice(0, k) };
+}
+// 어제 따라가기: 앞 거래일 마감 위 1~3 · 없으면 null
+function tnYesterday(days, D, cal) { const day = days[cal.prev(D)]; return tnHas(day) ? day.top.slice(0, TN.Y_BASE) : null; }
+// 저장 시각이 그날 9:00(한국 시각) 뒤면 장중 입력
+const tnIntra = (at, D) => typeof at === "number" && Number.isFinite(at) && at >= Date.parse(D + "T" + TN.OPEN + ":00+09:00");
+
+// 하루 후보 기록(195 r3~r5 · 후보마다 따로 기록):
+//  { v: 2, t: 마지막 저장 ms, dr: 이름 전 초안 칸 { "칸 번호": { p, why, con, fail } }, c: { 이름: { name, add 처음 고른 ms, cur 지금 상태, pre 9:00 앞 마지막 상태 } } }
+//  상태 = { p(0~100 정수|null), why 근거, con 반대 근거, fail 틀리는 조건, i 고른 칸 번호|null, ts 바꾼 시각 ms, del 지움(묘비) true|false }
+//  지움·이름 바꿈(= 옛 이름 지움 + 새 이름 추가) = 묘비(시각) — 9:00 앞이든 뒤든 · 9:00 앞 바뀜은 pre 에도 같이 적음(9:00 뒤에는 pre 무접촉)
+//  합치기 = 이름 합집합 · 이름마다 cur·pre 각각 늦은 시각이 이김(같으면 묘비가 이김) · pre 는 그날 9:00 앞 시각만 받음(시계 틀린 기록 거부)
+//  장전 기록 = pre 가 살아 있는 이름 전부(두 기기가 따로 9:00 앞에 적어도 둘 다 셈) · 9:00 뒤 바뀐 확률·새 이름 = 장중 사본 · 9:00 뒤 지움 = 「지움(시각)」 (둘 다 누적 제외)
+//  r5: 화면 칸 순서는 따로 저장하지 않고 c 에서만 만듦(살아 있는 이름을 칸 번호 i → 처음 고른 시각 → 이름 순으로, 자리가 차 있으면 다음 빈 칸) → 합치기가 묶는 순서와 상관없이 글자까지 같음
+const TN_FLD = ["p", "why", "con", "fail"];
+const tnNum = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const tnIdx = (v) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 50 ? v : null);
+const tnState = (s, ts, del) => {
+  s = s && typeof s === "object" ? s : {};
+  const pv = typeof s.p === "number" ? s.p : typeof s.p === "string" && s.p.trim() !== "" ? Number(s.p) : NaN;
+  const d = del === undefined ? s.del === true : !!del;
+  return { p: !d && Number.isFinite(pv) && pv >= 0 && pv <= 100 ? Math.round(pv) : null, why: d ? "" : tnStr(s.why, TN.TXT), con: d ? "" : tnStr(s.con, TN.TXT), fail: d ? "" : tnStr(s.fail, TN.TXT), i: d ? null : tnIdx(s.i), ts: tnNum(ts === undefined ? s.ts : ts) || 0, del: d };
+};
+const tnDraft = (s) => { const st = tnState(s, 0, false); return st.p === null && !st.why && !st.con && !st.fail ? null : { p: st.p, why: st.why, con: st.con, fail: st.fail }; };
+const tnOpenOf = (D) => Date.parse(D + "T" + TN.OPEN + ":00+09:00");
+// 옛 꼴(r0 picks · r1/r2 pre·del) → 후보마다 기록
+function tnFromOld(src) {
+  const c = {}, t = tnNum(src.t) || 0, live = (Array.isArray(src.picks) ? src.picks : []).filter((q) => q && tnStr(q.name, TN.NAME));
+  const pre = src.pre && typeof src.pre === "object" && tnNum(src.pre.at) !== null ? (Array.isArray(src.pre.picks) ? src.pre.picks : []).filter((q) => q && tnStr(q.name, TN.NAME)) : null;
+  const preAt = pre ? src.pre.at : null;
+  live.forEach((q, i) => { const nm = tnStr(q.name, TN.NAME), ts = tnNum(q.at) !== null ? q.at : t; c[nm] = { name: nm, add: ts, cur: tnState(Object.assign({}, q, { i }), ts, false) }; if (!pre && tnNum(q.at) !== null) c[nm].pre = tnState(Object.assign({}, q, { i }), q.at, false); });
+  for (const q of pre || []) { const nm = tnStr(q.name, TN.NAME), r = c[nm] || (c[nm] = { name: nm, add: tnNum(q.at) || preAt, cur: null }); r.pre = tnState(q, preAt, false); if (!r.cur) { const d = (Array.isArray(src.del) ? src.del : []).find((z) => z && z.name === nm); r.cur = tnState({}, d && tnNum(d.at) !== null ? d.at : t, true); } }
+  return { v: 2, t, c };
+}
+function tnNorm(x) {
+  const src = x && typeof x === "object" ? x : {};
+  if (src.v !== 2) return tnNorm(tnFromOld(src));
+  const c = {}, oldSlots = Array.isArray(src.slots) ? src.slots.map((s) => s && tnStr(s.name, TN.NAME)) : []; // r3·r4 꼴(slots) = 칸 번호로 옮김
+  for (const [k, r] of Object.entries(src.c && typeof src.c === "object" ? src.c : {})) {
+    const nm = tnStr(k, TN.NAME); if (!nm || !r || typeof r !== "object" || !r.cur) continue;
+    const cur = Object.assign({}, r.cur); if (tnIdx(cur.i) === null && oldSlots.includes(nm)) cur.i = oldSlots.indexOf(nm);
+    c[nm] = { name: nm, add: tnNum(r.add) || tnNum(r.cur.ts) || 0, cur: tnState(cur) };
+    if (r.pre && typeof r.pre === "object") c[nm].pre = tnState(r.pre);
+  }
+  // r4~r6 게이트: 같은 내용 = 같은 글자 → 이름 가나다순 · 키 순서 고정 · 묘비 상한 없음(r6 · 상한이 합치기 순서를 타게 만듦 · 묘비는 하루 기록 안에서 이름마다 1개라 서로 다른 이름 수만큼만 늘어남)
+  const cs = {}; for (const k of Object.keys(c).sort()) cs[k] = c[k];
+  const dr = {}, d0 = src.dr && typeof src.dr === "object" ? src.dr : {};
+  if (Array.isArray(src.slots)) src.slots.forEach((s, i) => { if (s && !tnStr(s.name, TN.NAME) && tnDraft(s)) d0[i] = s; });
+  for (const k of Object.keys(d0).map(Number).filter((n) => tnIdx(n) !== null).sort((a, b) => a - b)) { const dv = tnDraft(d0[k]); if (dv) dr[k] = dv; }
+  return { v: 2, t: tnNum(src.t) || 0, dr, c: cs };
+}
+// 화면 칸 배치: 살아 있는 이름 → 칸 번호(i · 없으면 맨 뒤) · 같은 칸이면 처음 고른 시각·이름 순으로 다음 빈 칸 → [이름|null] (초안 칸은 이름 없는 자리)
+function tnLayout(tn) {
+  const pos = [], alive = Object.values(tn.c).filter((r) => !r.cur.del).sort((a, b) => (a.cur.i ?? 99) - (b.cur.i ?? 99) || a.add - b.add || (a.name < b.name ? -1 : 1));
+  for (const r of alive) { let k = r.cur.i ?? 0; while (pos[k] !== undefined && pos[k] !== null) k++; pos[k] = r.name; }
+  for (let k = 0; k < pos.length; k++) if (pos[k] === undefined) pos[k] = null;
+  return pos;
+}
+const tnEmpty = (x) => { const n = tnNorm(x); return !Object.keys(n.c).length && !Object.keys(n.dr).length; };
+// 화면 칸 보기: [{ name, p, why, con, fail, ts }] (이름 있는 칸 = 그 후보 지금 상태 · 빈 칸 = 초안 값 또는 빈 값)
+const tnView = (x) => {
+  const n = tnNorm(x), pos = tnLayout(n), len = Math.max(pos.length, ...Object.keys(n.dr).map((k) => Number(k) + 1), 0);
+  const out = Array.from({ length: len }, (_, k) => (pos[k] ? Object.assign({ name: pos[k] }, n.c[pos[k]].cur) : Object.assign({ name: "", ts: null }, n.dr[k] || {})));
+  while (out.length && !out[out.length - 1].name && !tnDraft(out[out.length - 1])) out.pop();
+  return out;
+};
+const TN_F = { n: "name", p: "p", w: "why", c: "con", f: "fail" };
+// 칸 하나 고침(f = n·p·w·c·f) · 이름을 지우거나 바꾸면 옛 이름에 묘비(시각) · 이름 지우면 그 칸 확률·글도 비움 · 9:00 앞이면 pre 도 같이
+function tnEdit(x, i, f, value, now, D) {
+  const tn = tnNorm(x), early = !tnIntra(now, D), old = tnLayout(tn)[i] || "";
+  const touch = (nm) => { if (early) tn.c[nm].pre = Object.assign({}, tn.c[nm].cur); };
+  const tomb = (nm) => { tn.c[nm].cur = tnState({}, now, true); touch(nm); };
+  if (f === "n") {
+    const nm = tnStr(value, TN.NAME);
+    if (nm === old) return tn;
+    const fields = old ? tn.c[old].cur : tn.dr[i] || {};
+    if (old) tomb(old);
+    delete tn.dr[i];
+    if (nm && !(tn.c[nm] && !tn.c[nm].cur.del)) {
+      const r = tn.c[nm];
+      tn.c[nm] = { name: nm, add: r && !r.cur.del ? r.add : now, cur: tnState(Object.assign({}, fields, { i }), now, false) }; if (r && r.pre) tn.c[nm].pre = r.pre;
+      touch(nm);
+    } // 이름 지움(또는 다른 칸에 이미 있는 이름) = 빈 칸 · 초안 값도 비움
+  } else {
+    const k = TN_F[f];
+    if (old) { tn.c[old].cur = tnState(Object.assign({}, tn.c[old].cur, { [k]: value }), now, false); touch(old); }
+    else tn.dr[i] = Object.assign({}, tn.dr[i] || {}, { [k]: value });
+  }
+  tn.t = now;
+  return tnNorm(tn);
+}
+// 그날 기록 나누기: pre = 장전 기록(누적에 셈 · 9:00 앞 마지막 상태) · intra = 9:00 뒤 새 이름·확률 바뀐 이름(장중 사본 · 누적 제외) · gone = 장전 기록 이름을 9:00 뒤 지움 · gone2 = 9:00 뒤 넣었다 지운 이름(1분↑ 있던 것만)
+function tnSplit(x, D) {
+  const tn = tnNorm(x), open = tnOpenOf(D), pre = [], intra = [], gone = [], gone2 = [];
+  for (const r of Object.values(tn.c).sort((a, b) => a.add - b.add || (a.name < b.name ? -1 : 1))) {
+    const pv = r.pre && r.pre.ts < open && !r.pre.del ? r.pre : null;
+    if (pv) pre.push(Object.assign({ name: r.name, at: pv.ts }, pv));
+    if (r.cur.del) { if (r.cur.ts >= open) { if (pv) gone.push({ name: r.name, at: r.cur.ts }); else if (r.cur.ts - r.add >= 60000) gone2.push({ name: r.name, at: r.cur.ts }); } continue; }
+    if (!pv || (r.cur.ts >= open && r.cur.p !== pv.p)) intra.push(Object.assign({ name: r.name, at: r.cur.ts }, r.cur));
+  }
+  return { pre, intra, gone, gone2, preAt: pre.length ? Math.max(...pre.map((q) => q.at)) : null };
+}
+
+// 이름 묶음 채점: 이름마다 같은 날·5일 안 → { same: [맞힘, 채점 수], five: [맞힘, 채점 수], rows }
+function tnScoreNames(names, D, days, cal) {
+  const rows = names.map((name) => ({ name, same: tnHit(name, days[D]), five: tnFive(name, D, days, cal).hit }));
+  const sum = (k) => [rows.filter((r) => r[k] === true).length, rows.filter((r) => r[k] !== null).length];
+  return { rows, same: sum("same"), five: sum("five") };
+}
+const tnAdd = (a, b) => { a[0] += b[0]; a[1] += b[1]; };
+// 모든 날 채점: notes = { 날짜: 하루 후보 기록 } · days = 정답표 모음 · 누적 = 장전 입력만 · 기준선은 내 장전 후보가 있는 날만(같은 날끼리 비교)
+function tnScore(notes, days, cal) {
+  const out = { byDate: {}, me: { same: [0, 0], five: [0, 0] }, reg: { same: [0, 0], five: [0, 0] }, yest: { same: [0, 0], five: [0, 0] }, n: 0, dayN: 0, intraN: 0, calib: [] };
+  for (const D of Object.keys(notes || {}).sort()) {
+    const sp = tnSplit(notes[D], D), pre = sp.pre, intra = sp.intra; // 195 r1: 누적 = 굳힌 장전 기록만 · 9:00 뒤 고침 = 장중 사본
+    if (!pre.length && !intra.length) continue;
+    const mine = tnScoreNames(pre.map((p) => p.name), D, days, cal), mineI = tnScoreNames(intra.map((p) => p.name), D, days, cal);
+    const R = tnRegulars(days, D, cal, TN.REG_BASE), Y = tnYesterday(days, D, cal);
+    const reg = R ? tnScoreNames(R.list.map((x) => x.name), D, days, cal) : null, yest = Y ? tnScoreNames(Y, D, days, cal) : null;
+    out.byDate[D] = { gone: sp.gone, gone2: sp.gone2, preAt: sp.preAt, pre: pre.map((p, i) => Object.assign({}, p, mine.rows[i], sp.gone.some((g) => g.name === p.name) ? { gone: sp.gone.find((g) => g.name === p.name).at || true } : {})), intra: intra.map((p, i) => Object.assign({}, p, mineI.rows[i], { intra: true })), reg, yest };
+    out.intraN += intra.length;
+    if (!pre.length) continue;
+    tnAdd(out.me.same, mine.same); tnAdd(out.me.five, mine.five);
+    if (mine.same[1]) { out.dayN++; out.n += mine.same[1]; }
+    pre.forEach((p, i) => { if (p.p !== null && mine.rows[i].same !== null) out.calib.push({ p: p.p, hit: mine.rows[i].same }); });
+    if (mine.same[1] || mine.five[1]) {
+      if (reg) { tnAdd(out.reg.same, reg.same); tnAdd(out.reg.five, reg.five); }
+      if (yest) { tnAdd(out.yest.same, yest.same); tnAdd(out.yest.five, yest.five); }
+    }
+  }
+  return out;
+}
+// 맞힘 % 글: 「40% (4/10)」 · 0건 = 「—」
+const tnPct = (hn) => (hn && hn[1] ? tnPctOf(hn[0], hn[1]) + "% (" + hn[0] + "/" + hn[1] + ")" : "—");
+// 판단 보류 글: 40거래일·약 100건 전이면 「쌓는 중(N건 · M일)」 · 넘으면 ""
+const tnHold = (sc) => (sc.dayN < TN.HOLD_DAYS || sc.n < TN.HOLD_N ? "쌓는 중(" + sc.n + "건 · " + sc.dayN + "일) — 40거래일·약 100건 쌓이기 전에는 판단 보류" : "");
+// 확률 적중도: 내가 적은 확률 묶음별 실제 같은 날 맞힘 % · 전체 평균
+function tnCalib(list) {
+  const bins = [[0, 30], [30, 50], [50, 70], [70, 101]].map(([lo, hi]) => {
+    const xs = (list || []).filter((x) => x.p >= lo && x.p < hi);
+    return { lo, hi: Math.min(hi, 100), n: xs.length, avgP: xs.length ? Math.round(xs.reduce((a, x) => a + x.p, 0) / xs.length) : null, hit: xs.length ? tnPctOf(xs.filter((x) => x.hit).length, xs.length) : null };
+  });
+  const n = (list || []).length;
+  return { n, avgP: n ? Math.round(list.reduce((a, x) => a + x.p, 0) / n) : null, hit: n ? tnPctOf(list.filter((x) => x.hit).length, n) : null, bins };
+}
+// 「자료 없음」 확정 기준(195 r1 게이트 2·10): 오늘에서 거래일 3일 넘게 지난 날만 확정 · 그 안이면 늦게 온 마감 자료를 다시 받음
+function tnCut(today, cal) { let d = today; for (let i = 0; i < 3; i++) d = cal.prev(d); return d; }
+// 받아야 할 날짜(정답표가 아직 없는 날 · 오늘 이후 제외): 후보 있는 날 D ~ D+4 · 앞 10거래일 + 오늘 단골·어제 줄 · 오늘은 늘 다시 · 「자료 없음」은 3거래일 지나기 전엔 다시
+function tnNeed(notes, today, days, cal) {
+  const want = new Set(), cut = tnCut(today, cal);
+  const addWin = (D) => { let d = D; for (let i = 0; i < TN.REG_WIN; i++) { d = cal.prev(d); want.add(d); } };
+  for (const D of Object.keys(notes || {})) { if (tnEmpty(notes[D]) || D > today) continue; want.add(D); cal.next(D, TN.WIN5 - 1).forEach((d) => want.add(d)); addWin(D); }
+  addWin(today);
+  const done = (d) => d < today && days[d] && (tnHas(days[d]) || (days[d].none && d < cut));
+  return [...want].filter((d) => d <= today && !done(d)).sort().reverse();
+}
+// 정답표 모음 정리(오래된 것부터 버림 · 최근 CACHE_MAX 날)
+function tnPrune(days, max = TN.CACHE_MAX) { const ks = Object.keys(days || {}).sort().reverse().slice(0, max); return Object.fromEntries(ks.map((k) => [k, days[k]])); }
+
+// 내보내기·가져오기(후보 기록만 · 글자 JSON) — 기기마다 저장일 때 옮기는 길
+const tnIsDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+function tnExport(notes, now = Date.now()) {
+  const out = {};
+  for (const [d, v] of Object.entries(notes || {})) if (tnIsDate(d) && !tnEmpty(v)) out[d] = tnNorm(v);
+  return JSON.stringify({ app: "jangjeon-cockpit", kind: "theme-note", v: 1, exportedAt: new Date(now).toISOString(), notes: out });
+}
+function tnImport(text) {
+  const j = JSON.parse(text);
+  if (!j || j.kind !== "theme-note" || !j.notes || typeof j.notes !== "object") throw new Error("후보 기록 글자가 아님");
+  const out = {};
+  for (const [d, v] of Object.entries(j.notes)) if (tnIsDate(d) && !tnEmpty(v)) out[d] = tnNorm(v);
+  return out;
+}
+// 같은 날 두 기록: 나중에 저장한 쪽(t)이 이김 · 같으면 지금 것 유지
+// 같은 날 두 기록 합치기(195 r3 · 기기 동기화 mergeDays · 글자 가져오기 공용 · 순서 바꿔도 같음 · 다시 합쳐도 같음):
+//  이름 합집합 · 이름마다 cur = 늦은 시각이 이김(같은 시각이면 묘비 · 그다음 글자 비교) · pre = 그날(D) 9:00 앞 시각만 받고 그중 늦은 것(같으면 묘비) → 지움·이름 바꿈이 옛 추가를 이김
+//  화면 칸 순서 = 이름마다 고른 칸 번호(tnLayout) · 이름 전 초안 칸 = 나중 저장 쪽 · D 없으면 9:00 검사 생략
+const tnLater = (a, b) => { if (!a) return b; if (!b) return a; if (a.ts !== b.ts) return a.ts > b.ts ? a : b; if (a.del !== b.del) return a.del ? a : b; return JSON.stringify(a) >= JSON.stringify(b) ? a : b; };
+function tnPick(local, incoming, D) {
+  const A = local ? tnNorm(local) : null, B = incoming ? tnNorm(incoming) : null;
+  if (!A || !B) return tnNorm(A || B);
+  const open = D ? tnOpenOf(D) : Infinity, okPre = (s) => (s && s.ts < open ? s : null);
+  const c = {};
+  for (const nm of new Set([...Object.keys(A.c), ...Object.keys(B.c)])) {
+    const a = A.c[nm], b = B.c[nm];
+    const r = { name: nm, add: Math.min(...[a, b].filter(Boolean).map((x) => x.add)), cur: tnLater(a && a.cur, b && b.cur) };
+    const pr = tnLater(okPre(a && a.pre), okPre(b && b.pre)); if (pr) r.pre = pr;
+    c[nm] = r;
+  }
+  const w = A.t > B.t || (A.t === B.t && JSON.stringify(A.dr) >= JSON.stringify(B.dr)) ? A : B;
+  return tnNorm({ v: 2, t: Math.max(A.t, B.t), dr: w.dr, c }); // r5: 칸 순서 = c 에서만 만듦(tnLayout) · 이름 전 초안 칸 = 나중 저장 쪽 것 → 묶는 순서 무관
+}
+
 // 장전 콕핏 판정 규칙 — 순수 함수 모듈 (브라우저·Node 공용, 외부 의존 없음)
 // 기준: docs/SPEC.md 3장. 2026-09-27 v2: 환율·유가는 혼자서는 참고, 동반 급등 때만 주의 1개 (실제 데이터 검증 결과 반영).
 
@@ -3781,7 +4081,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-194";
+  const APP_VER = "9.29-195";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -4418,6 +4718,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     $("modeText").textContent = r.mode; $("modeWhy").textContent = r.mode === "—" ? "아래 칸에 숫자를 넣으면 오늘 날씨(모드)가 나와요" : r.why; $("modeAct").textContent = EASY_ACT[r.mode] ?? r.act;
     $("counts").innerHTML = `<span class="pill g">좋음 ${r.counts.g}</span><span class="pill a">주의 ${r.counts.a}</span><span class="pill r">나쁨 ${r.counts.r}</span>` + (refN ? `<span class="pill">참고 ${refN}</span>` : "");
     paintPick(r); // 9.29-89 「오늘 무엇을 살까」 맨 위 한 줄
+    if (TN_READY) paintTn(r); // 9.29-195 아침 테마 후보 기록·채점(참고 줄 ② = 이 판정의 themeStatus)
     document.querySelectorAll("#sector .row").forEach((row) => { const on = !!r.sectorOn[row.dataset.s]; row.classList.toggle("off", !on); row.querySelector(".k").classList.toggle("on", on); });
     US.forEach((u) => {
       const el = $("uss-" + u.k), st = r.themeStatus[u.k];
@@ -6882,7 +7183,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     return s;
   }
   const fieldTime = (s, k) => ((s.ft && s.ft[k]) || s.updatedAt || 0);
-  function mergeDays(a, b) {
+  function mergeDays(a, b, d) {
     const fa = flat(a), fb = flat(b), keys = new Set([...Object.keys(fa), ...Object.keys(fb)]);
     const out = {}, ft = {};
     // 한쪽에 없는 칸은 '지운 시각'(ft)이 있으면 그 시각에 지운 것으로 본다
@@ -6893,6 +7194,9 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       if (v !== undefined) out[k] = v;
       ft[k] = Math.max(ta, tb, 0);
     });
+    /* 9.29-195 r2 게이트: 아침 테마 후보 칸(journalj.tnote)은 둘 다 있으면 통째로 고르지 않고 tnPick 으로 합침(장전 기록 = 9:00 앞만 · 장중 사본·지움 합집합) · 한쪽이 더 늦게 지웠으면 예전처럼 지움 · 다른 칸 무변 */
+    const TK = "journalj.tnote";
+    if (TK in fa && TK in fb) { try { out[TK] = JSON.stringify(tnPick(JSON.parse(fa[TK]), JSON.parse(fb[TK]), d)); } catch (e) {} }
     const m = unflat(out);
     m.ft = ft; m.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
     return m;
@@ -6945,7 +7249,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const remote = JSON.parse(JSON.stringify(remoteRaw || {}));
     const local = store.get(d);
     if (!local) { store.set(d, remote); return { changed: true, ahead: false }; }
-    const merged = mergeDays(local, remote);
+    const merged = mergeDays(local, remote, d);
     merged.mode = local.mode;
     let changed = false;
     if (!sameDay(merged, local)) { // 다른 기기에서 고친 칸이 있다
@@ -7716,6 +8020,125 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   });
   window.addEventListener("online", () => { if (gh) ghPull(); else pubPull(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !gh) pubPull(); });
+
+  // ---------- 9.29-195 아침 테마 후보 기록·채점 (work/도구/195/지시.md) ----------
+  // 앱은 테마를 고르지 않는다: 참고 세 줄 = 표시만 · 후보 = 디렉터가 직접 고름 · 채점 = 마감 뒤(공개 날짜 파일 close.themes · shared/theme-note.js 순수 함수)
+  // 저장 = 그날 기록(S.journal.tnote) → 이미 있는 🔄 동기화(GitHub 열쇠는 이 기기 저장소에만 · 페이지 안에 비밀 0 / claude.ai 링크 = Claude 개인 저장소)로 PC·폰 함께 · 연결 안 하면 이 기기에만 + 글자 내보내기·가져오기
+  // 정답표 = 날짜별 { top 10, 합친 이름 묶음 } 을 이 기기에 모아 둠(cockpit-tn-days · 지난 날만 · 최근 160일) · 테마 이름 목록 = observe/theme-map.json(네이버 테마 전부)
+  const TN_DAYS_KEY = "cockpit-tn-days", TN_NAMES_KEY = "cockpit-tn-names";
+  let TN_DAYS = {}, TN_NAMES = [], tnBusy = false, tnLastPull = 0, tnLastDate = ""; /* 195 r1 게이트 2: 한 번 받은 날도 다시(펼칠 때 · 화면 돌아올 때 · 펼친 동안 5분마다) — 마감 뒤 자동 채점 */
+  try { const j = JSON.parse(localStorage.getItem(TN_DAYS_KEY) || "{}"); if (j && typeof j === "object") TN_DAYS = j; } catch (e) {}
+  try { const j = JSON.parse(localStorage.getItem(TN_NAMES_KEY) || "null"); if (j && Array.isArray(j.names)) TN_NAMES = j.names; } catch (e) {}
+  const TN_CAL = { next: (d, n) => nextBusinessDays(d, CAL.holidays, n), prev: (d) => prevBusinessDay(d, CAL.holidays) };
+  const tnSaveDays = () => { try { const keep = {}; Object.entries(tnPrune(TN_DAYS)).forEach(([d, v]) => { if (d < kstDate()) keep[d] = v; }); localStorage.setItem(TN_DAYS_KEY, JSON.stringify(keep)); } catch (e) {} };
+  const tnNotes = () => { const o = {}; new Set([...store.keys().filter(isValidDate), DATE]).forEach((d) => { const v = d === DATE ? S : store.get(d); const t = v && v.journal && v.journal.tnote; if (t && !tnEmpty(t)) o[d] = t; }); return o; };
+  const tnMark = (v) => (v === true ? `<b class="tnok">○</b>` : v === false ? `<span class="tnno">×</span>` : `<span class="tnno">…</span>`);
+  const tnHm = (ms) => kstTime(new Date(ms)).slice(0, 5);
+  const tnSlotHtml = (i) => `<div class="tnpick" data-i="${i}"><div class="tnrow"><input id="tn-n-${i}" list="tnNames" placeholder="후보 ${i + 1} 테마 (목록에서 고르기)" aria-label="후보 ${i + 1} 테마" autocomplete="off"><input class="tnp" id="tn-p-${i}" type="number" inputmode="numeric" min="0" max="100" placeholder="확률%" aria-label="후보 ${i + 1} 확률(%)"></div><input id="tn-w-${i}" placeholder="근거 한 줄" aria-label="근거"><input id="tn-c-${i}" placeholder="반대 근거 한 줄" aria-label="반대 근거"><input id="tn-f-${i}" placeholder="틀리는 조건 한 줄" aria-label="틀리는 조건"><small id="tn-s-${i}"></small></div>`;
+  /* 195 r3: 후보마다 따로 기록(shared/theme-note.js) · 칸 수 = 3 또는 살아 있는 후보 수(두 기기 합친 날) · 이름 칸은 다 쓰고 나서(칸 떠남 또는 1.5초 멈춤) 한 번에 저장 → 치는 중 글자 조각이 묘비로 남지 않게 */
+  let tnNameWait = null;
+  const tnApply = (i, f, v) => { const tn = tnEdit(S.journal.tnote, i, f, v, Date.now(), DATE); if (tnEmpty(tn)) delete S.journal.tnote; else S.journal.tnote = tn; save(); }; // 9:00 앞 = 장전 기록도 같이 · 9:00 뒤 = 지금 상태만(장중 사본 · 지우면 묘비 「지움(시각)」)
+  const tnFlushName = () => { if (!tnNameWait) return; const w = tnNameWait; tnNameWait = null; clearTimeout(w.timer); tnApply(w.i, "n", w.v); };
+  (function tnBuild() {
+    const box = $("tnPicks"); if (!box) return;
+    box.innerHTML = [0, 1, 2].map(tnSlotHtml).join("");
+    const on = (e, final) => {
+      const m = /^tn-([npwcf])-(\d+)$/.exec(e.target.id || ""); if (!m) return;
+      const i = Number(m[2]);
+      if (m[1] === "n") { if (tnNameWait && tnNameWait.i !== i) tnFlushName(); clearTimeout(tnNameWait && tnNameWait.timer); tnNameWait = { i, v: e.target.value, timer: setTimeout(tnFlushName, 1500) }; if (final) tnFlushName(); return; }
+      if (final) return;
+      tnFlushName(); tnApply(i, m[1], e.target.value);
+    };
+    box.addEventListener("input", (e) => on(e, false));
+    box.addEventListener("change", (e) => on(e, true));
+    box.addEventListener("focusout", (e) => { if (/^tn-n-/.test(e.target.id || "")) tnFlushName(); });
+  })();
+  // 받아 오기(「자세히」 펼칠 때 · 날짜 바뀌면 다시): 테마 이름 목록 + 정답표 없는 날짜 파일 · 지난 날만 기기에 둠
+  async function tnPull() {
+    if (tnBusy) return; tnBusy = true;
+    try {
+      const today = kstDate();
+      try { const c = JSON.parse(localStorage.getItem(TN_NAMES_KEY) || "null"); if (!c || c.d !== today || !TN_NAMES.length) { const j = await pubGet(PUB_RAW + "observe/theme-map.json"); const nm = j && Array.isArray(j.themes) ? [...new Set(j.themes.map((t) => t && t.name).filter((x) => typeof x === "string" && x.trim()))].sort() : []; if (nm.length) { TN_NAMES = nm; try { localStorage.setItem(TN_NAMES_KEY, JSON.stringify({ d: today, names: nm })); } catch (e) {} } } } catch (e) {}
+      const ref = DATE < today ? DATE : today, cut = tnCut(today, TN_CAL), early = kstTime().slice(0, 5) < "15:30", need = tnNeed(Object.assign(tnNotes(), { [ref]: { picks: [{ name: "-" }] } }), today, TN_DAYS, TN_CAL).filter((d) => !(d === today && early)).slice(0, 40); // 오늘은 15:30 뒤에만(마감 전엔 정답 없음)
+      for (let k = 0; k < need.length; k += 4) {
+        await Promise.all(need.slice(k, k + 4).map(async (d) => {
+          try { const j = await pubGet(PUB_RAW + d + ".json"); const day = tnDayOf(j); if (day) TN_DAYS[d] = day; else if (d < cut) TN_DAYS[d] = { none: true }; else delete TN_DAYS[d]; } catch (e) {} // 못 받음(망 오류) = 다음에 다시 · 「자료 없음」 확정 = 거래일 3일 넘게 지난 날만(늦게 온 마감도 채점)
+        }));
+      }
+      tnSaveDays(); tnLastPull = Date.now(); tnLastDate = DATE;
+    } finally { tnBusy = false; }
+    paintTn();
+  }
+  const tnDue = (ms) => $("tnMore") && $("tnMore").open && !tnBusy && (tnLastDate !== DATE || Date.now() - tnLastPull > ms);
+  if ($("tnMore")) $("tnMore").addEventListener("toggle", () => { if (tnDue(60000)) tnPull(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && tnDue(60000)) tnPull(); });
+  setInterval(() => { if (document.visibilityState !== "hidden" && tnDue(5 * 60000)) tnPull(); }, 60000);
+  function paintTn(r) {
+    if (!$("tnCard")) return;
+    const put = (el, v) => { if (el && el !== document.activeElement) el.value = v; };
+    const tn = tnNorm(S.journal.tnote), names = new Set(TN_NAMES), sp = tnSplit(tn, DATE), view = tnView(tn), nSlot = Math.max(3, view.length), box = $("tnPicks");
+    if (box.childElementCount !== nSlot) { const keepEl = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : ""; box.innerHTML = Array.from({ length: nSlot }, (_, i) => tnSlotHtml(i)).join(""); if (keepEl && $(keepEl)) $(keepEl).focus(); }
+    Array.from({ length: nSlot }, (_, i) => i).forEach((i) => {
+      if (tnNameWait && tnNameWait.i === i) return; // 이름 치는 중인 칸은 안 건드림
+      const p = view[i] || {};
+      put($("tn-n-" + i), p.name || ""); put($("tn-p-" + i), p.p === null || p.p === undefined ? "" : String(p.p)); put($("tn-w-" + i), p.why || ""); put($("tn-c-" + i), p.con || ""); put($("tn-f-" + i), p.fail || "");
+      const s = [];
+      const pq = p.name && sp.pre.find((q) => q.name === p.name), iq = p.name && sp.intra.find((q) => q.name === p.name);
+      if (iq) s.push("저장 " + tnHm(iq.at) + `<span class="tntag">장중 사본</span>` + (pq ? " · 장전 기록 " + (pq.p === null ? "" : pq.p + "% ") + tnHm(pq.at) : ""));
+      else if (pq) s.push("장전 기록 " + tnHm(pq.at));
+      if (p.name && names.size && !names.has(p.name)) s.push(`<span class="tnwarn">네이버 테마 목록에 없는 이름 · 채점에서 못 맞혀요</span>`);
+      $("tn-s-" + i).innerHTML = s.join(" · ");
+    });
+    { const g2 = sp.gone2.length ? `<small>9:00 뒤 넣었다 지움(누적 제외): ${sp.gone2.map((g) => esc(g.name) + ` <span class="tntag">지움 ${tnHm(g.at)}</span>`).join(" · ")}</small>` : ""; const keep = (sp.pre.length && (sp.intra.length || sp.gone.length) ? `<small>장전 기록(${tnHm(sp.preAt)} · 바뀌지 않음 · 누적에 셈): ${sp.pre.map((q) => esc(q.name) + (q.p === null ? "" : " " + q.p + "%") + (sp.gone.some((g) => g.name === q.name) ? ` <span class="tntag">지움${((g) => (g && g.at ? " " + tnHm(g.at) : ""))(sp.gone.find((g) => g.name === q.name))}</span>` : "")).join(" · ")} · 9:00 뒤 고친 칸 = 장중 사본(누적 제외)</small>` : "") + (g2 ? "<br>" + g2 : ""); const el = $("tnPre"); if (el) { el.innerHTML = keep; el.hidden = !keep; } }
+    const dl = $("tnNames"); if (dl && dl.childElementCount !== TN_NAMES.length) dl.innerHTML = TN_NAMES.map((n) => `<option value="${esc(n)}"></option>`).join("");
+    // 참고 세 줄(표시만 · 순위 매기기·추천 문구 0)
+    const R = tnRegulars(TN_DAYS, DATE, TN_CAL);
+    const l1 = R ? R.list.map((x) => esc(x.name) + " " + x.n + "회").join(" · ") : Object.keys(TN_DAYS).length ? "기록 부족(앞 10거래일 중 5일 미만)" : "「자세히」를 펼치면 받아요";
+    if (!r) r = evaluate({ signals: S.signals, us: S.us, prev: S.prev, intraday: intraOf(S) }, [...AUTO, ...S.events], THEMES);
+    const strong = US.map((u) => ({ u, v: themeValue(S.us[u.k]) })).filter((x) => r.themeStatus[x.u.k] === "first" && x.v !== null).sort((a, b) => b.v - a.v);
+    const anyUs = US.some((u) => themeValue(S.us[u.k]) !== null);
+    const l2 = strong.length ? strong.slice(0, 3).map(({ u, v }) => { const kr = TN_NAMES.filter((n) => { const x = usLinkOf(n); return x && x.k === u.k; }); return esc(u.name.split(" (")[0]) + " " + (v > 0 ? "+" : "") + v + "% → " + (kr.length ? esc(kr.slice(0, 3).join(" · ")) + (kr.length > 3 ? " 외 " + (kr.length - 3) : "") : "한국 테마: " + esc(u.kw.slice(0, 3).join("·"))); }).join("<br>") + (strong.length > 3 ? "<br><small>외 " + (strong.length - 3) + "개 업종(② 뉴욕증시에서 보기)</small>" : "") : anyUs ? "기준 넘게 오른 미국 업종 없음" : "미국 값 아직 없음";
+    const yr = DATE.slice(0, 4), hasCal = (CAL.holidays || []).some((d) => String(d).startsWith(yr)) && Object.values(CAL.events || {}).some((xs) => Array.isArray(xs) && xs.some((d) => String(d).startsWith(yr)));
+    const evs = [DATE, ...nextBusinessDays(DATE, CAL.holidays, 4)].flatMap((d) => autoEvents(d, CAL).filter((e) => e.ev || e.lv).map((e) => mdw(d) + " " + esc(e.k)));
+    const l3 = !hasCal ? "일정 자료 없음" : evs.length ? evs.join("<br>") : "5거래일 안 큰 일정 없음";
+    $("tnRef").innerHTML = `<div><span class="tnh">① 단골 테마 · 최근 10거래일 마감 상위 10에 든 횟수${R ? " (기록 " + R.n + "일)" : ""}</span>${l1}</div><div><span class="tnh">② 밤사이 미국 강한 업종 → 연결 한국 테마</span>${l2}</div><div><span class="tnh">③ 오늘~5거래일 일정</span>${l3}</div>`;
+    // 채점(마감 뒤 · 정답표 있는 날만)
+    const sc = tnScore(tnNotes(), TN_DAYS, TN_CAL), row = sc.byDate[DATE];
+    const nm = (rs) => rs.map((x) => esc(x.name) + " " + tnMark(x.same) + "/" + tnMark(x.five) + (x.gone ? `<span class="tntag">지움${typeof x.gone === "number" ? " " + tnHm(x.gone) : ""}</span>` : "")).join(" · ");
+    const dayHtml = row ? `<div><span class="tnh">${mdw(DATE)} 채점 · 같은 날 / 5일 안</span>${row.pre.length ? nm(row.pre) : ""}${row.intra.length ? (row.pre.length ? "<br>" : "") + nm(row.intra) + `<span class="tntag">장중 사본</span>` : ""}${row.reg ? `<br><small>기준선 단골 위 3: ${nm(row.reg.rows)}</small>` : ""}${row.yest ? `<br><small>기준선 어제 위 1~3: ${nm(row.yest.rows)}</small>` : ""}${tnHit("-", TN_DAYS[DATE]) === null ? "<br><small>… = 마감 전이거나 자료 받는 중</small>" : ""}</div>` : "";
+    const hold = tnHold(sc);
+    $("tnScore").innerHTML = dayHtml + `<div><span class="tnh">누적 맞힘 (장전 기록만 · 같은 날 / 5일 안)</span>내 후보: ${tnPct(sc.me.same)} / ${tnPct(sc.me.five)}<br>단골 위 3: ${tnPct(sc.reg.same)} / ${tnPct(sc.reg.five)}<br>어제 따라가기: ${tnPct(sc.yest.same)} / ${tnPct(sc.yest.five)}${hold ? "<br><small>" + esc(hold) + "</small>" : ""}${sc.intraN ? `<br><small>장중 사본 ${sc.intraN}건은 누적에서 뺌(9:00 뒤 적거나 고친 것 · 장전 기록은 그대로 셈)</small>` : ""}</div>`;
+    const cb = tnCalib(sc.calib);
+    $("tnCalib").innerHTML = cb.n ? `적은 확률 평균 ${cb.avgP}% · 실제 같은 날 맞힘 ${cb.hit}% (${cb.n}건)<br>` + cb.bins.filter((b) => b.n).map((b) => `${b.lo}~${b.hi}%: 적음 평균 ${b.avgP}% → 실제 ${b.hit}% (${b.n}건)`).join("<br>") : "아직 채점된 후보 없음(확률을 적은 장전 후보가 마감 뒤 채점되면 보여요)";
+    let linked = false; try { linked = !!gh || cloudState === "on"; } catch (e) {}
+    $("tnLim").textContent = (linked ? "지금: PC·폰 함께 저장 중(🔄 동기화 연결됨)." : "지금: 이 기기에만 저장돼요.") + " PC·폰 함께 보려면 기록 카드의 🔄 동기화를 연결해요(열쇠는 그 기기 안에만 두고 이 화면에는 비밀번호·열쇠를 넣지 않아요). 연결이 안 되면 아래 글자 복사 → 다른 기기에서 붙여넣기로 옮겨요(같은 날은 나중에 저장한 쪽이 남음).";
+    $("tnNote").textContent = TN_NOTE + " · " + TN_RULE;
+    const nP = view.filter((p) => p.name).length, last = sp.preAt;
+    const todayHit = row && row.pre.some((p) => p.same !== null) ? " · 같은 날 " + row.pre.filter((p) => p.same === true).length + "/" + row.pre.filter((p) => p.same !== null).length : "";
+    $("tnSum").textContent = (nP ? "후보 " + nP + "개" + (last ? " · 장전 기록 " + tnHm(last) : " · 장전 기록 없음") + (sp.intra.length ? " · 장중 사본 " + sp.intra.length : "") + (nP < TN.MIN_PICKS ? " · 2~3개 적어요" : "") : "후보 없음 · 「자세히」에서 2~3개 적어요") + todayHit + (sc.n ? " · 누적 " + (hold ? "쌓는 중(" + sc.n + "건)" : "내 후보 " + tnPct(sc.me.same)) : "");
+    if (tnDue(5 * 60000)) tnPull();
+  }
+  $("tnOut").addEventListener("click", async () => {
+    const box = $("tnBox"); box.hidden = false; box.value = tnExport(tnNotes());
+    try { await navigator.clipboard.writeText(box.value); $("tnMsg").textContent = "복사했어요. 다른 기기에서 「붙여넣어 가져오기」를 눌러요."; } catch (e) { box.focus(); box.select(); $("tnMsg").textContent = "아래 글자를 길게 눌러 복사해요."; }
+  });
+  $("tnIn").addEventListener("click", () => {
+    const box = $("tnBox");
+    if (box.hidden || !box.value.trim()) { box.hidden = false; box.value = ""; box.focus(); $("tnMsg").textContent = "복사한 후보 기록 글자를 붙여넣고 한 번 더 눌러요."; return; }
+    try {
+      const inc = tnImport(box.value); let n = 0;
+      Object.entries(inc).forEach(([d, v]) => {
+        if (!isValidDate(d)) return;
+        const st = d === DATE ? S : loadDay(d), cur = st.journal.tnote, win = tnPick(cur, v, d);
+        if (cur && JSON.stringify(win) === JSON.stringify(tnNorm(cur))) return; // 장전 기록은 tnPick 이 어느 쪽이든 지킴
+        st.journal.tnote = win;
+        if (d === DATE) save(); else { st.ft = Object.assign({}, st.ft || {}, { "journalj.tnote": Date.now() }); st.updatedAt = Date.now(); store.set(d, st); queuePush(d); }
+        n++;
+      });
+      $("tnMsg").textContent = n + "일치 후보 기록을 가져왔어요."; paintTn();
+    } catch (e) { $("tnMsg").textContent = "가져오기 실패: 「후보 기록 글자로 복사」로 만든 글자인지 확인해요."; }
+  });
+  var TN_READY = true;
 
   // 브라우저가 저장 공간을 정리할 때 이 기록을 지우지 않도록 '영구 보관'을 요청한다 (지원하는 브라우저만)
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
