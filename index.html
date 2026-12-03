@@ -626,7 +626,7 @@ details.more[open] > summary { margin-bottom: 6px; } details.more > *:not(summar
 }
 @container (max-width: 150px) { .topld .tll li.tl2 > .tn { font-size: 14px; } .topld .tll li.tl2 > .rt { font-size: 14px; } .topld .tll .rt .rtn { font-size: 12px; } .topld .tll .tq { font-size: 13px; column-gap: 4px; } } /* 320 화면 칸 = 글자 한 단계 작게 · 9.29-128 [집2462] 테마 평균 글씨(.rtn) 11→12px(최소 12px) */
 .sb { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.35; padding: 0 5px; margin: 1px 4px 1px 0; border-radius: 4px; white-space: nowrap; background: var(--note); color: var(--muted); }
-.sb.warn, .sb.new { background: var(--sbw-bg); color: var(--sbw); } .sb.heat { background: var(--sbh-bg); color: var(--sbh); } .sb.pair { background: var(--sbp-bg); color: var(--sbp); }
+.sb.warn, .sb.new { background: var(--sbw-bg); color: var(--sbw); } .sb.heat { background: var(--sbh-bg); color: var(--sbh); } .sb.eve { background: transparent; color: inherit; opacity: .75; font-weight: 400; } .sb.pair { background: var(--sbp-bg); color: var(--sbp); }
 .topld .tll .tsg .tsr3 { display: flex; flex-wrap: wrap; padding-left: .9em; margin-top: 1px; }
 .topld .tll .tlbad, .topld .tll .tlpre { display: block; }
 .tlref { margin: 6px 2px 0; font-size: 13px; line-height: 1.5; color: var(--ink); } .tlref small { color: var(--muted); }
@@ -4245,7 +4245,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-198";
+  const APP_VER = "9.29-201";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -4671,7 +4671,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     avoidBadges(x).forEach((t) => b.push(t)); /* 9.29-101 [1937]: 접힌 줄의 「단기과열 …」·「투자주의」 표시(거래소 공시)의 사유가 펼친 꼬리표에도 보이게 */
     if (x.newly) b.push(["신규주 · 칼손절 자신 없으면 제외", "new", "상장 초기 종목(네이버 「신규 상장」 표시) — 위아래 흔들림이 커요"]);
     (Array.isArray(h.tags) ? h.tags : []).forEach((t) => b.push([t, "heat", t === "갭 과열" ? "시가가 전일 종가보다 " + h.gap + "% (기준 +6% · 불개미)" : t === "이격 과열" ? "20일선보다 " + h.disp + "% 위 (기준 +10% · 이 자리 종가 매수 조심)" : "5거래일 전보다 " + h.r5 + "% (기준 +45% · 투자경고 요건 5일 +60% 근처)"]));
-    if (x.lu1) b.push(["전일 상한가 · 다음 날 조심", "heat", "바로 앞 거래일에 상한가로 끝난 종목 — 다음 날은 갭·변동이 커요 (표시만)"]); /* 9.29-101 [1884] S6 */
+    if (x.lu1) b.push(["전일 상한가 · 다음 날 조심", "heat", "바로 앞 거래일에 상한가로 끝난 종목 — 다음 날은 갭·변동이 커요 (표시만)"], ["저녁 값이 섞일 수 있음", "eve", "전일 상한가는 일봉 종가로 재는데, 그 일봉에 저녁장(약 20:00) 값이 섞여 있어요"]); /* 9.29-101 [1884] S6 */
     supplyBadges(x.sd).forEach((t) => b.push(t)); /* S1~S3 수급 꼬리 (저녁 확정 수급이 들어온 뒤에만) */
     if (!b.length) return "";
     const s = b.map(([t, c, ti]) => `<small class="sb ${c}" title="${esc(ti)}">${esc(t)}</small>`).join("");
@@ -4727,7 +4727,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   function cbBadges(x) {
     const b = [];
     avoidBadges(x).forEach((t) => b.push(t));
-    if (x.lu1) b.push(["전일 상한가 · 다음 날 조심", "heat", "바로 앞 거래일에 상한가로 끝난 종목"]);
+    if (x.lu1) b.push(["전일 상한가 · 다음 날 조심", "heat", "바로 앞 거래일에 상한가로 끝난 종목"], ["저녁 값이 섞일 수 있음", "eve", "전일 상한가는 일봉 종가로 재는데, 그 일봉에 저녁장(약 20:00) 값이 섞여 있어요"]);
     supplyBadges(x.sd).forEach((t) => b.push(t));
     return b.length ? `<span class="cbb">${b.map(([t, c, ti]) => `<small class="sb ${c}" title="${esc(ti)}">${esc(t)}</small>`).join("")}</span>` : "";
   }
@@ -5354,7 +5354,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const hit = H ? `<div class="pfh">테마 맞힘 · 시험 중 <small>15:20 회차 고른 것 ↔ 그날 마감 상위 10 테마 · 오늘 뺌</small></div>${[["a", "④A 급등주 몰린"], ["b", "④B 돈 몰린"], ["c", "④C 종합"], ["d", "④D 수급"]].filter(([k]) => H[k]).map(([k, n]) => pfHitRow(n, H[k])).join("")}` : "";
     const HA = P.themeHit && P.themeHit.colsAt, hitAt = HA ? `<div class="pfh">시각별 맞힘 · 시험 중 <small>그 시각 회차에 고른 테마 ↔ 마감 상위 10</small></div>${Object.keys(HA).map((at) => `<div class="pkdrop">${esc(at)} · ${[["a", "A"], ["b", "B"], ["d", "D"]].filter(([k]) => HA[at][k] && HA[at][k].of).map(([k, n]) => n + " " + (HA[at][k].ok ? HA[at][k].pct + "%(" + HA[at][k].hit + "/" + HA[at][k].of + ")" : "쌓는 중(" + HA[at][k].of + "건)")).join(" · ")}</div>`).join("")}<div class="pkdrop">비교: 아무 테마나 3개 고르면 13%(지난 시험 30일) · C는 이 시각 기록 없음</div>` : "";
     const O = L && L.open, open = O ? `<div class="pfh">칸별 대장주 다음 날 시가 <small>15:20에 고름 · 종가에 사서 다음 날 시가 · 세금·수수료 뺌 · 30건부터 숫자</small></div>${["a", "b", "c", "d"].filter((k) => O[k] && (k !== "d" || O[k].n + O[k].wait + O[k].unk.n)).map((k) => { const x = O[k]; return `<div class="pfr pfe"><span class="pfn">④${k.toUpperCase()}</span><small class="pfs">${x.ok ? t4Pct(x.avg) + " · 오른 비율 " + x.up + "% · " + x.n + "건" : "쌓는 중(" + x.n + "건)"}</small></div>`; }).join("")}` : "";
-    const openDet = O ? `<div class="pkdrop">뺀 것: ${["a", "b", "c", "d"].filter((k) => O[k]).map((k) => `${k.toUpperCase()} 상한가 잠김 ${O[k].lock.n}건 · 잠김 모름(옛 기록) ${O[k].unk.n}건 · 다음 날 기다림 ${O[k].wait}건`).join(" / ")}</div><div class="pkdrop">A·B의 10-21~12-01 값은 저장 이력에서 다시 만든 것 · 15:20에 상한가였던 대장은 잠김을 알 수 없어 뺌</div>` : "";
+    const openDet = O ? `<div class="pkdrop">뺀 것: ${["a", "b", "c", "d"].filter((k) => O[k]).map((k) => `${k.toUpperCase()} 상한가 잠김 ${O[k].lock.n}건 · 잠김 모름(옛 기록) ${O[k].unk.n}건 · 다음 날 기다림 ${O[k].wait}건`).join(" / ")}</div><div class="pkdrop">A·B의 10-21~12-01 값은 저장 이력에서 다시 만든 것 · 15:20에 상한가였던 대장은 잠김을 알 수 없어 뺌</div>${openLowNote(O)}` : "";
     /* 9.29-197 r1: 백테스트로 확인된 것만 앞에(디렉터 12-03) → 버틴 시간 = 「시험 중」 · 둘 다/한 칸만 비교 = 자세히 안 기록 */
     const U = P.themeHit && P.themeHit.use, UH = U && U.grade && U.held ? `<div class="pfh">버틴 시간별 맞힘 · 시험 중 <small>15:20까지 그 칸에 남아 있던 시간 · 표본 ${U.held.h1.of + U.held.h2.of + U.held.h3.of}건</small></div>${pfHitRow("1시간 미만", U.held.h1)}${pfHitRow("1~3시간", U.held.h2)}${pfHitRow("3시간 이상", U.held.h3)}<div class="pfnote">3시간 이상에는 「적어도」(앞 회차가 빠진 값)도 들어 있음</div><details class="pfmore"><summary>자세히 · 둘 다·버틴 시간</summary><div class="pfh">A·B 둘 다 · 시험 중 <small>표본 ${U.grade.both.of + U.grade.one.of}건</small></div><div class="pkdrop">시험 중 · 둘 다 골랐다고 더 잘 맞는다는 확인 없음 · 뚜렷한 주도 테마가 없는 날에도 둘 다 같은 테마를 고름</div>${pfHitRow("A·B 둘 다", U.grade.both)}${pfHitRow("한 칸만", U.grade.one)}<div class="pkdrop">맞힘 = 그날 마감 상위 10 테마에 든 비율(대표 이름 기준) · 15:20 회차(없으면 바로 앞 회차) · 같은 날 같은 테마 1번 · 최근 20거래일 ${U.days}일 · ${U.min}일 미만 쌓는 중</div><div class="pkdrop">C·D는 안 넣음 · 합쳐진 이름도 같은 테마로 봄 · 한 칸이 비거나 이름 기록이 모자라면 모름(둘 다/한 칸 ${U.grade.unk}건 · 시간 ${U.held.unk}건 뺌)</div><div class="pkdrop">「10:05부터」 = 끊기지 않고 남아 있기 시작한 회차 · 빠졌다 오면 다시 온 시각 · 「적어도」 = 그 앞 회차가 빠져 더 오래됐을 수 있음 · 과거 기록일 뿐 사라는 뜻 아님</div></details>` : "";
     const series = L ? [{ k: "a", name: "④A 대장", s: L.a }, { k: "b", name: "④B 대장", s: L.b }, { k: "c", name: "④C 대장", s: L.c }] : [];
@@ -6149,6 +6149,11 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     }).join("") + (BR.big ? bigRefHtml(BR.big, pc) : "");
   }
   /* 9.29-192 디렉터 객관식 「정확도 %」: ④ 칸 이름 옆 「맞힘 NN%」(검색기 picks.json themeHit.cols · 최근 20거래일 · 오늘 뺌 · 마감 상위 10 테마(10종목↑)) · 5일 미만 「쌓는 중」 · 자료 없는 칸 = 빈 글 */
+  /* 201(198 점검 권고 가): 뺀 상한가 대장(잠김 + 잠김 모름)이 더 좋았으면 위 숫자가 낮게 보일 수 있음을 한 줄로 · 값 = picks.json 그대로 */
+  function openLowNote(O) {
+    const g = ["a", "b", "c", "d"].map((k) => { const x = O && O[k]; if (!x || !x.ok || typeof x.avg !== "number") return ""; const xs = [x.lock, x.unk].filter((y) => y && y.n > 0 && typeof y.avg === "number"), n = xs.reduce((a, y) => a + y.n, 0), v = n ? Math.round((xs.reduce((a, y) => a + y.avg * y.n, 0) / n) * 100) / 100 : null; return v !== null && v > x.avg ? k.toUpperCase() + " " + t4Pct(v) + "(" + n + "건)" : ""; }).filter(Boolean);
+    return g.length ? `<div class="pkdrop">뺀 상한가 대장이 더 좋았음: ${g.join(" · ")} → 칸 옆 숫자는 낮게 보일 수 있음</div>` : "";
+  }
   function openTxt(x) { return !x ? "" : "대장주 다음 날 시가 " + (x.ok && typeof x.avg === "number" ? t4Pct(x.avg) + " (" + x.n + "건)" : "쌓는 중(" + (x.n || 0) + "건)"); }
   function paintHit(P) { /* 9.29-198 디렉터 객관식: 칸 이름 옆 = 15:20 대장주를 그날 종가에 사서 다음 날 시가에 판 값(세금·수수료 뺌 · 잠긴 상한가 뺌 · 30건 미만 쌓는 중) · 맞힘 % = 「④ 칸 성적」 자세히 */
     const O = P && P.lead4 && P.lead4.open;
@@ -6163,7 +6168,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const rc = typeof x.rate === "number" ? (x.rate > 0 ? " p" : x.rate < 0 ? " n" : "") : "";
     const r1 = sc("s0", `<span class="bu">• </span>${esc(x.name)}`, ` title="${esc(x.name)}"`) + " " + (m3 ? sc("s1", esc(m3[1])) + " " + sc("s2", esc(m3[2])) + " " + sc("s3" + rc, esc(m3[3])) : sc("s1", "") + sc("s2", "") + sc("s3" + rc, esc(q || pc(x.rate))))
       + `<span class="stg">${sc("s4", muTagHtml(x.code, x.name))}${bd || ""}${sc("b3", tagHtml(x.code))}</span>`;
-    const r2 = (typeof x.value === "number" ? sp + sc("b0", eok(x.value)) : sc("b0", "")) + (typeof x.rvol === "number" ? sp + sc("b1", "거래대금 하루치 환산 20일 평균의 ×" + x.rvol, ' title="지금까지 거래대금을 하루치로 늘려 20일 평균과 견준 배수"') : typeof x.ld === "number" ? sp + sc("b1", "상장 " + x.ld + "일", ' title="일봉이 10일보다 적어 평소(20일 평균) 거래대금을 못 냄 · 오늘 포함 상장 거래일 수"') /* 9.29-147 [집2531] 신규상장 */ : sc("b1", "")) + (x.chart && x.chart.tag ? sp + sc("b2", "📈" + esc(x.chart.tag)) : sc("b2", ""))
+    const r2 = (typeof x.value === "number" ? sp + sc("b0", eok(x.value)) : sc("b0", "")) + (typeof x.rvol === "number" ? sp + sc("b1", "거래대금 하루치 환산 20일 평균의 ×" + x.rvol, ' title="지금까지 거래대금을 하루치로 늘려 20일 평균과 견준 배수"') : typeof x.ld === "number" ? sp + sc("b1", "상장 " + x.ld + "일", ' title="일봉이 10일보다 적어 평소(20일 평균) 거래대금을 못 냄 · 오늘 포함 상장 거래일 수"') /* 9.29-147 [집2531] 신규상장 */ : sc("b1", "")) + (x.chart && x.chart.tag ? sp + sc("b2", "📈" + esc(x.chart.tag) + " (저녁 값이 섞일 수 있음)") : sc("b2", ""))
       + (x.flow ? sp + sc("bf", "외인 " + sg(x.flow.foreign) + " 기관 " + sg(x.flow.inst)) : "");
     return `<span class="tls tsg${lead ? " ld" : ""}"><span class="tsr1">${r1}</span><span class="tsr2">${r2}</span></span>`; /* 9.29-112 [집2373] 대장(ld) = 등락률 글자만 크게 */
   }

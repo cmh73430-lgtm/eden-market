@@ -26,11 +26,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { loadCollectConfig } from "../server/config.js";
 import { prevBusinessDay, kstTime, nextBusinessDays } from "../shared/calendar.js";
 import { collectBrief, mergeBrief, briefText, BRIEF_SECTIONS } from "../server/brief.js";
-import { collectWatch, watchText, mergeWatch } from "../server/watch.js"; // 관심 후보 (9.29-97 범위 확장 · 확정 close run → close.watch → 다음 아침 brief ④)
+import { collectWatch, watchText, mergeWatch, recheckWatch } from "../server/watch.js"; // 관심 후보 (9.29-97 범위 확장 · 확정 close run → close.watch → 다음 아침 brief ④)
 import { autoFile, AUTO_DIR, collectLive, collectClose, collectMorning, collectPrevThemes, collectLeaders, collectIntraday, intraApplyAll, kstDate, mergeAuto, mergeCloseLeaders, skipReason, summarize, whenOf, collectThemesOnly, historyFrom, fetchListings, collectCandles, candleFile, liveSlot, liveOverwrite, collectObserve, obsText, OBS_FILE, OBS_UNIVERSE_FILE, chartUrl, collectCloseSnap, CLOSE_SNAP_KEY, CLOSE_SNAP_ITEMS, fetchKrClose, mergeHist, regimeOf as regimeOfAmt, keepLiveExtra, intraRunOf } from "../server/auto.js";
 import { memoGet, TOP10_CODES } from "../server/shadow.js";
 import { MAP_FILE, mapStale, buildThemeMap, collectSurgeLeaders, fillFinalFlows, SURGE_V, REGULAR_AFTER, attachAlerts, attachHeat, AB_FILE, AB_RUNS_MAX, abRunOf, liveFinalOf, isFinalLive, FINAL_FROM, abScore, abUpsert, abNext, abSummary, abNeutralDay, abNeutralNext } from "../server/surge.js"; // 9.29-100 급등 묶음 선정 (원장 [1845]~[1850])
-import { collectScorecard, scText, SC_FILE } from "../server/scorecard.js";
+import { collectScorecard, scText, SC_FILE, collectBaseline, SC_BL_FILE, regGet, boundGet, LATE_SEC } from "../server/scorecard.js";
 import { slotRun, slotText, morningEarly, onTimeBlock, closeAtFor, mergeRuns, AB_RUNS_KEY, usCloseKst } from "../server/slot.js"; /* 9.29-158 원장 [집2664] 수집 시각·날짜 고정(예약 칸 → 종류·날짜·허용 창) */
 import { ldsDupDays, ldsLatestA } from "../shared/leaders-score.js";
 import { CAUTION_FILE, CAUTION_KEEP, loadCautions, tagAvoidAll, avoidText } from "../server/caution.js";
@@ -90,12 +90,12 @@ async function ensureBranch() {
   r = await api(`/repos/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref: "refs/heads/" + BRANCH, sha }) });
   if (!r.ok && r.status !== 422) throw new Error("브랜치 만들기 실패 HTTP " + r.status);
 }
-async function readFile(path) {
+async function readFile(path, { shaOnly = false } = {}) {
   const r = await api(`/repos/${repo}/contents/${path}?ref=${BRANCH}`);
   if (r.status === 404) return { json: null, sha: null };
   if (!r.ok) throw new Error(path + " 읽기 실패 HTTP " + r.status);
-  const j = await r.json();
-  let json = null; try { json = JSON.parse(Buffer.from(j.content || "", "base64").toString("utf8")); } catch {}
+  const j = await r.json(), text = j.content || (!shaOnly && j.sha && (j.size > 0 || j.encoding === "none") ? await bigText(path, j.sha) : "");
+  let json = null; try { json = JSON.parse(Buffer.from(text, "base64").toString("utf8")); } catch {}
   return { json, sha: j.sha };
 }
 // 공개 저장소면 jsDelivr 캐시를 비운다 (claude.ai 링크판 앱이 jsDelivr로 읽음). 실패해도 괜찮다.
@@ -103,10 +103,10 @@ async function purgeCdn(path) {
   if (BRANCH !== "main") return;
   try { await fetch(`https://purge.jsdelivr.net/gh/${repo}@${BRANCH}/${path}`, { signal: AbortSignal.timeout(10000) }); } catch (e) {}
 }
-async function writeFile(path, obj, message) {
+async function writeFile(path, obj, message) { const text = JSON.stringify(obj); if (Buffer.byteLength(text) > 900000) return writeBig(path, text, message); // 201: 900KB 넘으면 blob 길
   for (let attempt = 0; attempt < 4; attempt++) {
-    const cur = await readFile(path);
-    const body = { message, branch: BRANCH, content: b64(JSON.stringify(obj)) };
+    const cur = await readFile(path, { shaOnly: true });
+    const body = { message, branch: BRANCH, content: b64(text) };
     if (cur.sha) body.sha = cur.sha;
     const r = await api(`/repos/${repo}/contents/${path}`, { method: "PUT", body: JSON.stringify(body) });
     if (r.ok) { await purgeCdn(path); return; }
@@ -159,6 +159,21 @@ async function loadThemeMap({ rebuild = false } = {}) {
   if (save) { try { await writeFile(MAP_FILE, b.map, `테마 구성표 ${date} ${b.map.themes.length}개`); } catch (e) { console.log("테마 구성표 저장 실패:", e.message || e); } }
   else if (arg("mapout")) writeFileSync(arg("mapout"), JSON.stringify(b.map));
   return { map: b.map, built: true, requests: b.requests };
+}
+// 티켓 201: 1MB 넘는 파일은 contents 응답에 내용이 비어 옴(encoding none) → blob 주소로 다시 받음(100MB 까지) · 못 받으면 던짐(빈 것으로 여기고 덮지 않게)
+async function bigText(path, sha) { const b = await api(`/repos/${repo}/git/blobs/${sha}`); if (!b.ok) throw new Error(path + " 큰 파일 읽기 실패 HTTP " + b.status); return (await b.json()).content || ""; }
+// 큰 파일 저장(티켓 201): 글 올리기(blob) → 폴더표(tree) → 기록(commit) → 가지 끝 옮기기(ref). 마지막 한 번이 성공해야 바뀌므로 중간에 실패하면 옛 파일 그대로 · 강제 옮기기 안 함(그 사이 남이 저장했으면 처음부터 다시)
+async function writeBig(path, text, message) {
+  const step = async (p, opts) => { const r = await api(`/repos/${repo}/git/${p}`, opts ? { method: opts.m, body: JSON.stringify(opts.b) } : {}); if (!r.ok) { const e = new Error(path + " 큰 파일 저장 실패(" + p.split("/")[0] + ") HTTP " + r.status); e.status = r.status; throw e; } return r.json(); };
+  const blob = (await step("blobs", { m: "POST", b: { content: b64(text), encoding: "base64" } })).sha;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const head = (await step("ref/heads/" + encodeURIComponent(BRANCH))).object.sha, base = (await step("commits/" + head)).tree.sha;
+    const tree = (await step("trees", { m: "POST", b: { base_tree: base, tree: [{ path, mode: "100644", type: "blob", sha: blob }] } })).sha;
+    const c = (await step("commits", { m: "POST", b: { message, tree, parents: [head] } })).sha;
+    try { await step("refs/heads/" + encodeURIComponent(BRANCH), { m: "PATCH", b: { sha: c, force: false } }); await purgeCdn(path); return; }
+    catch (e) { if (e.status !== 409 && e.status !== 422) throw e; await new Promise((ok) => setTimeout(ok, 500 + attempt * 500)); }
+  }
+  throw new Error(path + " 큰 파일 저장 실패 (충돌 반복)");
 }
 // 직전 live.json(오늘 것) = RVOL 캐시 · 이름 안정화 · 뉴스 캐시·하루 상한의 원천. 저장 모드면 저장소, --dry 면 공개 저장소를 읽기만 한다 (없으면 null → 캐시 없이)
 const readKwHome = () => (save ? readFile(AUTO_DIR + "/" + KW_HOME_FILE).then((x) => x.json, () => null) : readPublic(AUTO_DIR + "/" + KW_HOME_FILE)); /* 9.29-148 · 9.29-152 집 PC 파일 */
@@ -391,7 +406,9 @@ if (when === "close" && !provisional && LD && !LD.provisional && LD.flowReady) {
   } catch (e) { obs = null; console.log("관찰 기록 실패:", e.message || e); }
 }
 // 성적표 (9.29-84 원장 [1597]): 확정 close run · close.at ≥ 16:20(마감 봉 규칙) 일 때 오늘 선정 a(확정)·b(16:20 잠정)·c(live 마지막)·s(그림자) 행 추가 + 지난 행 D+1~D+4 채움. 실패해도 날짜 파일 저장은 그대로
-let sc = null, scOld = null;
+// 티켓 201: 네 단계(테마 평균·성적표·관심 후보·전진 기록) 시간 한도 합 120초 · --latescale=0.01 은 시험용(한도를 줄임)
+const lateOf = (k) => { const dl = performance.now() + LATE_SEC[k] * 1000 * Number(arg("latescale", "1")); return (g) => boundGet(g, dl); };
+let sc = null, scOld = null, blNew = null, blOld = null;
 if (when === "close" && !provisional && LD && !LD.provisional) {
   try {
     const rd = async (path) => { if (!save) return readPublic(path); const x = await readFile(path); if (x.sha && !x.json) throw new Error(path + " 을 못 읽음(크기·형식) — 덮지 않음"); return x.json; };
@@ -402,7 +419,10 @@ if (when === "close" && !provisional && LD && !LD.provisional) {
     const fixA = {};
     for (const d of ldsDupDays(scOld)) { if (d === date || ((scOld && scOld.days) || []).some((x) => x.date === d && Array.isArray(x.a))) continue;
       try { const j = save ? (await readFile(autoFile(d))).json : await readPublic(autoFile(d)); const L = j && j.close && j.close.market && j.close.market.leaders; if (L && !L.provisional && Array.isArray(L.themes) && L.themes.length) fixA[d] = ldsLatestA(L.themes); } catch (e) {} }
-    sc = await collectScorecard({ date, closeAt: closeAtFor(part.at, date, kstDate(now)) /* 9.29-158: 다음 날 받은 확정 마감 = 24:00(그 날 장 끝 뒤) */, file: scOld, units: { a: LD.themes, b: b && b.themes, c: pl && pl.themes, s: part.shadow && part.shadow.themes }, allThemes: part.themes, fixA });
+    // 티켓 201: 테마 평균(기준율)을 정규장으로 — 구성 종목 폴링 약 8회 · 어제 것은 오늘 기준가로 확정(bl) · 실패해도 성적표는 그대로
+    let bl = null;
+    try { blOld = await rd(SC_BL_FILE); const tm = { map: arg("map") ? JSON.parse(readFileSync(arg("map"), "utf8")) : await rd(MAP_FILE) } /* 읽기만 · 없을 때 여기서 새로 만들지 않음(150초) */, b1 = await collectBaseline({ get: lateOf("baseline")(regGet), date, prevDay, themes: part.themes, map: tm && tm.map, file: blOld, deadline: Date.now() + 30000 }); bl = b1.bl; blNew = b1.file; console.log(`테마 평균(정규장): ${bl ? bl.date + " " + bl.value + "% 확정" : "확정 없음"} · 요청 ${b1.requests}회${b1.errors.length ? " · " + b1.errors.join(" / ") : ""}`); } catch (e) { console.log("테마 평균 실패:", e.message || e); }
+    sc = await collectScorecard({ get: lateOf("score")(regGet), bl, date, closeAt: closeAtFor(part.at, date, kstDate(now)) /* 9.29-158: 다음 날 받은 확정 마감 = 24:00(그 날 장 끝 뒤) */, file: scOld, units: { a: LD.themes, b: b && b.themes, c: pl && pl.themes, s: part.shadow && part.shadow.themes }, allThemes: part.themes, fixA });
     console.log(scText(sc));
   } catch (e) { sc = null; console.log("성적표 실패:", e.message || e); }
 }
@@ -412,10 +432,15 @@ if (when === "close" && !provisional && LD && !LD.provisional && LD.flowReady) {
   try {
     const nvGet = async (u) => { const r = await fetch(u, { headers: { Accept: "application/json", Referer: "https://m.stock.naver.com/", "User-Agent": NV_UA }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
     const oldW = prev.json && prev.json.date === date && prev.json.close ? prev.json.close.watch : null; // 같은 날 앞선 확정 run 의 후보 (19:45 → 20:20)
-    part.watch = mergeWatch(oldW, await collectWatch({ get: nvGet, date, leaders: LD, history: await loadHistory(date), now, prev: oldW }), date);
+    part.watch = mergeWatch(oldW, await collectWatch({ get: nvGet, regGet, date, leaders: LD, history: await loadHistory(date), now, prev: oldW, wrap: lateOf("watch") }), date);
     console.log(watchText(part.watch));
   } catch (e) { console.log("관심 후보 실패:", e.message || e); }
 }
+// 201: 어제 저녁에 판정한 관심 후보를 오늘 확정 run 이 한 번 더 확인(날짜 파일의 close.watch 만 고침 · 실패해도 오늘 저장 그대로)
+if (when === "close" && !provisional) { try {
+  const pf = save ? (await readFile(autoFile(prevDay))).json : await readPublic(autoFile(prevDay)), w0 = pf && pf.close && pf.close.watch;
+  if (w0 && w0.date === prevDay) { const rc = await recheckWatch(w0, { regGet, wrap: lateOf("watch2") }); if (rc.requests) console.log(`관심 후보 재확인 ${prevDay}: ${rc.watch.rechk.done ? "끝" : "남음 " + rc.watch.rechk.left} · 달라진 것 ${rc.watch.rechk.diff} · 요청 ${rc.requests}회`); if (rc.changed && save) { pf.close.watch = rc.watch; await writeFile(autoFile(prevDay), pf, `관심 후보 재확인 ${prevDay}`); } }
+} catch (e) { console.log("관심 후보 재확인 실패:", e.message || e); } }
 /* 9.29-102 원장 [1905] 단골 참고 줄 · 9.29-103 원장 [2003] 그림자 기록 뺌: 급등 묶음 결과가 있는 마감 run 마다 최근 20거래일(오늘 포함) 확정 주도 대표 이름 횟수를 세어 close.forecast 에 넣음
    자료 = 위 closeLeaders 가 이미 읽은 지난 날짜 파일 20개(loadHistory · 같은 호출이라 다시 안 읽음) + 오늘 확정 3개 → 네이버 요청 0 · GitHub 읽기 0 · 쓰기 0(날짜 파일에 같이 실림) */
 if (when === "close" && LD && LD.method === "surge" && Array.isArray(LD.themes) && LD.themes.length) {
@@ -431,7 +456,7 @@ async function runForward() {
     let old = null;
     if (save) { const x = await readFile(FWD_FILE); if (x.sha && !x.json) throw new Error(FWD_FILE + " 을 못 읽음(크기·형식) — 덮지 않음"); old = x.json; } else old = await readPublic(FWD_FILE);
     const oldText = JSON.stringify(old);
-    const r = await collectForward({ get: nvGet, date, morning: todayMorning, themes: cfg.themes, file: old, deadline: Date.now() + FWD_BUDGET_MS });
+    const late = lateOf("forward"), r0 = await collectForward({ get: late(nvGet), regGet: late(regGet), date, morning: todayMorning, themes: cfg.themes, file: old, deadline: Date.now() + FWD_BUDGET_MS }), r = r0;
     console.log(fwdText(r));
     if (!save) { if (arg("fwdout")) writeFileSync(arg("fwdout"), JSON.stringify(r.file)); return r; }
     if (fwdShouldSave(r, oldText)) {
@@ -541,6 +566,7 @@ if (sc && !sc.skipped && (sc.added || sc.filled) && JSON.stringify(sc.file) !== 
   try { sc.file.updatedAt = Date.now(); await writeFile(SC_FILE, sc.file, `성적표 ${date} 새 행 ${sc.added} · 채움 ${sc.filled}`); console.log(`저장: ${SC_FILE} (행 ${sc.file.rows.length} · ${sc.file.days.length}일)`); }
   catch (e) { console.log("성적표 저장 실패:", e.message || e); }
 }
+if (sc && !sc.skipped && blNew && JSON.stringify(blNew) !== JSON.stringify(blOld)) { try { await writeFile(SC_BL_FILE, blNew, `테마 평균 기준가 ${date}`); console.log("저장: " + SC_BL_FILE); } catch (e) { console.log("테마 평균 저장 실패:", e.message || e); } } // 티켓 201
 await runForward(); // 9.29-105 전진 기록 = 날짜 파일·latest·관찰·성적표 저장 뒤 (게이트 [2153] ② 지연 위험)
 await runAB(rec); // 9.29-108 원장 [2287] A·B 채점 = 마감 저장 뒤
 { const af = await runAfter(rec); // 9.29-107 저녁 애프터장 줄 = 마감 저장 뒤 · 결과만 다시 저장
