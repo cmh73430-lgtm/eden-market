@@ -4,9 +4,10 @@
 // 쓰기는 로컬 파일만(커밋·푸시는 eden/picker.yml 이 함). 자동 주문 0 · 투자 권유 아님 · 실행 중 LLM 0 · 키·토큰 0(네이버 공개 주소만).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf, themes1520Of, themeHitScore, shadowThemesOf, colHitOf } from "../shared/picker.js";
+import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf, themes1520Of, themeHitScore, shadowThemesOf, colHitOf, themeTruthOf, runAtOf } from "../shared/picker.js";
 import { PB, obLevelsOf, streakUp, prevValueOf, resistanceOf, alignedOf, kkiOf, finOf, pickB, bonusOf, ma60Of, lightOf, ob3Bucket, ob3Rec, ob3Put, ob3Of } from "../shared/picker-b.js"; // 9.29-193 검색기 B(내 조건) · 194 신호등·호가 3번
 import { TRACK, holOf, retFill, trackCodes, trackSummary, splitSum, cmpAB, ovKey, streakKey, relaxKey, bonusKey, roleKey, pruneRows, markSkip, backfillA, lockKey, lightKey, ob3Key } from "../shared/track.js"; // 9.29-193 수익률 추적(A·B·④ 대장)
+import { tuThemesOf, tuMapOk, tuUpList, tuAlone, aloneKey, tuHeld, tuScore, TU, tuGrade, tuSame, CK, lockOf, leadOpen, chkOf, chkBrief, chkKey, chkItemKey } from "../shared/theme-use.js"; // 9.29-197 혼자 급등·겹침 등급·버틴 시간(표시·채점만 · 선정 무변)
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] ?? true] : [a, true]; }));
 const DIR = args.dir || process.cwd();
@@ -224,6 +225,12 @@ const cal20 = []; for (let x = date, k = 0; k < 20; k++) { x = prevBiz(x); cal20
 const runsBy = {}; for (const d of cal20) { const j = readJson(`auto/${d}.json`); if (j && Array.isArray(j.abRuns) && j.abRuns.length) runsBy[d] = j.abRuns; if (j && j.close && Array.isArray(j.close.themes) && !closeByDate[d]) closeByDate[d] = j.close.themes; }
 out.themeHit.cols = colHitOf({ abHist, pickerHist: t1520, closeByDate, aliases: cfg.aliases || {}, before: date, days: cal20, at: "15:20", runsBy });
 out.themeHit.colsLast = colHitOf({ abHist, pickerHist: t1520, closeByDate, aliases: cfg.aliases || {}, before: date, days: cal20 }); /* 비교용(옛 = 그날 마지막 회차 · 화면 안 씀) */
+out.themeHit.colsAt = Object.fromEntries(CK.HIT_AT.map((at) => { const x = colHitOf({ abHist, pickerHist: null, closeByDate, aliases: cfg.aliases || {}, before: date, days: cal20, at, runsBy }); return [at, { a: x.a, b: x.b, d: x.d }]; })); /* 198: 10:00·13:00·14:30 회차 테마의 마감 맞힘(자세히 안 · C 는 그 시각 기록 없음) */
+out.themeHit.use = tuScore({ runsBy, abHist, closeByDate, truthOf: themeTruthOf, runAt: runAtOf, aliases: cfg.aliases || {}, before: date, days: cal20 }); /* 9.29-197 2·3절 둘 다/한 칸만·버틴 시간별 맞힘(15:20 회차 · 같은 날 같은 테마 1번 · 최근 20거래일 · 새 요청 0) */
+/* 9.29-197 3절 C 칸 버틴 시간: 회차 기록(picks-themes 오늘 runs)에 C 위 3 이름(c3)을 남겨 다음 회차가 셈 · 19:30 은 15:20 뒤 빈 구간이라 안 씀 */
+{ const day = tRec.days[date], me = day && Array.isArray(day.runs) ? day.runs.find((x) => x.at === hm) : null;
+  for (const t of (out.shadowThemes || []).slice(0, 3)) { const g = tList.find((x) => x.name === t.name); if (!g) continue; if (typeof g.rate === "number") t.rate = g.rate; t.mates = (tDetail[g.no] || []).filter((x) => x.code !== (t.lead && t.lead.code) && typeof x.rate === "number").sort((a, b) => b.rate - a.rate).slice(0, 2).map((x) => ({ name: x.name, rate: x.rate, valueEok: x.value })); } /* 198 C 칸도 같은 줄 모양(테마 평균 · 종목 2개 · 이미 받은 값) */
+  if (me && Array.isArray(out.shadowThemes)) { me.c3 = out.shadowThemes.slice(0, 3).map((t) => t && t.name).filter(Boolean); const rs = day.runs.map((x) => (Array.isArray(x.c3) ? { at: x.at, c: x.c3, cx: [] } : { at: x.at })); if (slot !== "19:30") for (const t of out.shadowThemes.slice(0, 3)) { const h = t && t.name ? tuHeld(rs, "c", { name: t.name }, { first: TU.FIRST_C, upto: hm }) : null; if (h) t.held = { since: h.since, cut: h.cut }; } } }
 
 // ===== 9.29-193 검색기 B(내 조건) · ④ 겹침 · 수익률 추적(검색기 A·B · ④ 대장) — 근거 work/도구/193/지시.md · 백테스트_방법.md =====
 const req0 = requests, t0b = Date.now(), isHol = holOf(hol);
@@ -236,10 +243,24 @@ const col4 = {
   B: lvOkDay && lv.rankB && Array.isArray(lv.rankB.themesB) ? lv.rankB.themesB.slice(0, 3).filter((t) => t && t.name).map((t) => { const by = new Map((lv.rankB.top || []).filter((x) => x && x.code).map((x) => [x.code, x])), ss = (t.codes || []).map((c) => by.get(c)).filter(Boolean).sort((a, b) => (b.rate ?? -1e9) - (a.rate ?? -1e9) || (b.value || 0) - (a.value || 0)); return { name: t.name, codes: new Set([...codesOf(t.name, t.no), ...(t.codes || [])]), lead: ss[0] ? { code: ss[0].code, name: ss[0].name } : null }; }) : [], // B 대장 = 앱 rankBRows 와 같은 차례(겹친 종목 등락률 큰 순 → 거래대금)
   C: (out.shadowThemes || []).slice(0, 3).filter((t) => t && t.name).map((t) => ({ name: t.name, codes: new Set(codesOf(t.name)), lead: t.lead && t.lead.code ? { code: t.lead.code, name: t.lead.name } : null })),
 };
+const colD = lvOkDay && lv.rankC && Array.isArray(lv.rankC.themesC) ? lv.rankC.themesC.slice(0, 3).filter((t) => t && t.name && t.lead && t.lead.code).map((t) => ({ name: t.name, lead: { code: t.lead.code, name: t.lead.name } })) : [];
 const ov4Of = (code) => ["A", "B", "C"].filter((k) => col4[k].some((t) => t.codes.has(code)));
 for (const p of r.picks) { const o = ov4Of(p.code); if (o.length) p.ov4 = o; }
 if (slot === "15:20") for (const p of r.picks.slice(0, 20)) { const st = stocks.find((x) => x.code === p.code), L = st && st.obL; if (L) { p.lock = L.upper === true; const pr = p.price ?? p.close ?? (st.live && st.bars.length ? st.bars[st.bars.length - 1][4] : null); if (L.bidQ >= 0 && pr > 0) p.bidEok = Math.round((L.bidQ * pr) / 1e7) / 10; } } // 194 2절: 15:20 상한가 잠김 = 「체결 어려움」 꼬리표
+// 9.29-197 1절 혼자 급등: 같은 테마(네이버 구성표 + 관심 테마)에 같이 +10%↑ 오른 종목이 없으면 「혼자」 · 등락률 = 네이버 오른 종목 순위 1쪽씩(코스피·코스닥 · 새 요청 2) + 이미 받은 값 · 순위·선정·★ 무변(표시·채점만)
+const r15a = slot === "19:30" ? readJson("auto/observe/track-picks.json", { rows: [] }).rows.find((x) => x && x.date === date) : null; // 19:30 = 15:20 판정 그대로(있으면)
+let aloneFull = true, aloneReq = 0; const aloneRates = new Map();
+for (const [c, s] of top) if (typeof s.rate === "number" && String(s.tradedAt || "").slice(0, 10) === date) aloneRates.set(c, { name: s.name, rate: s.rate });
+for (const xs of Object.values(tDetail)) for (const x of xs) if (typeof x.rate === "number" && !aloneRates.has(x.code)) aloneRates.set(x.code, { name: x.name, rate: x.rate });
+for (const m of ["KOSPI", "KOSDAQ"]) { try { const u = tuUpList(await get(`https://m.stock.naver.com/api/stocks/up/${m}?page=1&pageSize=100`, { tries: 2 }), date); aloneReq++; for (const x of u.xs) aloneRates.set(x.code, { name: x.name, rate: x.rate }); if (!u.full) aloneFull = false; } catch (e) { aloneReq++; aloneFull = false; errors.push(`오른 종목 순위 ${m}: ${e.message || e}`); } }
+const aloneThemes = tuThemesOf([...((map && map.themes) || []), ...Object.entries(cfg.themes || {}).map(([name, ns]) => ({ name, codes: ns.map((n) => byName.get(n) || codeCache[n]).filter(Boolean) }))]), aloneMapOk = tuMapOk(map0, date);
+const aloneOf = (code) => { const old = r15a ? [...(r15a.A || []), ...(r15a.B || [])].find((x) => x.code === code && x.aloneRes) : null; return old ? old.aloneRes : tuAlone({ code, themesOf: aloneThemes, rates: aloneRates, full: aloneFull, mapOk: aloneMapOk }); };
+for (const p of r.picks) p.alone = aloneOf(p.code);
 // 검색기 B 판정: 15:20 회차 · 14:30 이후 수시 회차(표시만) · 19:30 = 15:20 판정 그대로(장 끝난 호가판은 비어 뒤집힘 · 185 와 같은 까닭)
+// 9.29-198 점검표: A·B 같이 고른 테마(오늘 live.json · 30분 안) · 한 칸이 비거나 낡으면 null = 모름
+const lvFresh = lvOkDay && typeof lv.at === "string" && Math.abs(hmM(hm) - hmM(lv.at)) <= CK.STALE;
+const bothG = lvFresh ? tuGrade(lv.themes, lv.rankB && lv.rankB.themesB) : null;
+const both4 = bothG && bothG.a.length && bothG.b.length ? col4.A.filter((t, i) => bothG.a[i] === "both").map((t) => { const me = lv.themes.find((x) => x && x.name === t.name), bs = lv.rankB.themesB.filter((x) => x && tuSame(x, me)).map((x) => x.name); return { name: t.name, codes: new Set([...t.codes, ...col4.B.filter((b) => bs.includes(b.name)).flatMap((b) => [...b.codes])]) }; }) : null;
 const trk = readJson("auto/observe/track-picks.json", { app: "jangjeon-cockpit", kind: "track-picks", v: 1, rows: [] });
 const tl4 = readJson("auto/observe/track-lead4.json", { app: "jangjeon-cockpit", kind: "track-lead4", v: 1, rows: [] });
 const bOn = slot === "15:20" || (isLiveSlot && hm >= PB.FROM_HM);
@@ -300,13 +321,13 @@ if (bOn && top100.length) {
     picksB.push({ lock: o ? o.upper === true : null, bidEok: o && o.bidQ >= 0 && c.price > 0 ? Math.round((o.bidQ * c.price) / 1e7) / 10 : null, ob3: o3, // 194 2절: 15:20 상한가 잠김(매도잔량 0) · 매수잔량(억) · 호가 3번
  code: c.code, name: c.name, market: c.market, theme: c.theme, themeSrc: c.themeSrc, rate: c.rate, valueEok: c.value, cap: c.cap, price: c.price, mult: c.prevValue > 0 ? Math.round((c.value / c.prevValue) * 10) / 10 : null, streak: c.streak, upper: c.upper === true || !!(o && o.upper),
       res: c.res ? { dist: c.res.dist, newHigh: c.res.newHigh, year: c.res.year || false, res: c.res.res || null } : null, ob: o ? { min: Math.min(...o.bids), ratio: o.askQ > 0 ? Math.round((o.bidQ / o.askQ) * 10) / 10 : null, upper: o.upper, at: o.at || null } : null,
-      bonus: bo.score, bonusItems: bo.items, why, news: news ? { title: news.title, url: news.url, office: news.office, at: news.at } : null, relax: B.step, ov4: ov4Of(c.code) });
+      bonus: bo.score, bonusItems: bo.items, why, news: news ? { title: news.title, url: news.url, office: news.office, at: news.at } : null, relax: B.step, ov4: ov4Of(c.code), alone: aloneOf(c.code) });
     await sleep(120);
   }
   picksB.sort((a, b) => b.bonus - a.bonus || (b.valueEok || 0) - (a.valueEok || 0));
   const ve = valErr.slice().sort((a, b) => a - b);
   const bCodes = new Set(picksB.map((p) => p.code));
-  const picksS = S.picks.map(({ c }) => ({ code: c.code, name: c.name, market: c.market, theme: c.theme, rate: c.rate, valueEok: c.value, price: c.price, streak: c.streak, relax: S.step, inB: bCodes.has(c.code), lock: c.ob ? c.ob.upper === true : null, bidEok: c.ob && c.ob.bidQ >= 0 && c.price > 0 ? Math.round((c.ob.bidQ * c.price) / 1e7) / 10 : null, ob3: ob3Day ? ob3Of(ob3Day, c.code) : null, ov4: ov4Of(c.code) }));
+  const picksS = S.picks.map(({ c }) => ({ code: c.code, name: c.name, market: c.market, theme: c.theme, rate: c.rate, valueEok: c.value, price: c.price, streak: c.streak, relax: S.step, inB: bCodes.has(c.code), lock: c.ob ? c.ob.upper === true : null, bidEok: c.ob && c.ob.bidQ >= 0 && c.price > 0 ? Math.round((c.ob.bidQ * c.price) / 1e7) / 10 : null, ob3: ob3Day ? ob3Of(ob3Day, c.code) : null, ov4: ov4Of(c.code), alone: aloneOf(c.code) }));
   out.pickB = { on: true, at: hm, slot, step: B.step, label: B.label, picks: picksB, shadow: { label: S.label, step: S.step, n: picksS.length, picks: picksS, note: "500억 빠진 판 = 같은 규칙에서 거래대금 500억만 뺀 그림자 · 기록·채점만(화면 순위 = 검색기 B)" }, stat: { ...B.stat, valErr: ve.length ? { n: ve.length, med: Math.round(ve[Math.floor(ve.length / 2)] * 10) / 10 } : null },
     rules: "필수 9 = 거래대금 상위 · 500억↑ · 주도 테마(검색기 위 5·C 종합 위 5) · +15%↑ · 전날 3배↑ · 위 저항 10%↑(신고가 통과) · 시총 1천억↑ · 매수 1~5호가 각 1억↑+잔량 2배↑ · 연속 상승 2일까지 · 완화 = 1단계(호가 5천만·1.5배)까지만 · 그래도 0 = 오늘 없음", prevNote: "전날 거래대금 = 거래량×평균가 근사 · 그 시각 누적 값 그대로(시간 보정 없음)", leadThemes: leadT.map((t) => t.name), loose: cands.filter(loose).length, looseS: cands.filter(looseS).length };
 } else if (slot === "19:30") {
@@ -315,36 +336,61 @@ if (bOn && top100.length) {
 // 기록(15:20 만 · 고른 날 종가 기준 · A = 위 20 · B = 전부) + ④ 대장(15:20 · 19:30 은 마감 확정 live.final 이면 덮음)
 const lightK = out.light && out.light.k ? out.light.k : null;
 const obOf = (p) => { if (typeof p.lock === "boolean") return { lock: p.lock, bidEok: p.bidEok ?? null }; const st = stockBy.get(p.code), L = st && st.obL, pr = p.price ?? p.close ?? null; return L ? { lock: L.upper === true, bidEok: L.bidQ >= 0 && pr > 0 ? Math.round((L.bidQ * pr) / 1e7) / 10 : null } : { lock: null, bidEok: null }; }; // 194 2절: 15:20 호가(매도잔량 0 = 상한가 잠김) · 못 받은 종목 = 모름(null)
+const chkOn = slot === "15:20" || (isLiveSlot && hm >= CK.FROM), rowOld = trk.rows.find((x) => x.date === date) || null;
+const chkFix = (code) => { const o = rowOld ? [...(rowOld.A || []), ...(rowOld.B || []), ...(rowOld.S || [])].find((x) => x.code === code && x.chkRes) : null; return o ? o.chkRes : null; }; // 15:20 판정 고정(다시 돌아도·19:30 도 그대로)
+const chkFor = (p) => { if (slot === "15:20" || slot === "19:30") { const f = chkFix(p.code); if (f) return f; } if (!chkOn) return null; const st = stockBy.get(p.code), L = st && st.obL; return chkOf({ light: out.light, code: p.code, both: both4, alone: p.alone, lock: lockOf(L ? L.upper === true : typeof p.lock === "boolean" ? p.lock : null, p.rate), at: slot === "15:20" ? "15:20" : hm }); };
+for (const p of [...r.picks, ...((out.pickB && out.pickB.picks) || []), ...((out.pickB && out.pickB.shadow && out.pickB.shadow.picks) || [])]) { const c = chkFor(p); if (c) p.chk = c; }
 const itemOf = (p, extra) => ({ d: date, code: p.code, name: p.name, theme: p.theme || null, p: p.price ?? p.close ?? null, streak: typeof p.streak === "number" ? p.streak : streakUp((stockBy.get(p.code) || {}).bars, date), ov4: Array.isArray(p.ov4) ? p.ov4 : [],
-  ...obOf(p), light: lightK, ob3: ob3Day ? ob3Of(ob3Day, p.code).k : null, ...extra }); // 194: 신호등·호가 3번(유지/아님/모름) // 193 r3: 15:20 회차 = 겹침 잼(빈 배열 = 안 겹침) · 칸 없음 = 모름
+  ...obOf(p), light: lightK, ob3: ob3Day ? ob3Of(ob3Day, p.code).k : null, ...(p.alone ? { alone: p.alone.k, aloneRes: p.alone } : {}), ...(p.chk ? { chk: chkBrief(p.chk), chkRes: p.chk } : {}), ...extra }); // 194: 신호등·호가 3번(유지/아님/모름) // 193 r3: 15:20 회차 = 겹침 잼(빈 배열 = 안 겹침) · 칸 없음 = 모름
 if (slot === "15:20") {
   const bp = out.pickB && out.pickB.on ? out.pickB : null;
   const row = { date, at: hm, A: r.picks.slice(0, 20).map((p) => itemOf(p, { role: p.role || null, score: p.score })), B: bp ? bp.picks.map((p) => itemOf(p, { relax: p.relax, bonus: p.bonus })) : [], S: bp && bp.shadow ? bp.shadow.picks.map((p) => itemOf(p, { relax: p.relax, inB: p.inB })) : [], bStep: bp ? bp.step : null, bFunnel: bp ? bp.stat.funnel.map((x) => [x.k, x.drop]) : null, bUniverse: bp ? bp.stat.universe : null, bRes: bp, light: lightK, lightRes: out.light || null }; // 194: S = 500억 빠진 판 · light = 신호등
   trk.rows = trk.rows.filter((x) => x.date !== date).concat([row]);
 }
 const leadRow = (fin) => ({ date, at: hm, fin, ...Object.fromEntries(["A", "B", "C"].map((k) => [k.toLowerCase(), col4[k].filter((t) => t.lead).filter((t, i, xs) => xs.findIndex((y) => y.lead.code === t.lead.code) === i).map((t) => ({ d: date, code: t.lead.code, name: t.lead.name, theme: t.name })) /* 같은 칸에서 대장이 같으면 한 번(먼저 나온 테마) */])) });
-if (slot === "15:20" && (col4.A.length || col4.B.length || col4.C.length)) tl4.rows = tl4.rows.filter((x) => x.date !== date).concat([leadRow(false)]);
-if (slot === "19:30" && lvOkDay && lv.final && typeof lv.final === "object" && lv.final.hm) tl4.rows = tl4.rows.filter((x) => x.date !== date).concat([leadRow(true)]);
+// 9.29-198: 15:20 에 고른 그 칸 대장(a15…d15 · 잠김 여부)을 따로 남김(19:30 마감 확정이 덮는 a·b·c 와 별개 · 다시 돌아도 첫 값) · 상한가인데 호가가 없는 대장만 호가 1번 더 받음
+const lead15 = {}; let leadReq = 0;
+const keep15 = (o) => Object.fromEntries(["a15", "b15", "c15", "d15"].filter((k) => o && Array.isArray(o[k])).map((k) => [k, o[k]]));
+const tl4Old = tl4.rows.find((x) => x.date === date) || null;
+if (slot === "15:20" && !(tl4Old && Array.isArray(tl4Old.a15))) {
+  const lockBy = new Map();
+  for (const [k, xs] of [["a15", col4.A], ["b15", col4.B], ["c15", col4.C], ["d15", colD]]) {
+    lead15[k] = [];
+    for (const t of xs) {
+      if (!t.lead || lead15[k].some((x) => x.code === t.lead.code)) continue;
+      const c = t.lead.code;
+      if (!lockBy.has(c)) {
+        const st = stockBy.get(c), q = aloneRates.get(c), L0 = st && st.obL; let up = L0 ? L0.upper === true : null;
+        if (up === null && lockOf(null, q && q.rate) === null) { try { leadReq++; const L = obLevelsOf(await get(`https://stock.naver.com/api/stockSecurity/items/v2/domestic/${c}/order-book?depth=10`, { tries: 2 })); if (L) up = L.upper === true; } catch (e) { errors.push(`④ 대장 호가 ${t.lead.name}: ${e.message || e}`); } }
+        lockBy.set(c, lockOf(up, q && q.rate));
+      }
+      lead15[k].push({ d: date, code: c, name: t.lead.name, theme: t.name, lock: lockBy.get(c) });
+    }
+  }
+} else Object.assign(lead15, keep15(tl4Old));
+if (slot === "15:20" && (col4.A.length || col4.B.length || col4.C.length)) tl4.rows = tl4.rows.filter((x) => x.date !== date).concat([{ ...leadRow(false), ...lead15 }]);
+if (slot === "19:30" && lvOkDay && lv.final && typeof lv.final === "object" && lv.final.hm) tl4.rows = tl4.rows.filter((x) => x.date !== date).concat([{ ...leadRow(true), ...lead15 }]);
 // 채점: 15:20·19:30 회차만 · 받아야 할 종목(오래된 것부터 · 상한 40) · 오늘 받은 일봉·성과용 일봉 다시 씀
 const allA = () => trk.rows.flatMap((x) => x.A || []), allB = () => trk.rows.flatMap((x) => x.B || []), allS = () => trk.rows.flatMap((x) => x.S || []), allL = () => tl4.rows.flatMap((x) => [...(x.a || []).map((i) => ({ ...i, _c: "a" })), ...(x.b || []).map((i) => ({ ...i, _c: "b" })), ...(x.c || []).map((i) => ({ ...i, _c: "c" }))]);
 let trackFilled = 0, trackFetched = 0, trackBf = 0;
 if (!isLive) {
   trackBf = backfillA(trk.rows, log.rows, date); // 193 r2: picks-log 15:20 옛 줄 → 검색기 A(창 90일 · 그날 줄 있으면 안 건드림)
-  const items = [...allA(), ...allB(), ...allS(), ...tl4.rows.flatMap((x) => [...(x.a || []), ...(x.b || []), ...(x.c || [])])];
+  const items = [...allA(), ...allB(), ...allS(), ...tl4.rows.flatMap((x) => [...(x.a || []), ...(x.b || []), ...(x.c || []), ...(x.a15 || []), ...(x.b15 || []), ...(x.c15 || []), ...(x.d15 || [])])];
   for (const c of trackCodes(items, date, isHol)) { if (barsByCode[c]) continue; try { const b = parseSise(await get(`https://api.finance.naver.com/siseJson.naver?symbol=${c}&requestType=1&startTime=${d8(addDays(date, -TRACK.KEEP_DAYS))}&endTime=${d8(date)}&timeframe=day`, { json: false })); let reg = null; try { reg = (await trendOf(c, TRACK.TREND_N)).reg; } catch (e) { errors.push(`추적 정규장 종가 ${c}: ${e.message || e}`); } if (reg) { barsByCode[c] = regularizeBars(b, reg); trackFetched++; } } catch (e) { errors.push(`추적 일봉 ${c}: ${e.message || e}`); } await sleep(120); }
   for (const it of items) if (barsByCode[it.code] && retFill(it, barsByCode[it.code], { runDate: date, isHol })) trackFilled++;
   markSkip(items, date, (c) => !!barsByCode[c]); // 채점 뒤 · 이번에 일봉 있는 종목만
-  trk.rows = pruneRows(trk.rows, date, ["A", "B", "S"]); tl4.rows = pruneRows(tl4.rows, date, ["a", "b", "c"]);
+  trk.rows = pruneRows(trk.rows, date, ["A", "B", "S"]); tl4.rows = pruneRows(tl4.rows, date, ["a", "b", "c", "a15", "b15", "c15", "d15"]);
 }
-const brief = (it) => ({ d: it.d, name: it.name, code: it.code, r: it.r || {}, mx: it.mx ?? null, mn: it.mn ?? null, ...(typeof it.lock === "boolean" ? { lock: it.lock } : {}), ...(typeof it.cd === "number" ? { cd: it.cd } : {}), ...(it.light ? { light: it.light } : {}), ...(Array.isArray(it.ov4) && it.ov4.length ? { ov4: it.ov4 } : {}), ...(typeof it.relax === "number" ? { relax: it.relax } : {}), ...(typeof it.bonus === "number" ? { bonus: it.bonus } : {}), ...(it.stop ? { stop: it.stop } : {}), ...(it.up ? { up: true } : {}), ...(it.theme ? { theme: it.theme } : {}) });
+const brief = (it) => ({ d: it.d, name: it.name, code: it.code, r: it.r || {}, mx: it.mx ?? null, mn: it.mn ?? null, ...(typeof it.lock === "boolean" ? { lock: it.lock } : {}), ...(typeof it.cd === "number" ? { cd: it.cd } : {}), ...(it.light ? { light: it.light } : {}), ...(it.alone ? { alone: it.alone } : {}), ...(Array.isArray(it.ov4) && it.ov4.length ? { ov4: it.ov4 } : {}), ...(typeof it.relax === "number" ? { relax: it.relax } : {}), ...(typeof it.bonus === "number" ? { bonus: it.bonus } : {}), ...(it.stop ? { stop: it.stop } : {}), ...(it.up ? { up: true } : {}), ...(it.theme ? { theme: it.theme } : {}) });
 { const A = allA(), Bx = allB(), Sx = allS(), sA = trackSummary(A), sB = trackSummary(Bx), sS = trackSummary(Sx);
   const cdOf = (xs) => { const v = xs.map((x) => x.cd).filter((x) => typeof x === "number"); return v.length ? { n: v.length, avg: Math.round((v.reduce((a, x) => a + x, 0) / v.length) * 100) / 100 } : { n: 0, avg: null }; }; // 194: 15:20→종가 차이 평균(밀림 대용)
   out.track = { basis: "고른 날 정규장 종가 기준 · 거래일 · 비용 뺀 값 = 매도세 0.20%+수수료 0.015%×2(밀림 0·0.3·0.6·1.0% 네 경우 · 사고 팔 때 각각)", A: sA, B: sB, S: sS, cmp: cmpAB(sA, sB), days: trk.rows.length, from: trk.rows[0] ? trk.rows[0].date : null, sell: "d1o", cd: { A: cdOf(A), B: cdOf(Bx) },
     split: { roleA: splitSum(A, roleKey), ovA: splitSum(A, ovKey), ovB: splitSum(Bx, ovKey), streakA: splitSum(A, streakKey), streakB: splitSum(Bx, streakKey), relaxB: splitSum(Bx, relaxKey), bonusB: splitSum(Bx, bonusKey),
-      lockA: splitSum(A, lockKey), lockB: splitSum(Bx, lockKey), lightA: splitSum(A, lightKey, TRACK.SPLIT_MIN), lightB: splitSum(Bx, lightKey, TRACK.SPLIT_MIN), ob3A: splitSum(A, ob3Key, TRACK.SPLIT_MIN), ob3B: splitSum(Bx, ob3Key, TRACK.SPLIT_MIN) }, // 194 2·3절
+      lockA: splitSum(A, lockKey), lockB: splitSum(Bx, lockKey), lightA: splitSum(A, lightKey, TRACK.SPLIT_MIN), lightB: splitSum(Bx, lightKey, TRACK.SPLIT_MIN), chkA: splitSum(A, chkKey, CK.MIN_N), chkB: splitSum(Bx, chkKey, CK.MIN_N), chkItem: Object.fromEntries(["m", "t", "s", "f"].map((k) => [k, { A: splitSum(A, chkItemKey(k), CK.MIN_N), B: splitSum(Bx, chkItemKey(k), CK.MIN_N) }])), aloneA: splitSum(A, aloneKey), aloneB: splitSum(Bx, aloneKey), ob3A: splitSum(A, ob3Key, TRACK.SPLIT_MIN), ob3B: splitSum(Bx, ob3Key, TRACK.SPLIT_MIN) }, // 194 2·3절
     recent: { A: A.slice(-15).reverse().map(brief), B: Bx.slice(-15).reverse().map(brief) }, bDaily: trk.rows.slice(-10).map((x) => ({ date: x.date, n: (x.B || []).length, step: x.bStep, universe: x.bUniverse, funnel: x.bFunnel, ...(Array.isArray(x.S) ? { s: x.S.length } : {}), ...(x.light ? { light: x.light } : {}) })) };
-  const L = allL(); out.lead4 = { basis: "④ 칸 테마 대장주 · 15:20 기록(마감 확정 있으면 그 값) · 고른 날 종가 기준", a: trackSummary(L.filter((x) => x._c === "a")), b: trackSummary(L.filter((x) => x._c === "b")), c: trackSummary(L.filter((x) => x._c === "c")), days: tl4.rows.length, recent: L.slice(-9).reverse().map((x) => ({ ...brief(x), col: x._c.toUpperCase() })) }; }
-out.b193 = { req: requests - req0, bReq, ms: Date.now() - t0b, trackFetched, trackFilled, trackBf };
+  let seed4 = {}; try { seed4 = JSON.parse(readFileSync(new URL("../config/lead4-seed.json", import.meta.url), "utf8")); } catch (e) { errors.push("④ 대장 옛 기록 못 읽음"); } /* 198: 옛 15:20 대장(저장 이력) · 없으면 새 기록만 */
+  const L = allL(); out.lead4 = { basis: "④ 칸 테마 대장주 · 15:20 기록(마감 확정 있으면 그 값) · 고른 날 종가 기준", a: trackSummary(L.filter((x) => x._c === "a")), b: trackSummary(L.filter((x) => x._c === "b")), c: trackSummary(L.filter((x) => x._c === "c")), days: tl4.rows.length, open: Object.fromEntries(["a", "b", "c", "d"].map((k) => [k, leadOpen((Array.isArray(seed4[k]) ? seed4[k].filter((i) => i && i.d < date) : []).concat(tl4.rows.filter((x) => Array.isArray(x[k + "15"]) || !(seed4[k] || []).some((i) => i.d === x.date)).flatMap((x) => (Array.isArray(x[k + "15"]) ? x[k + "15"] : (x[k] || []).map((i) => ({ ...i, lock: null }))))))])), recent: L.slice(-9).reverse().map((x) => ({ ...brief(x), col: x._c.toUpperCase() })) }; }
+out.b193 = { req: requests - req0 - aloneReq, bReq, ms: Date.now() - t0b, trackFetched, trackFilled, trackBf };
 out.track.bf = trk.rows.filter((x) => x.bf).length;
 out.b194 = { ob3: ob3B, ob3Put: ob3Put1, light: out.light ? out.light.k : null }; // 옛 기록에서 채워 넣은 날 수(화면 「자세히」 표시)
 
@@ -362,6 +408,12 @@ console.log(`테마 맞힌 비율(최근 ${out.themeHit.n}일 · 5일부터 표�
 { const Lt = out.light, S0 = out.pickB && out.pickB.shadow, T = out.track, pc = (x) => (typeof x === "number" ? (x > 0 ? "+" : "") + x + "%" : "—");
   console.log(`194 신호등: ${Lt ? (Lt.k || "모름") + " (점수 " + Lt.s + " · 코스피 " + (Lt.parts && Lt.parts.kospi ? Lt.parts.kospi.close + "/60일 " + Lt.parts.kospi.ma60 : "모름") + " · 코스닥 " + (Lt.parts && Lt.parts.kosdaq ? Lt.parts.kosdaq.close + "/60일 " + Lt.parts.kosdaq.ma60 : "모름") + " · 비차익 " + (Lt.parts ? Lt.parts.nonArb.v : "—") + " · 외인 선물 " + (Lt.parts ? Lt.parts.fut.v : "—") + " · " + Lt.src + ")" + (Lt.warn ? " ⚠ " + Lt.warn : "") : "없음"} · 호가 3번 칸 ${ob3B || "아님"}${ob3B ? (ob3Put1 ? " 기록" : " 안 넣음(더 가까운 회차 있음)") : ""} · 500억 빠진 판 ${S0 ? S0.n + "종목(" + S0.label + ")" : "—"} · 다음 날 시가 A ${pc(T.A.h.d1o.avg)}(${T.A.h.d1o.n}) B ${pc(T.B.h.d1o.avg)}(${T.B.h.d1o.n}) 500억뺀 ${pc(T.S.h.d1o.avg)}(${T.S.h.d1o.n}) · 15:20→종가 A ${pc(T.cd.A.avg)}(${T.cd.A.n}) B ${pc(T.cd.B.avg)}(${T.cd.B.n})`);
   console.log("④ 15:20 기준 맞힘: " + ["a", "b", "c", "d"].map((k) => { const x = out.themeHit.cols[k], y = out.themeHit.colsLast[k]; return k.toUpperCase() + " " + (x ? (x.pct ?? "—") + "%(" + x.hit + "/" + x.of + " · " + x.d + "일)" : "없음") + " ← 마지막 회차 " + (y ? (y.pct ?? "—") + "%(" + y.hit + "/" + y.of + " · " + y.d + "일)" : "없음"); }).join(" · ")); }
+{ const U = out.themeHit.use, f = (x) => `${x.pct ?? "—"}%(${x.hit}/${x.of} · ${x.d}일)`, cnt = (xs) => ["혼자", "같이", "모름"].map((k) => k + " " + xs.filter((p) => p.alone && p.alone.k === k).length).join(" · ");
+  out.b198 = { leadReq }; const O = out.lead4.open;
+  console.log(`198 칸 대장 다음 날 시가(비용 뺌): ${["a", "b", "c", "d"].map((k) => k.toUpperCase() + " " + (O[k].avg ?? "—") + "%(" + O[k].n + "건 · 잠김 " + O[k].lock.n + " · 모름 " + O[k].unk.n + " · 대기 " + O[k].wait + ")").join(" · ")} · 대장 호가 요청 ${leadReq} · A·B 둘 다 ${both4 ? both4.map((t) => t.name).join(",") || "없음" : "모름"} · 점검 A ${r.picks.slice(0, 8).map((p) => p.name + ":" + (p.chk ? chkKey({ chk: chkBrief(p.chk) }) : "—")).join(" · ")}`);
+  console.log("④ 시각별 맞힘: " + CK.HIT_AT.map((at) => at + " " + ["a", "b", "d"].map((k) => { const x = out.themeHit.colsAt[at][k]; return k.toUpperCase() + " " + (x ? x.hit + "/" + x.of : "—"); }).join(" ")).join(" · "));
+  out.b197 = { req: aloneReq, full: aloneFull, mapOk: aloneMapOk };
+  console.log(`197 혼자 급등(A): ${cnt(r.picks)} · B ${out.pickB && out.pickB.picks ? cnt(out.pickB.picks) : "—"} · 새 요청 ${aloneReq}(순위 ${aloneFull ? "다 받음" : "일부"}) · A·B 둘 다 ${f(U.grade.both)} 한 칸만 ${f(U.grade.one)} 모름 ${U.grade.unk} · 버틴 1시간↓ ${f(U.held.h1)} 1~3 ${f(U.held.h2)} 3시간↑ ${f(U.held.h3)} 모름 ${U.held.unk}`); }
 if (errors.length) console.log("참고(일부 실패):", errors.slice(0, 8).join(" / "));
 if (args.dry) { console.log("(--dry: 저장 안 함)"); process.exit(0); }
 writeJson("auto/picks.json", out); if (!isLive) writeJson("auto/observe/picks-log.json", log);
