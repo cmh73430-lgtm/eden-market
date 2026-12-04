@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>프리·애프터 · Eden Cockpit</title>
+<meta name="theme-color" content="#F6EEDC">
+<!-- 이 파일은 scripts/build-standalone.js 가 standalone/prepost.html 로 만든다(9.29-203). 값은 auto/prepost.json 그대로 · 없는 값은 「없음」 -->
+<style>
+:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}
+:root {
+  --paper: #f7f5f0; --surface: #ffffff; --ink: #1c1e24; --muted: #5c606a; /* 9.29-104: 6a6e78 → 5c606a (연한 바탕 note·파랑·빨강 칸 위 대비 4.44 → 5.4) */ --line: #e3e0d8;
+  --up: #c53030; --down: #2c67c9; /* 9.29-104: 상승 빨강 d13b3b → c53030 (연한 빨강 칸 위 4.10 → 4.70) */ --note: #f2efe6;
+  --g: #1f7a3f; --g-bg: #eaf5ee; --a: #8f5a00; --a-bg: #fbf1dc; /* 9.29-104: 주의 a86b00 → 8f5a00 (주의 칸 위 3.93 → 5.16) */ --r: #b3261e; --r-bg: #fbe7e5;
+  --up-bg: #fbeaea; --down-bg: #e8f0fb; --focus: #2c67c9;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark;
+  --paper: #15171c; --surface: #1e2128; --ink: #ecebe6; --muted: #9a9ea8; --line: #2e323a; --up: #ef6a6a; --down: #6a9cf0; --note: #262a31;
+  --g: #8ad0a1; --g-bg: #1d3326; --a: #e6b866; --a-bg: #3a2f14; --r: #f09088; --r-bg: #3d2220; --up-bg: #3a2424; --down-bg: #1f2b40; --focus: #6a9cf0; } }
+:root[data-theme="dark"] { color-scheme: dark;
+  --paper: #15171c; --surface: #1e2128; --ink: #ecebe6; --muted: #9a9ea8; --line: #2e323a; --up: #ef6a6a; --down: #6a9cf0; --note: #262a31;
+  --g: #8ad0a1; --g-bg: #1d3326; --a: #e6b866; --a-bg: #3a2f14; --r: #f09088; --r-bg: #3d2220; --up-bg: #3a2424; --down-bg: #1f2b40; --focus: #6a9cf0; }
+
+body { background: var(--paper); color: var(--ink); font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+       font-size: 13px; line-height: 1.5; padding-block: 18px; padding-inline: 16px; font-variant-numeric: tabular-nums;
+       word-break: keep-all; overflow-wrap: break-word; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* 9.29-104: 한글 낱말 가운데서 줄 안 바뀜(「날/씨」) · 너무 긴 낱말만 끊음 */
+/* 9.29-104 글자 단계(디렉터 [2095] 「글씨 보기 좋게」): 12 보조 · 13 작은 글 · 14 본문 작은 · 15 본문 · 16~17 소제목 · 24 제목 · 34 판정 / 굵기 400·700·900 세 가지
+   따로 정한 크기가 없는 <small> 은 브라우저 기본(부모의 0.83배 → 10.4px)이 아니라 12px */
+small:where(:not(#ruleDoc *)) { font-size: 12px; } /* 매매기법 문서(#ruleDoc)는 문서 자체 스타일 그대로 */
+.wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; }
+header { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+header h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+header .date { font-size: 13px; color: var(--muted); }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; }
+button { font: inherit; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* verdict */
+.verdict { border-radius: 8px; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); }
+.verdict .mode { font-size: 26px; font-weight: 600; line-height: 1.1; }
+.verdict .reason { font-size: 13px; } /* 9.29-104: 흐림 .85 뺌(빨강 칸 대비 4.36 → 5.5) */
+.verdict .act { font-size: 13px; font-weight: 600; margin-top: 2px; }
+.verdict.g { background: var(--g-bg); color: var(--g); border-color: transparent; }
+.verdict.a { background: var(--a-bg); color: var(--a); border-color: transparent; }
+.verdict.r { background: var(--r-bg); color: var(--r); border-color: transparent; }
+.counts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
+.pill.g { color: var(--g); } .pill.a { color: var(--a); } .pill.r { color: var(--r); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; }
+.card h2 { margin: 0; font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.card h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+
+/* signal rows */
+.sig { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: center; }
+.sig:first-of-type { border-top: 0; padding-top: 0; }
+.sig .name { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.core { font-size: 12px; font-weight: 600; color: var(--up); background: var(--up-bg); border-radius: 4px; padding: 0 6px; }
+.lk { font-size: 12px; font-weight: 600; color: var(--down); text-decoration: none; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+.sig .rule { grid-column: 1 / -1; font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+.rule b { font-weight: 600; } .rule .g { color: var(--g); } .rule .a { color: var(--a); } .rule .r { color: var(--r); }
+.in { display: flex; align-items: center; gap: 4px; }
+.pm { width: 34px; height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--note); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; line-height: 1; }
+.pm:active { background: var(--line); }
+input.num { width: 78px; font: inherit; font-size: 16px; font-weight: 600; text-align: right; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
+input.num.neg { color: var(--down); } input.num.pos { color: var(--up); }
+.unit { font-size: 12px; color: var(--muted); min-width: 1.6em; }
+.status { min-width: 4.2em; text-align: center; font-size: 13px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: var(--note); color: var(--muted); }
+.status.g { background: var(--g-bg); color: var(--g); } .status.a { background: var(--a-bg); color: var(--a); } .status.r { background: var(--r-bg); color: var(--r); }
+.status.up { background: var(--up-bg); color: var(--up); } .status.dn { background: var(--down-bg); color: var(--down); }
+.why { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.why::before { content: "왜 보나 · "; font-weight: 600; letter-spacing: .04em; font-size: 12px; }
+.note { grid-column: 1 / -1; font-size: 13px; font-weight: 600; color: var(--a); background: var(--a-bg); border-radius: 4px; padding: 4px 8px; }
+
+/* events */
+.ev { display: grid; gap: 6px; }
+.ev .auto { display: flex; gap: 6px; flex-wrap: wrap; }
+.ev .auto span { font-size: 13px; padding: 3px 8px; border-radius: 4px; background: var(--note); }
+.ev .auto span.a { background: var(--a-bg); color: var(--a); font-weight: 600; } .ev .auto span.r { background: var(--r-bg); color: var(--r); font-weight: 600; }
+.hint { font-size: 12px; color: var(--muted); } .hint a { color: var(--down); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--a-bg); color: var(--a); border-color: transparent; font-weight: 600; }
+.chip.r[aria-pressed="true"] { background: var(--r-bg); color: var(--r); }
+.chip.up[aria-pressed="true"] { background: var(--up-bg); color: var(--up); }
+.chip.dn[aria-pressed="true"] { background: var(--down-bg); color: var(--down); }
+
+/* theme today */
+.today { border-radius: 6px; background: var(--note); padding: 10px 12px; display: grid; gap: 6px; }
+.today .row { display: grid; grid-template-columns: 4.6em 1fr; gap: 8px; font-size: 13px; }
+.today .row b { font-size: 12px; letter-spacing: .04em; padding-top: 2px; }
+.today .row.first b { color: var(--up); } .today .row.back b { color: var(--down); }
+.tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.tags span { font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); }
+.tags span small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 3px; }
+.tags .empty { font-weight: 400; color: var(--muted); border: 0; background: none; padding: 0; }
+
+.us { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: center; }
+.us:first-of-type { border-top: 0; padding-top: 0; }
+.us .name { font-weight: 600; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.prev { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.prev input.txt { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
+
+.sector { display: grid; gap: 6px; }
+.sector .row { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; font-size: 13px; padding: 6px 0; border-top: 1px solid var(--line); }
+.sector .row:first-child { border-top: 0; padding-top: 0; }
+.sector .k { font-weight: 600; } .sector .k.on { color: var(--up); }
+.sector .v small { display: block; color: var(--muted); font-size: 12px; }
+.sector .row.off .k, .sector .row.off .v { color: var(--muted); font-weight: 400; } .sector .row.off .k { font-weight: 600; } /* 9.29-104: 흐림 .45(대비 1.86~2.82) → 회색 글자(대비 5.4↑) · 해당 줄은 그대로 진하게 */
+
+.todo { display: grid; }
+.todo label { display: grid; grid-template-columns: 22px 52px 1fr; gap: 8px; align-items: start; padding: 7px 0; border-top: 1px dashed var(--line); font-size: 13px; cursor: pointer; }
+.todo label:first-child { border-top: 0; }
+.todo input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--up); }
+.todo time { font-weight: 600; color: var(--up); font-size: 13px; }
+.todo .t b { display: block; } .todo .t span { font-size: 13px; color: var(--muted); }
+.todo .t a { color: var(--down); text-decoration: none; font-weight: 600; font-size: 12px; }
+.todo label.done .t { text-decoration: line-through; opacity: .55; }
+
+.hist { display: flex; gap: 4px; flex-wrap: wrap; }
+.hist span { font-size: 12px; padding: 2px 7px; border-radius: 4px; background: var(--note); color: var(--muted); }
+.hist span.g { background: var(--g-bg); color: var(--g); } .hist span.a { background: var(--a-bg); color: var(--a); } .hist span.r { background: var(--r-bg); color: var(--r); }
+footer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
+@media (max-width: 420px) { .verdict { grid-template-columns: 1fr; } .counts { justify-content: flex-start; } input.num { width: 70px; } }
+@media (prefers-reduced-motion: no-preference) { .status, .verdict { transition: background-color .2s, color .2s; } }
+
+/* --- 추가: 수집·동기화 --- */
+header .tools { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+header .tools .row { display: flex; gap: 6px; }
+.btn[disabled] { opacity: .5; cursor: progress; }
+.autoline { font-size: 13px; color: var(--muted); background: var(--note); border-radius: 6px; padding: 5px 9px; margin: 0 0 8px; }
+.autoat { grid-column: 1 / -1; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: -2px; }
+.jgrid label .autoat { display: block; margin-top: 2px; }
+input.num::placeholder, input.jin::placeholder, textarea.jin::placeholder { font-size: 12px; font-weight: 400; color: var(--muted); opacity: .9; }
+input.autov { box-shadow: inset 0 0 0 2px var(--down-bg); border-color: var(--down); border-style: dashed; }
+.sync { font-size: 12px; color: var(--muted); text-align: right; }
+.sync.warn { color: var(--a); font-weight: 600; }
+.src { grid-column: 1 / -1; font-size: 12px; color: var(--muted); margin-top: -2px; }
+.src.fail { color: var(--a); }
+.src.manual::before { content: "✎ "; }
+.us .src { margin-top: 0; }
+.date a { color: var(--down); text-decoration: none; font-weight: 600; margin: 0 2px; }
+.slots { display: grid; gap: 4px; }
+.slots .list { display: flex; gap: 5px; flex-wrap: wrap; }
+.slots .list span { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.slots .list span.g { color: var(--g); background: var(--g-bg); border-color: transparent; }
+.slots .list span.a { color: var(--a); background: var(--a-bg); border-color: transparent; }
+.slots .list span.r { color: var(--r); background: var(--r-bg); border-color: transparent; }
+.slots .list span.now { outline: 2px solid var(--ink); outline-offset: -1px; }
+
+.ppw { max-width: 1100px; margin: 0 auto; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .ppw { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .ppw > .full { grid-column: 1 / -1; } }
+.pph { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; } .pph h1 { margin: 0; font-size: 17px; }
+.pph a { color: inherit; text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; box-sizing: border-box; }
+.ppb { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+.ppb h2 { font-size: 15px; margin: 0 0 4px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; align-items: baseline; }
+.ppb h2 small, .ppm { font-size: 12px; color: var(--muted); font-weight: 400; } .ppm { margin: 4px 0 0; }
+.ppt { display: flex; flex-wrap: wrap; gap: 6px; } .ppt button { flex: 1 1 64px; min-height: 40px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; font-size: 13px; cursor: pointer; } .ppt button[aria-pressed="true"] { border-color: var(--ink); border-width: 2px; font-weight: 700; }
+.pps { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; background: var(--note); border-radius: 8px; padding: 8px 10px; }
+.ppl { border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; border: 1px solid currentColor; } .ppl.live { color: var(--up); } .ppl.late { color: var(--a); background: var(--a-bg); } .ppl.old, .ppl.none { color: var(--muted); }
+.ppr { display: grid; grid-template-columns: minmax(0, 1fr) 68px 74px; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); min-height: 28px; }
+.ppr > .v { text-align: right; white-space: nowrap; } .ppr > .x { grid-column: 1 / -1; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.ppr .nm { min-width: 0; overflow-wrap: anywhere; } .pphd { color: var(--muted); font-size: 12px; padding: 2px 0; }
+.tg { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: var(--muted); margin-left: 4px; } .tg.w { color: var(--a); background: var(--a-bg); border-color: transparent; }
+.ppu { color: var(--up); } .ppd { color: var(--down); }
+.qb { grid-column: 1 / -1; display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); } .qb i { display: block; } .qb .b { background: var(--up); } .qb .s { background: var(--down); }
+.ppw details summary { cursor: pointer; font-size: 13px; color: var(--down); min-height: 40px; display: flex; align-items: center; }
+.ppold { opacity: .72; } .ppold.ppb, .ppold .ppb { filter: grayscale(.4); }
+</style>
+</head>
+<body>
+<div class="ppw">
+  <div class="pph full"><h1>프리·애프터 <small style="font-size:12px;font-weight:400">정규장 밖 거래</small></h1><a class="btn" id="back" href="./">◀ 콕핏으로</a></div>
+  <div class="ppt full" id="modes" role="group" aria-label="시간대"><button type="button" data-m="auto">자동</button><button type="button" data-m="pre">프리 08:00~08:50</button><button type="button" data-m="after">애프터 ~20:00</button></div>
+  <div class="ppt full" id="mkts" role="group" aria-label="시장"><button type="button" data-k="KRX">거래소</button><button type="button" data-k="NXT">NXT(대체거래소)</button></div>
+  <div class="pps full" id="st" aria-live="polite">불러오는 중…</div>
+  <div class="full ppm">거래가 적은 시장 · 53일을 재 보니 저녁 등락은 다음 날 시가까지만 이어졌고 시가 뒤 방향과는 관계가 없었음 · 등락 = 15:30 종가와 견준 값 · 두 시장 값은 섞지 않음 · 투자 권유 아님</div>
+  <div id="body" style="display:contents"></div>
+  <details class="ppb full"><summary>공부하기 (과거에 재 본 것)</summary><div class="ppm">
+    <p>2026-09-14~12-01 · 53일 · 13,851건 · 거래소 값만 · 저녁 거래대금으로 거르지 못한 자료. 저녁 등락과 다음 날 시가의 닮은 정도는 0.50(0 = 무관, 1 = 같음), 같은 방향인 날은 53일 중 50일.</p>
+    <p>시가에서 종가까지는 닮은 정도 -0.01, 같은 방향 25일/53일. 저녁 +3%↑ 종목의 시가는 저녁 마지막 값보다 중앙값으로 0.9~1.1% 낮았음(+3~5% 213건 · +5~10% 57건 · +10%↑ 24건).</p>
+    <p>저녁 순위는 자주 바뀜: 25일 중 18시의 1위 테마가 마지막까지 같았던 날은 7일. 거래 1주로도 값이 크게 튈 수 있어 대금을 같이 봐야 함.</p>
+    <p>아침장이 정규장과 맞는지, NXT 저녁, 잔량의 효과는 아직 안 쟀음.</p></div></details>
+</div>
+<script>
+(() => {
+  const RAW = "https://raw.githubusercontent.com/cmh73430-lgtm/eden-market/main/auto/", CDN = "https://cdn.jsdelivr.net/gh/cmh73430-lgtm/eden-market@main/auto/", HOME = "https://cmh73430-lgtm.github.io/eden-market/";
+  const $ = (i) => document.getElementById(i), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  if (location.protocol === "file:") $("back").href = HOME;
+  const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const NO = "없음", isN = (v) => typeof v === "number" && Number.isFinite(v);
+  const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString(), today = () => kst().slice(0, 10), hmNow = () => kst().slice(11, 16);
+  const pc = (v) => (isN(v) ? `<span class="${v > 0 ? "ppu" : v < 0 ? "ppd" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</span>` : NO);
+  const ek = (v) => (isN(v) ? (v >= 10000 ? (v / 10000).toFixed(1) + "조" : v >= 1 ? Math.round(v).toLocaleString("ko-KR") + "억" : "1억 미만") : NO);
+  const ju = (v) => (isN(v) ? (Math.abs(v) >= 10000 ? (v / 10000).toFixed(1) + "만주" : v.toLocaleString("ko-KR") + "주") : NO);
+  const sg = (v, f) => (isN(v) ? `<span class="${v > 0 ? "ppu" : v < 0 ? "ppd" : ""}">${v > 0 ? "+" : ""}${f(v)}</span>` : NO);
+  let LA = null, D = null, off = false, mode = mem("pp203m") || "auto", mk = mem("pp203k") || "KRX";
+  const tag = (t, w) => `<span class="tg${w ? " w" : ""}">${t}</span>`;
+  const tags = (x) => (x.halt ? tag("거래 정지", 1) : "") + (x.mg === 1 ? tag("관리 종목", 1) : x.mg ? tag("주의 표시", 1) : "") + (x.thin ? tag("얇음", 1) : "") + (x.stall ? tag("새 거래 없음", 1) : "") + (x.only ? tag("거래소만") : "");
+  const HOL = ["2026-01-01","2026-02-16","2026-02-17","2026-02-18","2026-03-02","2026-05-01","2026-05-05","2026-05-25","2026-06-03","2026-07-17","2026-08-17","2026-09-24","2026-09-25","2026-10-05","2026-10-09","2026-12-25","2026-12-31","2027-01-01","2027-02-08","2027-02-09","2027-03-01","2027-05-05","2027-05-13","2027-07-19","2027-08-16","2027-09-14","2027-09-15","2027-09-16","2027-10-04","2027-10-11","2027-12-27","2027-12-31"], biz = (d) => { const w = new Date(d + "T00:00:00Z").getUTCDay(); return w !== 0 && w !== 6 && !HOL.includes(d); }, move = (d, n) => { do { d = new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10); } while (!biz(d)); return d; };
+  // 자동 = 애프터. 프리는 오늘 프리 자료를 실제로 받은 날만 07:55~15:30 에 고름(수집이 꺼져 있으면 고르지 않음)
+  const autoMode = () => { const h = hmNow(); return D && D.pre && D.pre.date === today() && h >= "07:55" && h < "15:30" ? "pre" : "after"; };
+  function nextOpen() { const d = today(), h = hmNow(), n = (x) => x.slice(5) + " "; if (biz(d)) { if (h < "08:00") return "다음 열림: 오늘 08:00 프리(NXT)"; if (h < "08:50") return "지금 프리장 열림(08:50까지) · 다음: 오늘 15:40 애프터(NXT)"; if (h < "15:40") return "다음 열림: 오늘 15:40 애프터(NXT) · 거래소 16:00"; if (h < "20:00") return "지금 애프터장(20:00까지)"; } return "다음 열림: " + n(move(d, 1)) + "08:00 프리(NXT)"; }
+  const cur = () => (mode === "auto" ? autoMode() : mode);
+  // 오래됨 4단계: 실시간(10분 안) · 늦음(10~30분) · 오래됨 · 없음 · 장 끝난 뒤 = 마감 값
+  function fresh(r, b, m) {
+    if (!r || !b) return { k: "none", t: NO };
+    const age = Math.max(0, Math.round((Date.now() - b.ts) / 60000)), h = hmNow(), open = m === "pre" ? h >= "08:00" && h < "08:50" : h >= "15:30" && h <= "20:10";
+    if (m === "after" && b.at >= "19:50" && hmNow() < "16:00" && r.date === move(today(), -1)) return { k: "end", t: "지난 애프터 마감 값", x: "" };
+    if (r.date !== today()) return { k: "old", t: "오래됨", x: r.date.slice(5) + " 값" };
+    if (!open) return b.at >= (m === "pre" ? "08:50" : "19:50") ? { k: "end", t: "마감 값", x: m === "pre" ? "08:50 에 멈춘 값" : "" } : { k: "old", t: "오래됨", x: "마감 전에 멈춘 값" };
+    return age <= 10 ? { k: "live", t: "실시간", x: age + "분 전" } : age <= 30 ? { k: "late", t: "늦음", x: age + "분 전" } : { k: "old", t: "오래됨", x: age + "분 전" };
+  }
+  const card = (h, sub, body, full) => `<section class="ppb${full ? " full" : ""}"><h2>${h} <small>${sub}</small></h2>${body}</section>`;
+  const none = (t) => `<div class="ppm">${t || NO}</div>`;
+  function list(xs, more, row) { if (!xs || !xs.length) return none(); const a = xs.slice(0, 3).map(row).join(""), b = xs.slice(3).map((x, i) => row(x, i + 3)).join(""); return a + (b ? `<details><summary>${more} (${xs.length - 3}개 더)</summary>${b}</details>` : ""); }
+  const hd = (v) => `<div class="ppr pphd"><span>종목</span><span class="v">등락</span><span class="v">${v}</span></div>`;
+  const row = (x, i) => `<div class="ppr"><span class="nm">${isN(i) ? i + 1 + " " : ""}${esc(x.n)}${x.theme ? tag(esc(x.theme)) : ""}${tags(x)}</span><span class="v">${pc(x.pct)}</span><span class="v">${ek(x.v)}</span></div>`;
+  // ⑩ 앱의 옛 애프터 상자 전부(live-after.json · 거래소 값 · 글자 그대로)
+  function oldBox() {
+    const A = LA; if (!A || !Array.isArray(A.lead)) return card("⑩ 오늘 주도 테마의 저녁", "거래소", none(), 1);
+    const W = { up: "이어짐", flat: "보합", down: "꺾임" }, age = isN(A.ts) ? Math.max(0, Math.round((Date.now() - A.ts) / 60000)) : null, same = A.date === today();
+    const lead = A.lead.map((t) => `${esc(t.name)} ${t.n ? esc(W[t.state] || "") + " " + pc(t.avg) : "저녁 체결 아직"}`).join(" · "), strong = (A.strong || []).slice(0, 3).map((t) => `${esc(t.name)} ${pc(t.avg)} <small>${ek(t.v)}</small>`).join(" · "), mv = (xs) => (xs || []).slice(0, 5).map((x) => `${esc(x.n || x.name)} ${pc(x.pct)}`).join(" · ");
+    const ln = (n, t) => `<div class="ppr"><span class="x" style="font-size:13px;color:var(--ink)"><b>${n}</b> ${t}</span></div>`;
+    return card("⑩ 오늘 주도 테마의 저녁", `애프터 실시간 ${esc(A.at || "")} · ${same ? (age === null ? "" : age + "분 전 갱신 · ") : "오래됨 " + esc(String(A.date).slice(5)) + " 값 · "}거래소`, ln("주도 테마", lead || "—") + ln("강한 테마", strong || "아직 없음") + ln("슈팅 +3%↑", mv(A.up) || NO) + ln("급락 -3%↓", mv(A.down) || NO) + `<p class="ppm">16:00~20:00 · 저녁 거래 기준${A.scanAt && A.scanAt !== A.at ? " · 강한 테마·슈팅·급락은 " + esc(A.scanAt) + " 기준" : ""}</p><p class="ppm">${esc(A.warn || "슈팅 = 내일 시초가 추격 금지 · 급락 = 반등 매수 금지")}</p>`, 1);
+  }
+  function paint() {
+    document.querySelectorAll("#modes button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === mode));
+    const m = cur(); if (m === "pre") document.querySelector('[data-k="KRX"]').disabled = true; else document.querySelector('[data-k="KRX"]').disabled = false;
+    const k = m === "pre" ? "NXT" : mk; document.querySelectorAll("#mkts button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k));
+    const r = D && D[m], b = r && r.markets ? r.markets[k] : null, f = fresh(r, b, m), nm = m === "pre" ? "프리" : "애프터", kn = k === "KRX" ? "거래소" : "NXT";
+    const next = nextOpen();
+    $("st").innerHTML = `<span class="ppl ${f.k}">${f.t}</span><b>${nm} · ${kn}</b>` + (b ? `<span>${esc(r.date.slice(5))} ${esc(b.at)} 값</span><span>${esc(f.x || "")}</span>` + (b.kept ? tag("이번엔 못 받아 앞 값", 1) : "") : `<span>받은 값 ${NO}</span>`) + (m === "pre" ? tag("시험 중", 1) + `<span>NXT 만(거래소는 프리장 없음) · 하루만 재 본 값 · 작은 대금은 약</span>` : "") + (off ? tag(b ? "연결 안 됨 · 마지막으로 받은 값" : "연결 안 됨", 1) : "") + `<small>${next}${m === "pre" ? (b ? "" : " · 프리장은 아직 자동으로 받지 않아요") : " · 자료는 16:00부터 5분마다"}</small>`;
+    const B = $("body"); B.className = f.k === "old" ? "ppold" : "";
+    if (!b) { B.innerHTML = card(nm + " 자료", kn, none(m === "pre" ? "없음 · 시험 중 (프리장 수집은 아직 켜지 않음)" : "없음 · 16:00 뒤 첫 자료부터 채워져요"), 1) + (m === "after" ? oldBox() : ""); return; }
+    const dayN = b.basis === "day", vn = dayN ? "하루 합계" : "대금", vs = dayN ? "대금 = 하루 합계(시작 값을 못 받음)" : `대금 = ${esc(b.startAt)} 뒤에 늘어난 값`;
+    const thinT = `${b.floor}억 미만은 뺌(시험 중)`;
+    const cv = b.cov || { n: 0, of: 0, ok: false }, ca = b.covA || cv, cvT = (c, w) => `<p class="ppm">${w} ${c.of}종목 중 15:30 종가 있는 ${c.n}종목으로 계산</p>`, big = `${dayN ? "하루" : m === "pre" ? "프리" : "저녁"} ${b.floor}억↑ 받은`;
+    const noCalc = `계산 못 함 · 15:30 종가를 못 받은 종목이 많음 (${big} ${cv.of}종목 중 ${cv.n}종목만 · 70%↑ 필요 · 시험 중)`;
+    const emp = (t) => (!cv.ok ? noCalc : !cv.of ? `아직 ${b.floor}억 넘게 거래된 종목이 없음` : cv.n < cv.of ? "종가 있는 종목 안에서는 " + t : t);
+    const fs = b.fresh || { n: 0, big: 0, list: [] }, freshH = fs.n ? `<details><summary>시작 값이 없어 순위에서 뺀 종목 ${fs.n}개${fs.big ? ` (하루 ${b.floor}억↑ ${fs.big}개 보기)` : ""}</summary>${fs.list.length ? hd("하루 합계") + fs.list.map((x) => row(x)).join("") : none(`하루 ${b.floor}억↑ 종목은 없음`)}</details>` : dayN ? "" : `<p class="ppm">시작 값이 없어 뺀 종목 0개</p>`;
+    const th = list(b.themes, "테마 더 보기", (t, i) => `<div class="ppr"><span class="nm"><b>${i + 1} ${esc(t.name)}</b>${t.alias && t.alias.length ? " <small>= " + esc(t.alias.join(" = ")) + "</small>" : ""}</span><span class="v">${pc(t.avg)}</span><span class="v">${ek(t.v)}</span><span class="x">1등 빼면 ${pc(t.avg2)} · ${t.n}종목 · 대장 ${esc(t.lead.n)} ${pc(t.lead.pct)} ${ek(t.lead.v)}${tags(t.lead)}${t.since ? ` · 1위 ${t.since === b.at ? "방금부터" : esc(t.since) + "부터"}` : ""}</span></div>`);
+    const book = list([...b.leads, ...b.value].filter((x, i, a) => a.findIndex((y) => y.c === x.c) === i).slice(0, 12), "더 보기", (x) => { const ok = isN(x.bq) && isN(x.aq) && x.bq + x.aq > 0, w = ok ? Math.round((x.bq / (x.bq + x.aq)) * 100) : 0; return `<div class="ppr"><span class="nm">${esc(x.n)}</span><span class="v ppu">${ju(x.bq)}</span><span class="v ppd">${ju(x.aq)}</span>${ok ? `<span class="qb" role="img" aria-label="사려는 주문 ${w}%"><i class="b" style="width:${w}%"></i><i class="s" style="width:${100 - w}%"></i></span>` : ""}<span class="x">사는 값 ${isN(x.bid) ? x.bid.toLocaleString("ko-KR") : NO} · 파는 값 ${isN(x.ask) ? x.ask.toLocaleString("ko-KR") : NO} · 차이 ${isN(x.sp) ? x.sp.toFixed(2) + "%" + (x.sp >= 1 ? tag("비싸게 사게 됨", 1) : "") : NO}</span></div>`; });
+    const fl = Object.values(r.flow || {}).filter((x) => x && x[k]).sort((p, q) => (q[k].f ?? -Infinity) - (p[k].f ?? -Infinity)), mkT = (n, x) => `<div class="ppr"><span class="nm">${n} 전체 <small>${x && x.date ? esc(String(x.date).slice(4, 6) + "-" + String(x.date).slice(6, 8)) : ""} · 억</small></span><span class="v">${sg(x && x.f, (v) => v.toLocaleString("ko-KR"))}</span><span class="v">${sg(x && x.i, (v) => v.toLocaleString("ko-KR"))}</span><span class="x">프로그램 ${sg(x && x.prog, (v) => v.toLocaleString("ko-KR"))}억 (몇 시 값인지 모름) · 차익 ${sg(x && x.arb, String)} · 비차익 ${sg(x && x.non, String)}</span></div>`;
+    const flow = `<div class="ppr pphd"><span>종목(확정 날짜)</span><span class="v">외국인</span><span class="v">기관</span></div>` + list(fl, "더 보기", (x) => `<div class="ppr"><span class="nm">${esc(x.n)} <small>${esc(x.d.slice(5))}</small></span><span class="v">${sg(x[k].f, ju)}</span><span class="v">${sg(x[k].i, ju)}</span></div>`) + `<p class="ppm">종목 = ${kn} 확정 순매수(주식 수) · ${m === "pre" ? "오늘 프리 몫이 아님" : "오늘 저녁 몫이 아님"} · 대금 위쪽 종목만 · 종목별 프로그램 = ${NO}</p>` + (m === "after" ? mkT("코스피", r.market && r.market.KOSPI) + mkT("코스닥", r.market && r.market.KOSDAQ) : none("시장 전체 외국인·기관·프로그램 = 없음 (프리장에는 0 으로만 옴)"));
+    const inB = new Set([...b.up, ...b.down, ...b.leads].map((x) => x.c));
+    const why = Object.entries(r.why || {}).filter(([c]) => inB.has(c)).map(([, w]) => `<div class="ppr"><span class="x"><b>${esc(w.n)}</b> · ${w.t ? `${esc(w.t)} <small>(${esc(w.src)} ${esc(String(w.dt).slice(8, 10) + ":" + String(w.dt).slice(10, 12))})</small>` : "이유 못 찾음"}</span></div>`).join("") || none(cv.ok ? "없음" : "계산 못 함 · 15:30 종가 부족");
+    const df = b.diff, dt = (n, x) => `<div class="ppm"><b>${n}</b> ${x ? `들어옴 ${x.in.length ? esc(x.in.join(" · ")) : NO} / 빠짐 ${x.out.length ? esc(x.out.join(" · ")) : NO}` : NO}</div>`;
+    B.innerHTML = card("① 주도 테마", "평균 등락 · 대금 · 시험 중", (b.themes.length ? th : none(emp("뚜렷한 테마 없음"))) + (cv.ok && cv.of ? cvT(cv, big) : "") + `<p class="ppm">${thinT} · 3종목↑ · 1등 빼도 +0.5%↑ · 한 종목이 대금 절반 미만</p>`, 1)
+      + card("② 주도 종목", "테마마다 대장 하나", b.leads.length ? hd(vn) + list(b.leads, "더 보기", (x) => row(x)) : none(emp("없음")))
+      + card("③ 거래대금 상위", vs, hd(vn) + list(b.value, "20위까지", row) + freshH + (k === "KRX" ? `<p class="ppm">거래소는 하루 대금 위 1,000종목만 봄</p>` : ""))
+      + card("④ 급등 상위", `+3%↑ · ${thinT}`, (b.up.length ? hd(vn) + list(b.up, "더 보기", row) : none(emp("없음"))) + (cv.ok && cv.of ? cvT(cv, big) : "") + `<details><summary>급락 상위 (-3%↓) ${cv.ok ? b.down.length + "개" : "계산 못 함"}</summary>${b.down.length ? hd(vn) + b.down.map((x, i) => row(x, i)).join("") : none(emp("없음"))}</details><p class="ppm">${b.wait ? `한두 번 거래뿐이라 확인 중 ${b.wait}종목 · ` : ""}${m === "pre" ? "이른 시각 순위는 많이 바뀌어요" : "슈팅 = 내일 시초가 추격 금지 · 급락 = 반등 매수 금지"}</p>`)
+      + card("⑤ 매수·매도 총잔량", "사려는 주문 | 팔려는 주문", `<div class="ppr pphd"><span>종목</span><span class="v">매수</span><span class="v">매도</span></div>` + book + `<p class="ppm">${kn} ${esc(b.at)} 값 · 주문은 취소될 수 있어 잔량만으로 판단하지 않아요${m === "pre" ? (r.ended ? " · 08:50 뒤 잔량은 다른 값이 섞여 안 보여 줘요" : " · 08:20 전에는 잔량이 아직 없어요") : ""}</p>`)
+      + card("⑥ 외국인·기관·프로그램", "가장 최근 확정 값", flow)
+      + card("⑦ 움직인 이유", "공시·뉴스 제목", why)
+      + card("⑧ 지난 화면과 달라진 것", df ? esc(df.at) + " 값과 견줌" : "", df ? dt("테마", df.themes) + dt("대금 상위", df.value) + dt("급등", df.up) : none(cv.ok ? "없음 · 다음 자료부터" : "계산 못 함 · 15:30 종가 부족"))
+      + card("⑨ 시장 상태", kn, `<div class="ppm">받은 종목 ${b.count} · 거래된 종목 ${b.active} </div><div class="ppm">${ca.ok ? (ca.of ? `오름 ${b.rise} · 내림 ${b.fall} (거래된 ${ca.of}종목 중 15:30 종가 있는 ${ca.n}종목으로 계산)` : "오름·내림: 아직 거래된 종목이 없음") : `오름·내림: 계산 못 함 (거래된 ${ca.of}종목 중 종가 있는 ${ca.n}종목만 · 70%↑ 필요 · 시험 중)`}</div><div class="ppm">거래 정지: ${b.halts.length ? esc(b.halts.map((x) => x.n).join(" · ")) : NO}</div><div class="ppm">급변 멈춤(VI) 자료: ${NO} (무료로 못 받음)</div><div class="ppm">기준: ${esc(r.closeSrc || NO)}${k === "KRX" ? " · 거래소는 하루 대금 위 1,000종목" : ""}${r.cut ? " · 일부만(" + esc(r.cut) + ")" : ""}</div>`, 1) + (m === "after" ? oldBox() : "");
+  }
+  async function get(u) { let s; try { s = AbortSignal.timeout(15000); } catch (e) {} const r = await fetch(u, { cache: "no-cache", signal: s }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }
+  async function pull() {
+    let j = null; try { j = await get(RAW + "prepost.json?t=" + Date.now()); } catch (e) { try { j = await get(CDN + "prepost.json"); } catch (e2) {} }
+    if (j && j.v === 1) { D = j; off = false; mem("pp203d", JSON.stringify(j)); } else { off = true; if (!D) { try { D = JSON.parse(mem("pp203d") || "null"); } catch (e) {} } }
+    try { const a = await get(RAW + "live-after.json?t=" + Date.now()); if (a && a.date) LA = a; } catch (e) { try { const a = await get(CDN + "live-after.json"); if (a && a.date) LA = a; } catch (e2) {} }
+    paint();
+  }
+  $("modes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { mode = b.dataset.m; mem("pp203m", mode); paint(); } });
+  $("mkts").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) { mk = b.dataset.k; mem("pp203k", mk); paint(); } });
+  paint(); pull(); setInterval(() => { if (document.visibilityState === "visible") pull(); }, 60000);
+})();
+</script>
+</body>
+</html>
