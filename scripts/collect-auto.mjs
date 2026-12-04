@@ -255,7 +255,7 @@ if (when === "afterlive") {
   await prepostStep("after", { hm, map: tm.map, closes: cap.closes, scan, rd });
   process.exit(0);
 }
-// ---- 9.29-203 프리·애프터 페이지 자료(auto/prepost.json · 시작 값·15:30 종가 = prepost-base.json): 애프터 실시간 저장이 끝난 뒤 · 전체 25초·60회 한도 · 실패·거절이면 옛 파일 그대로(종료 코드 0) ----
+// ---- 9.29-203 프리·애프터 페이지 자료(auto/prepost.json · 시작 값·15:30 종가 = prepost-base.json): 애프터 실시간 저장이 끝난 뒤 · 전체 25초·80회 한도(9.29-203c) · 실패·거절이면 옛 파일 그대로(종료 코드 0) ----
 async function prepostStep(mode, { hm, map, closes = null, scan = true, rd }) {
   try {
     const PF = AUTO_DIR + "/" + PP_FILE, BF = AUTO_DIR + "/" + PP_BASE_FILE;
