@@ -27,6 +27,9 @@ export const PP_KRX_URL = A_URL + "default?tradeType=KRX&marketType=ALL&orderTyp
 export const PP_SNAP_URL = (c) => S_URL + "items/v2/domestic/" + c + "/price-snapshot";
 export const PP_FLOW_URL = (c) => S_URL + "investor-trend/v2/domestic/" + c + "?exchangeType=all&size=1";
 export const PP_MKT_URL = (m) => "https://m.stock.naver.com/api/index/" + m + "/integration";
+// 9.29-203b: stock.naver.com/api/ 주소는 휴대폰(iPhone) 이름표면 307 → m.stock 으로 돌려보내져 404 (12-04 16:00 뒤 애프터 실측 「두 시장 다 못 받음」) → 이 주소만 PC 이름표 getter(desk = scorecard.regGet) · 나머지(polling·m.stock)는 기존 getter 그대로
+export const PP_DESK_RE = /^https?:\/\/stock\.naver\.com\/api\//;
+export const ppGet = (mobileGet, deskGet) => (u) => (PP_DESK_RE.test(String(u)) ? deskGet(u) : mobileGet(u));
 
 const num = (s) => { if (s === null || s === undefined || s === "") return null; const n = Number(String(s).replace(/,/g, "").replace(/^\+/, "")); return Number.isFinite(n) ? n : null; };
 const pos = (s) => { const n = num(s); return n !== null && n > 0 ? n : null; };
