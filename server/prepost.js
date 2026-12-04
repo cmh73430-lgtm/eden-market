@@ -3,15 +3,19 @@
 //  등락 = 지금 값 ÷ 15:30 종가 − 1 (애프터 = 오늘 15:30 · 프리 = 전날 15:30) · 네이버 등락률(어제 종가 기준)은 안 씀 — 표본 40개 중 13개가 부호까지 달랐음(203\자료)
 //  저녁 대금 = 지금 하루 누적 − 시작 때 누적(하루 1번 저장 · 첫 실행이 늦으면 저장 안 함 → 「하루 합계」)
 //  거래소(KRX)와 넥스트레이드(NXT)는 끝까지 따로: 값·대금·잔량·순위를 합치지 않음 · 종합 점수·예측·매수 문구 없음
-//  15:30 종가 원천 = ① 기존 수집이 이미 받은 분봉(추가 요청 0 · barsCap) ② 남은 것만 price-snapshot(한 번에 최대 30)
+//  15:30 종가 원천 = ① 기존 수집이 이미 받은 분봉(추가 요청 0 · barsCap) ② 남은 종목 전부 야후 spark(한 번에 20종목 · 하루 1번 저장 · 9.29-203c) ③ 그래도 남은 10억↑만 price-snapshot(최대 30)
+//  9.29-203c 실측(12-04 16:40): 네이버·다음의 일괄 목록·폴링·일봉은 16:00 뒤 「지금 값」이 시간외 값으로 바뀌어 15:30 종가가 아님 · KRX 정보시스템은 로그인 필요(LOGOUT)
+//   야후 spark 1,138종목(57회) = 분봉 15:30 값과 1,085/1,085 같음 · 전날 종가도 네이버 기준값과 1,601/1,602 같음(다른 1개는 버림)
 import { afterMove } from "./after.js";
 import { GENERIC_RE } from "./surge.js"; // surge ↔ auto 순환이 있어 함수 안에서만 씀
 import { KR_FEED_URL, krFeed, candArticles, dirConflict, isListTitle, KIND_DISC_URL, kindDiscBody, kindRows, discClass, discTitle } from "./brief.js";
 
 export const PP_V = 1, PP_FILE = "prepost.json", PP_BASE_FILE = "prepost-base.json";
-export const PP_BUDGET_MS = 25000, PP_CALL_MS = 5000, PP_GAP_MS = 200, PP_MAX_REQ = 60, PP_SNAP_MAX = 30, PP_FLOW_MAX = 10, PP_NEWS_MAX = 8; // 초당 5회 이하
+export const PP_BUDGET_MS = 25000, PP_CALL_MS = 5000, PP_GAP_MS = 200, PP_MAX_REQ = 80, PP_SNAP_MAX = 30, PP_FLOW_MAX = 10, PP_NEWS_MAX = 8; // 초당 5회 이하
 export const PP_MIN_EOK = { after: 10, pre: 5 }; // 얇음 기준(억) · 「시험 중」
 export const PP_MOVE = 3, PP_TOP = 20, PP_MOVES = 10, PP_THEMES = 8, PP_THEME_MIN = 3, PP_AVG2 = 0.5, PP_SHARE = 0.5, PP_HOLD_MIN = 15, PP_STEPS = 2; // 전부 「시험 중」
+export const PP_YH_N = 20, PP_YH_LEAVE_MS = 8000; // 야후 spark 한 번에 최대 20종목(21개↑ = 400 실측) · 남은 시간이 8초보다 적으면 더 안 부르고 다음 회차에 남은 것만
+export const PP_YH_URL = (syms) => "https://query1.finance.yahoo.com/v8/finance/spark?symbols=" + syms.join(",") + "&range=1d&interval=1d";
 export const PP_COVER = 0.7; // 15:30 종가 있는 종목이 이 비율보다 적으면 「계산 못 함」 · 시험 중
 // 끄고 켜기: 자료 저장소의 auto/prepost-switch.json { "after": false, "pre": true } — 코드 수정·배포 없이 바꿈
 //  파일 없음 = 애프터 켬 · 프리 끔 · 파일이 깨졌으면 둘 다 끔(fail 쪽이 안전)
@@ -28,7 +32,7 @@ export const PP_SNAP_URL = (c) => S_URL + "items/v2/domestic/" + c + "/price-sna
 export const PP_FLOW_URL = (c) => S_URL + "investor-trend/v2/domestic/" + c + "?exchangeType=all&size=1";
 export const PP_MKT_URL = (m) => "https://m.stock.naver.com/api/index/" + m + "/integration";
 // 9.29-203b: stock.naver.com/api/ 주소는 휴대폰(iPhone) 이름표면 307 → m.stock 으로 돌려보내져 404 (12-04 16:00 뒤 애프터 실측 「두 시장 다 못 받음」) → 이 주소만 PC 이름표 getter(desk = scorecard.regGet) · 나머지(polling·m.stock)는 기존 getter 그대로
-export const PP_DESK_RE = /^https?:\/\/stock\.naver\.com\/api\//;
+export const PP_DESK_RE = /^https?:\/\/(stock\.naver\.com\/api\/|query1\.finance\.yahoo\.com\/)/; // 야후도 PC 이름표(9.29-203c)
 export const ppGet = (mobileGet, deskGet) => (u) => (PP_DESK_RE.test(String(u)) ? deskGet(u) : mobileGet(u));
 
 const num = (s) => { if (s === null || s === undefined || s === "") return null; const n = Number(String(s).replace(/,/g, "").replace(/^\+/, "")); return Number.isFinite(n) ? n : null; };
@@ -48,7 +52,7 @@ export function barsCap(get, date) {
 
 // 한 줄 = { c, n, now, won(하루 누적 원), bid, ask, bq, aq, base(네이버 기준값 = 지금 − 변동), halt, mg }
 const side = (c, n, x) => (x && pos(x.currentPrice) ? { c: String(c), n: n || String(c), now: num(x.currentPrice), won: num(x.tradingValue), bid: pos(x.bidPrice), ask: pos(x.askPrice), ...(!pos(x.bidPrice) && !pos(x.askPrice) ? { bq: null, aq: null } : { bq: num(x.bidVolume), aq: num(x.askVolume) }) /* 사는 값·파는 값이 둘 다 비면 잔량 0 도 「못 받음」(08:01~08:10 실측) */, base: num(x.changePrice) === null ? null : num(x.currentPrice) - num(x.changePrice), ...(x.tradableStatusCode && x.tradableStatusCode !== "ok" ? { halt: 1 } : {}) } : null);
-export function nxtRows(items) { const m = new Map(); for (const x of items || []) { const r = x && side(x.itemCode, x.itemName, x.nxt); if (r && !m.has(r.c)) m.set(r.c, r); } return [...m.values()]; }
+export function nxtRows(items) { const m = new Map(); for (const x of items || []) { const r = x && side(x.itemCode, x.itemName, x.nxt); if (r && !m.has(r.c)) m.set(r.c, x.marketType ? Object.assign(r, { mk: x.marketType }) : r); } return [...m.values()]; }
 export function krxRows(list, ses = "AFTER_MARKET") {
   const m = new Map(); let other = 0;
   for (const x of Array.isArray(list) ? list : []) {
@@ -56,7 +60,7 @@ export function krxRows(list, ses = "AFTER_MARKET") {
     if (ses && x.tradingSessionType !== ses) { other++; continue; }
     const now = pos(x.nowPrice); if (!now || m.has(x.itemcode)) continue;
     const ch = num(x.prevChangePrice), mg = num(x.manageStatusGb);
-    m.set(x.itemcode, { c: x.itemcode, n: x.itemname || x.itemcode, now, won: num(x.tradeAmount), bid: pos(x.askBuy), ask: pos(x.askSell), bq: num(x.totalBuyVolume), aq: num(x.totalSellVolume), base: ch === null ? null : now - ch, ...(x.tradeStopYn === "Y" || (x.tradableStatusCode && x.tradableStatusCode !== "ok") ? { halt: 1 } : {}), ...(mg ? { mg } : {}) });
+    m.set(x.itemcode, { c: x.itemcode, n: x.itemname || x.itemcode, now, won: num(x.tradeAmount), bid: pos(x.askBuy), ask: pos(x.askSell), bq: num(x.totalBuyVolume), aq: num(x.totalSellVolume), base: ch === null ? null : now - ch, ...(x.tradeStopYn === "Y" || (x.tradableStatusCode && x.tradableStatusCode !== "ok") ? { halt: 1 } : {}), ...(mg ? { mg } : {}), ...(x.sosok === "0" ? { mk: "KOSPI" } : x.sosok === "1" ? { mk: "KOSDAQ" } : {}) });
   }
   return { rows: [...m.values()], other };
 }
@@ -75,6 +79,21 @@ export function fromPreSample(o, names = {}) {
   return { date: end.slice(0, 10), at: end.slice(11, 16), slot: o.slot, rows: [...m.values()], total: num(o.rankTotal), ...preSession({ datas: [].concat((o.poll1 || []).filter((p) => p.c === "005930").map((p) => ({ overMarketPriceInfo: p.nxt && { tradingSessionType: p.nxt.ses, overMarketStatus: p.nxt.status, localTradedAt: p.nxt.t } }))) }), refused: (o.errors || []).some((e) => /거절|확인 화면/.test(e)) };
 }
 
+// 야후 spark 응답 → [[코드, 15:30 종가]] (9.29-203c) · 받는 조건 전부: 마지막 시각이 그날 15:30~15:59(한국 시각) · 값이 0보다 큰 정수 · 전날 종가가 네이버 기준값(지금 − 변동)과 같음
+//  하나라도 어긋나면 그 종목은 안 씀(bad) → 「없음」 · 거래 정지 종목은 마지막 시각이 전날이라 자연히 빠짐
+export const yhSym = (r) => (r.mk === "KOSPI" ? r.c + ".KS" : r.mk === "KOSDAQ" ? r.c + ".KQ" : null);
+export function yhCloses(j, date, baseOf) {
+  const got = []; let bad = 0;
+  for (const [s, x] of Object.entries(j && typeof j === "object" && !Array.isArray(j) ? j : {})) {
+    const c = String(s).split(".")[0], ts = x && Array.isArray(x.timestamp) ? x.timestamp[x.timestamp.length - 1] : null, v = x && Array.isArray(x.close) ? x.close[x.close.length - 1] : null;
+    if (typeof ts !== "number" || !Number.isInteger(v) || v <= 0) { bad++; continue; }
+    const k = new Date((ts + 9 * 3600) * 1000).toISOString(), hm = k.slice(11, 16), bs = baseOf(c);
+    if (k.slice(0, 10) !== date || hm < "15:30" || hm > "15:59" || !bs.length || bs.some((b) => b !== x.chartPreviousClose)) { bad++; continue; }
+    got.push([c, v]);
+  }
+  return { got, bad };
+}
+
 // 시작 값: 그날 첫 실행이 정해진 시각 안일 때만 저장 · 있으면 안 바꿈
 export function baseStart(base, { mode, market, date, hm, rows }) {
   if (!PP_BASE_UNTIL[mode]) return { base, changed: false };
@@ -88,7 +107,8 @@ export function baseStart(base, { mode, market, date, hm, rows }) {
 export function baseClose(base, date, entries) {
   const keep = base && base.close && base.close.date === date ? base.close.p : {}, p = Object.assign({}, keep); let n = 0;
   for (const [c, v] of entries) if (!p[c] && pos(v)) { p[c] = v; n++; }
-  return n || !(base && base.close && base.close.date === date) ? { base: Object.assign({}, base, { close: { date, p } }), changed: n > 0 } : { base, changed: false };
+  const same = base && base.close && base.close.date === date; // 같은 날의 다른 칸(yhAt)은 그대로 둠
+  return n || !same ? { base: Object.assign({}, base, { close: Object.assign({}, same ? base.close : {}, { date, p }) }), changed: n > 0 } : { base, changed: false };
 }
 
 // 시장 하나 계산(순수) · start = base[mode][market] 또는 null · closes = { 코드: 15:30 종가 }
@@ -143,14 +163,14 @@ const mktOf = (j) => { const d = j && j.dealTrendInfo, p = j && j.programTrendIn
 //  한 시장만 실패 → 그 시장은 같은 날 앞 값 그대로(kept · 앞 값의 시각) · 둘 다 실패 → ok=false
 export async function collectPrePost({ mode = "after", get, post = null, date, hm, prevDay = null, map = null, prevFile = null, base = null, closes = null, clock = () => Date.now(), now = Date.now(), budgetMs = PP_BUDGET_MS, gapMs = PP_GAP_MS, callMs = PP_CALL_MS, maxReq = PP_MAX_REQ, scan = true, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const t0 = clock(), end = t0 + budgetMs, errors = []; let n = 0, refused = "", cut = "";
-  const call = async (tag, u, fn = get) => {
+  const call = async (tag, u, fn = get, gap = gapMs, soft = false) => { // soft = 거절(401·403·429)이어도 실행 전체를 멈추지 않음(야후 · 9.29-203c)
     if (refused || cut) return null;
     if (n >= maxReq) { cut = cut || "요청 상한"; return null; }
-    if (n && gapMs) await sleep(gapMs);
+    if (n && gap) await sleep(gap);
     const left = end - clock(); if (left <= 0) { cut = cut || "시간 상한"; return null; }
     n++; let tm;
     try { return await Promise.race([fn(u), new Promise((_, no) => { tm = setTimeout(() => no(new Error("시간 넘김")), Math.min(callMs, left)); })]); }
-    catch (e) { const m = String((e && e.message) || e).slice(0, 60); errors.push(tag + ": " + m); if (/HTTP (401|403|418|429)/.test(m)) refused = tag + " " + m; return null; }
+    catch (e) { const m = String((e && e.message) || e).slice(0, 60); errors.push(tag + ": " + m); if (!soft && /HTTP (401|403|418|429)/.test(m)) refused = tag + " " + m; return null; }
     finally { clearTimeout(tm); }
   };
   const bad = (reason) => ({ ok: false, reason, refused, file: null, base, baseChanged: false, requests: n, ms: clock() - t0, errors });
@@ -179,17 +199,40 @@ export async function collectPrePost({ mode = "after", get, post = null, date, h
   if (kOk) upd(baseStart(b, { mode, market: "KRX", date, hm: nowHm, rows: kr.rows }));
   const start = (m) => mode === "pre" ? { at: "08:00", zero: true } : (b[mode] && b[mode].date === date && b[mode][m]) || null;
   // 15:30 종가
-  let cl = {}, closeSrc = "";
+  let cl = {}, closeSrc = "", light = false; const cst = { yh: 0, yhReq: 0, yhBad: 0, snap: 0 };
   if (mode === "after") {
     if (closes && closes.size) upd(baseClose(b, date, closes));
+    cl = b.close && b.close.date === date ? b.close.p : {};
+    // ② 야후 spark: 아직 종가 없는 모든 종목(두 시장) · 20종목씩 · 0.2초마다 하나씩 띄움(초당 5회 이하 · 답을 안 기다림)
+    //  그날 상태 = base.close: yhAt(한 바퀴 다 받음) · yhStop(야후 오류 — 거절 포함 — 한 번이면 그날 야후 끝 · 네이버 쪽은 계속 저장) · yhZero(받은 값 0 회차 수 · 2번째면 그날 끝)
+    const bases = new Map(), syms = new Map(), c0 = b.close && b.close.date === date ? b.close : null;
+    for (const r of [...(nOk ? nr : []), ...(kOk ? kr.rows : [])]) { if (pos(r.base)) bases.set(r.c, [...(bases.get(r.c) || []), r.base]); else if (!bases.has(r.c)) bases.set(r.c, []); const s = yhSym(r); if (s && !cl[r.c] && !syms.has(r.c)) syms.set(r.c, s); }
+    const list = c0 && (c0.yhAt || c0.yhStop) ? [] : [...syms.values()], jobs = []; let fail = "", i = 0;
+    for (i = 0; i < list.length && !refused && !cut && !fail; i += PP_YH_N) {
+      if (n && gapMs) await sleep(gapMs);
+      if (end - clock() < PP_YH_LEAVE_MS) break;
+      const e0 = errors.length;
+      jobs.push(call("야후 " + i / PP_YH_N, PP_YH_URL(list.slice(i, i + PP_YH_N)), get, 0, true).then((j) => { if (!j) { if (!cut) fail = fail || String(errors[e0] || errors[errors.length - 1] || "응답 없음").slice(0, 60); return []; } const y = yhCloses(j, date, (c) => bases.get(c) || []); cst.yhBad += y.bad; return y.got; }));
+      if (i === 0 && (await jobs[0], fail)) { i += PP_YH_N; break; } // 첫 번째는 답을 보고 나서(막혔으면 나머지 안 부름)
+    }
+    const yg = (await Promise.all(jobs)).flat(); cst.yhReq = jobs.length; cst.yh = yg.length;
+    light = yg.length > 0; // 야후로 종가를 실제로 받은 회차만 수급·뉴스·공시를 새로 안 부름(앞 값) · 실패·0개면 평소대로
+    if (refused) return bad("거절 — 멈춤 (" + refused + ")");
+    if (yg.length) upd(baseClose(b, date, yg));
+    const mark = (o) => { const c1 = b.close && b.close.date === date ? b.close : { date, p: {} }; b = Object.assign({}, b, { close: Object.assign({}, c1, o) }); ch = true; };
+    if (jobs.length && fail) { mark({ yhStop: { at: nowHm, why: fail } }); cst.stop = fail; } // 오류 한 번 = 그날 야후 끝
+    else if (jobs.length && !yg.length && !cut) { const z = ((c0 && c0.yhZero) || 0) + 1; mark(z >= 2 ? { yhZero: z, yhStop: { at: nowHm, why: "받은 값 0 두 번" } } : { yhZero: z }); if (z >= 2) cst.stop = "받은 값 0 두 번"; } // 0개 = yhAt 안 찍음 · 그날 한 번만 다시
+    else if (list.length && i >= list.length && !cut) mark({ yhAt: nowHm });
     cl = b.close && b.close.date === date ? b.close.p : {};
     const worth = (r, m) => { const s = start(m); return s && typeof s.won[r.c] === "number" ? r.won - s.won[r.c] : r.won; }, need = new Map();
     for (const [m, rows] of [["NXT", nr], ["KRX", kr.rows]]) for (const r of rows) { const w = worth(r, m); if (!cl[r.c] && w >= PP_MIN_EOK.after * 1e8) need.set(r.c, Math.max(need.get(r.c) || 0, w)); }
     const got = [];
     for (const [c] of [...need].sort((x, y) => y[1] - x[1]).slice(0, PP_SNAP_MAX)) { const j = await call("종가 " + c, PP_SNAP_URL(c)); if (refused || cut) break; const k = j && j.krx; if (k && String(k.localTradedAt || "").slice(0, 10) === date && pos(k.regularMarketClosingPrice)) got.push([c, num(k.regularMarketClosingPrice)]); }
+    cst.snap = got.length;
     if (refused) return bad("거절 — 멈춤 (" + refused + ")");
     if (got.length) upd(baseClose(b, date, got)); cl = b.close && b.close.date === date ? b.close.p : {};
     closeSrc = date + " 15:30 종가";
+    const all = new Set([...(nOk ? nr : []), ...(kOk ? kr.rows : [])].map((r) => r.c)); cst.n = [...all].filter((c) => cl[c]).length; cst.of = all.size;
   } else {
     /* 실측 12-04: 지금 값 − 변동 = 전날 15:30 종가 78/78 (08:05·08:20·08:52). 저장해 둔 종가와 다르면(권리락 등) 그 종목은 「없음」 */
     const kept = b.close && prevDay && b.close.date === prevDay ? b.close.p : {}; let diffN = 0;
@@ -201,27 +244,27 @@ export async function collectPrePost({ mode = "after", get, post = null, date, h
   // 확정 외국인·기관(가장 최근 날짜) · 하루 안에 30분마다만 다시
   const ms = Object.values(markets).filter(Boolean), pick = (f, k) => { const o = []; for (let i = 0; i < 40 && o.length < k; i++) for (const m of ms) { const x = f(m)[i]; if (x && !o.some((y) => y.c === x.c) && o.length < k) o.push(x); } return o; };
   const f0 = (pm && pm.flow) || {}, flow = {};
-  for (const x of pick((m) => [...m.leads, ...m.value], PP_FLOW_MAX)) { const old = f0[x.c]; if (old && (old.d === date || ts - old.ts < 30 * 60000)) { flow[x.c] = old; continue; } const v = flowOf(await call("수급 " + x.c, PP_FLOW_URL(x.c))); if (v) flow[x.c] = Object.assign({ n: x.n, ts }, v); else if (old) flow[x.c] = old; if (refused) break; }
+  for (const x of pick((m) => [...m.leads, ...m.value], PP_FLOW_MAX)) { const old = f0[x.c]; if (old && (light || old.d === date || ts - old.ts < 30 * 60000)) { flow[x.c] = old; continue; } if (light) continue; const v = flowOf(await call("수급 " + x.c, PP_FLOW_URL(x.c))); if (v) flow[x.c] = Object.assign({ n: x.n, ts }, v); else if (old) flow[x.c] = old; if (refused) break; }
   // 움직인 이유: 공시(거래소 1번) + 종목 뉴스 제목 · 15분마다(scan) · 방향 반대·나열 기사 버림(아침 브리핑과 같은 거르개)
   const movers = pick((m) => [...m.up, ...m.down, ...m.leads], PP_NEWS_MAX), why = {}, w0 = (pm && pm.why) || {}, d8 = date.replace(/-/g, ""), from = mode === "after" ? d8 + "1530" : (prevDay || date).replace(/-/g, "") + "1530";
   let disc = (pm && pm.disc) || null;
-  if (scan && post && movers.length && !refused && mode === "after") { const h = await call("공시", KIND_DISC_URL, (u) => post(u, kindDiscBody(d8))); if (h) disc = { at: nowHm, rows: kindRows(h, d8).filter((r) => r.dt >= from && discClass(r.t)).map((r) => ({ dt: r.dt, co: r.co, t: discTitle(r.t) })).slice(0, 120) }; }
+  if (scan && !light && post && movers.length && !refused && mode === "after") { const h = await call("공시", KIND_DISC_URL, (u) => post(u, kindDiscBody(d8))); if (h) disc = { at: nowHm, rows: kindRows(h, d8).filter((r) => r.dt >= from && discClass(r.t)).map((r) => ({ dt: r.dt, co: r.co, t: discTitle(r.t) })).slice(0, 120) }; }
   for (const x of movers) {
     const old = w0[x.c], d = disc && disc.rows.find((r) => r.co === x.n);
     if (d) { why[x.c] = { n: x.n, t: d.t, dt: d.dt, src: "공시" }; continue; }
     if (old && !(scan && !old.t) && old.ok) { why[x.c] = old; continue; }
-    if (!scan || refused) { if (old) why[x.c] = old; continue; }
+    if (!scan || light || refused) { if (old) why[x.c] = old; continue; }
     const j = await call("뉴스 " + x.c, KR_FEED_URL(x.c)); if (!j) { if (old) why[x.c] = old; continue; }
     const a = candArticles(krFeed(j), x.n).filter((y) => y.dt.slice(0, 12) >= from && y.t.includes(x.n) && !isListTitle(y.t) && !dirConflict(y.t, x.pct))[0];
     why[x.c] = a ? { n: x.n, t: a.t.slice(0, 60), dt: a.dt.slice(0, 12), src: a.o || "뉴스", ok: 1 } : { n: x.n, t: null, ok: 1 };
   }
   if (refused) return bad("거절 — 멈춤 (" + refused + ")");
-  const rec = { date, at: nowHm, ts, tradedAt, closeSrc, trial: mode === "pre", ...(ended ? { ended: PP_PRE_END } : {}), markets, market, flow, why, disc, ...(cut ? { cut } : {}), requests: n, ms: clock() - t0, errors: errors.slice(0, 8) };
+  const rec = { date, at: nowHm, ts, tradedAt, closeSrc, ...(mode === "after" ? { closeN: cst } : {}), trial: mode === "pre", ...(ended ? { ended: PP_PRE_END } : {}), markets, market, flow, why, disc, ...(cut ? { cut } : {}), requests: n, ms: clock() - t0, errors: errors.slice(0, 8) };
   return { ok: true, reason: "", file: Object.assign({}, prevFile && prevFile.v === PP_V ? prevFile : {}, { v: PP_V, kind: "prepost", [mode]: rec }), base: Object.assign({ v: PP_V }, b), baseChanged: ch, requests: n, ms: clock() - t0, errors };
 }
 export function ppText(r) {
   if (!r) return "프리·애프터 없음";
   if (!r.ok) return `프리·애프터 저장 안 함(옛 파일 유지): ${r.reason} · 요청 ${r.requests} · ${(r.ms / 1000).toFixed(1)}초`;
   const x = r.file.after && r.file.after.ts >= ((r.file.pre && r.file.pre.ts) || 0) ? r.file.after : r.file.pre;
-  return "프리·애프터 " + x.at + " · " + Object.values(x.markets).filter(Boolean).map((m) => `${m.market}${m.kept ? "(앞 값 " + m.at + ")" : ""} ${m.count}종목 · 거래 ${m.active} · 종가 없음 ${m.noClose} · 테마 ${m.themes.map((t) => t.name).slice(0, 3).join("/") || "없음"} · 급등 ${m.up.length} 급락 ${m.down.length}`).join(" | ") + ` · 요청 ${r.requests} · ${(r.ms / 1000).toFixed(1)}초${r.errors.length ? " · 오류 " + r.errors.slice(0, 2).join(" / ") : ""}`;
+  return "프리·애프터 " + x.at + " · " + Object.values(x.markets).filter(Boolean).map((m) => `${m.market}${m.kept ? "(앞 값 " + m.at + ")" : ""} ${m.count}종목 · 거래 ${m.active} · 종가 없음 ${m.noClose} · 테마 ${m.themes.map((t) => t.name).slice(0, 3).join("/") || "없음"} · 급등 ${m.up.length} 급락 ${m.down.length}`).join(" | ") + (x.closeN ? ` · 15:30 종가 ${x.closeN.n}/${x.closeN.of}종목(이번에 야후 ${x.closeN.yh} · 요청 ${x.closeN.yhReq} · 버림 ${x.closeN.yhBad} · 낱개 ${x.closeN.snap}${x.closeN.stop ? " · 야후 그날 멈춤: " + x.closeN.stop : ""})` : "") + ` · 요청 ${r.requests} · ${(r.ms / 1000).toFixed(1)}초${r.errors.length ? " · 오류 " + r.errors.slice(0, 2).join(" / ") : ""}`;
 }
