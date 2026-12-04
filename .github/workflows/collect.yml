@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       when:
-        description: "morning(아침) · intraday(장중) · close(오후) · themes(미국장 테마만 아침 기록에 보충) · live(장중 실시간 주도 테마 → live.json) · afterlive(16:00~20:05 애프터 실시간 → live-after.json) — 비우면 지금 시각으로"
+        description: "morning(아침) · intraday(장중) · close(오후) · themes(미국장 테마만 아침 기록에 보충) · live(장중 실시간 주도 테마 → live.json) · afterlive(16:00~20:05 애프터 실시간 → live-after.json) · prelive(07:55~08:55 프리장 → prepost.json · 아직 아무 예약도 안 부름) — 비우면 지금 시각으로"
         required: false
         default: ""
       force:

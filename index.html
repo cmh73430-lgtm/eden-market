@@ -562,7 +562,7 @@ details.more[open] > summary { margin-bottom: 6px; } details.more > *:not(summar
 .secnav button:active { transform: scale(.97); }
 .secnav button.on { color: var(--surface); background: var(--down); border-color: var(--down); } /* 9.29-104: 다크에서 흰 글자 × 밝은 파랑 2.75 → 글자 = 바탕색 5.85 */
 [data-nav] { scroll-margin-top: 8px; }
-.jumps { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; } .jumps .docbtn { margin-top: 0; flex: 1 1 auto; }
+.jumps { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; } .jumps .docbtn { margin-top: 0; flex: 1 1 auto; } .jumps .ppbtn { text-decoration: none; text-align: center; }
 .docbtn { margin-top: 6px; font-size: 13px; padding: 6px 12px; border-color: var(--up); color: var(--up); }
 .chiplbl { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
 .prev .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
@@ -1386,7 +1386,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     </div>
     <div class="tools"><div class="row"><button class="btn" id="simpleBtn" type="button">🧹 간단 보기 ✓</button><button class="btn" id="reset" type="button">이 날 초기화</button><span id="resetAsk" class="row" hidden><button class="btn danger" id="resetYes" type="button">정말 지우기</button><button class="btn" id="resetNo" type="button">취소</button></span><button class="btn" id="undo" type="button" hidden>↩ 되돌리기</button></div><div class="sync" id="sync"></div></div>
   </header>
-  <div class="jumps"><button class="btn docbtn" id="docOpen" type="button">📘 내 매매기법</button><button class="btn docbtn" type="button" data-jump="marketCard">📰 시황일지</button><button class="btn docbtn" type="button" data-jump="journal">📓 매매일지</button><button class="btn docbtn pickbtn" id="pickBtn" type="button" aria-expanded="false" aria-controls="pickCard">🔎 검색기</button><button class="btn docbtn newsbtn" id="newsBtn" type="button" aria-expanded="false" aria-controls="newsRail">📰 뉴스</button></div>
+  <div class="jumps"><button class="btn docbtn" id="docOpen" type="button">📘 내 매매기법</button><button class="btn docbtn" type="button" data-jump="marketCard">📰 시황일지</button><button class="btn docbtn" type="button" data-jump="journal">📓 매매일지</button><button class="btn docbtn pickbtn" id="pickBtn" type="button" aria-expanded="false" aria-controls="pickCard">🔎 검색기</button><a class="btn docbtn ppbtn" id="ppBtn" href="prepost.html">🌙 프리·애프터</a><button class="btn docbtn newsbtn" id="newsBtn" type="button" aria-expanded="false" aria-controls="newsRail">📰 뉴스</button></div>
   <!-- 9.29-144 원장 [집2511][집2575][집2576] 「화면 오른쪽 고정」 뉴스 칸: 넓은 화면(1100px↑) = 오른쪽에 늘 떠 있음(본문은 왼쪽으로 비켜 남 · 가림 0) · 휴대폰 = 맨 위 「📰 뉴스」 버튼으로 열고 닫기(이 자리에 펼침) -->
   <aside class="newsrail" id="newsRail" aria-label="실시간 뉴스">
     <div class="nrh"><b>📰 실시간 뉴스</b><small id="newsAt"></small><button class="btn nrx" id="newsClose" type="button">닫기</button></div>
@@ -4245,7 +4245,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-201";
+  const APP_VER = "9.29-203";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -7997,19 +7997,17 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   let AFL = null, afBusy = false;
   const afWindow = () => DATE === kstDate() && isBusinessDay(DATE, CAL.holidays) && kstHM() >= "16:00" && kstHM() <= "20:10";
   async function afPull(first) { if (afBusy || (!first && !afWindow())) return; afBusy = true; try { const j = await pubGet(PUB_RAW + "live-after.json"); if (j && j.date) AFL = j; } catch (e) {} finally { afBusy = false; } paintLiveFinal(); }
+  /* 9.29-203 지시 [화면]: 옛 애프터 상자 = 한 줄 요약 + 연결 · 옛 상자 내용 전부는 프리·애프터 페이지 ⑩ 에 같은 글자로(강한 테마·슈팅·급락·주의 글·기준 시각) */
   function afHtml() {
     const A = AFL; if (!(A && A.date === DATE && DATE === kstDate() && kstHM() >= "16:00" && Array.isArray(A.lead))) return "";
-    const W = { up: "이어짐", flat: "보합", down: "꺾임" }, pc = (v) => (typeof v !== "number" ? "—" : (v > 0 ? "+" : "") + v + "%"), cl = (v) => (typeof v !== "number" ? "" : v > 0 ? "p" : v < 0 ? "n" : ""), sp = (v, t) => `<span class="${cl(v)}">${esc(t)}</span>`;
-    const eokA = (v) => (typeof v !== "number" ? "" : v >= 10000 ? (v / 10000).toFixed(1) + "조" : Math.round(v).toLocaleString("ko-KR") + "억");
-    const lead = A.lead.map((t) => `${esc(t.name)} ${t.n ? esc(W[t.state] || "") + " " + sp(t.avg, pc(t.avg)) : "<small>저녁 체결 아직</small>"}`).join(" · ");
-    const strong = (A.strong || []).slice(0, 3).map((t) => `${esc(t.name)} ${sp(t.avg, pc(t.avg))} <small>${esc(eokA(t.v))}</small>`).join(" · ");
-    const mv = (xs) => (xs || []).slice(0, 5).map((x) => `${esc(x.name)} ${sp(x.pct, pc(x.pct))}`).join(" · ");
-    const scanTxt = A.scanAt && A.scanAt !== A.at ? ` · 강한 테마·슈팅·급락은 ${esc(A.scanAt)} 기준` : "";
-    const age = typeof A.ts === "number" ? Math.max(0, Math.round((Date.now() - A.ts) / 60000)) : null;
-    return `<div class="tlaf"><div><b>애프터 실시간 ${esc(A.at || "")}</b> <small>${age === null ? "" : age + "분 전 갱신 · "}16:00~20:00 · 저녁 거래 기준${scanTxt}</small></div>`
-      + `<div><b>주도 테마</b> ${lead || "—"}</div><div><b>강한 테마</b> ${strong || "<small>아직 없음</small>"}</div>`
-      + `<div><b>슈팅 +3%↑</b> ${mv(A.up) || "<small>없음</small>"}</div><div><b>급락 -3%↓</b> ${mv(A.down) || "<small>없음</small>"}</div><small>${esc(A.warn || "슈팅 = 내일 시초가 추격 금지 · 급락 = 반등 매수 금지")}</small></div>`;
+    const W = { up: "이어짐", flat: "보합", down: "꺾임" }, pc = (v) => (typeof v !== "number" ? "—" : (v > 0 ? "+" : "") + v + "%"), t = A.lead[0];
+    const age = typeof A.ts === "number" ? Math.max(0, Math.round((Date.now() - A.ts) / 60000)) + "분 전 · " : "";
+    const one = t ? `${esc(t.name)} ${t.n ? esc(W[t.state] || "") + ` <span class="${t.avg > 0 ? "p" : t.avg < 0 ? "n" : ""}">${esc(pc(t.avg))}</span>` : "저녁 체결 아직"}` : "주도 테마 없음";
+    return `<div class="tlaf"><div><b>애프터 실시간 ${esc(A.at || "")}</b> <small>${age}</small>${one} · <a href="${esc(ppHref())}">자세히 ▶</a></div></div>`;
   }
+  /* 9.29-203 프리·애프터 페이지 주소: 앱 옆 파일 · 바탕화면 파일(file:)·링크판은 옆에 없으므로 공개 주소 */
+  function ppHref() { return typeof location === "undefined" || location.protocol === "file:" || isLinkBuild() ? "https://cmh73430-lgtm.github.io/eden-market/prepost.html" : "prepost.html"; }
+  if ($("ppBtn")) $("ppBtn").href = ppHref();
   let FWD = null;
   async function fwdPull() { try { FWD = await pubGet(PUB_RAW + "observe/us-forward.json"); } catch (e) {} paintFwd(); }
   function paintFwd() { const el = $("usFwd"); if (!el) return; const t = fwdLine(fwdSummary(FWD)); el.textContent = t || "아직 기록 없음 · 매일 저녁 마감 확정 수집이 한 줄씩 쌓아요"; }
