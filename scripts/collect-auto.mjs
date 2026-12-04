@@ -35,7 +35,7 @@ import { slotRun, slotText, morningEarly, onTimeBlock, closeAtFor, mergeRuns, AB
 import { ldsDupDays, ldsLatestA } from "../shared/leaders-score.js";
 import { CAUTION_FILE, CAUTION_KEEP, loadCautions, tagAvoidAll, avoidText } from "../server/caution.js";
 import { collectForward, fwdText, fwdShouldSave, FWD_FILE, FWD_BUDGET_MS } from "../server/usforward.js"; /* 9.29-105 원장 [2132] ③ 미국장 테마 전진 기록 */
-import { collectAfter, afterText, afterDue, afterLeadMap, AFTER_KEY, AFTER_BUDGET_MS, AFTER_MORNING_FROM, AFTERLIVE_FILE, AFTERLIVE_BUDGET_MS, afterLiveWindow, afterLiveScan, afterLiveRecord, savedRecently } from "../server/after.js"; /* 9.29-107 저녁 애프터장 줄 */ import { collectPrePost, barsCap, ppText, ppWindow, ppOn, PP_SWITCH_FILE, PP_FILE, PP_BASE_FILE } from "../server/prepost.js"; /* 9.29-203 프리·애프터 페이지(prepost.html) 자료 */
+import { collectAfter, afterText, afterDue, afterLeadMap, AFTER_KEY, AFTER_BUDGET_MS, AFTER_MORNING_FROM, AFTERLIVE_FILE, AFTERLIVE_BUDGET_MS, afterLiveWindow, afterLiveScan, afterLiveRecord, savedRecently } from "../server/after.js"; /* 9.29-107 저녁 애프터장 줄 */ import { collectPrePost, ppGet, barsCap, ppText, ppWindow, ppOn, PP_SWITCH_FILE, PP_FILE, PP_BASE_FILE } from "../server/prepost.js"; /* 9.29-203 프리·애프터 페이지(prepost.html) 자료 */
 import { regularsOf, fcText } from "../server/forecast.js"; /* 9.29-102 원장 [1905] 단골 참고 줄 · 9.29-103 원장 [2003] 그림자 기록은 뺌(세기만 남김) */ /* 9.29-101 원장 [1884] S4 종배 피함 (거래소 공시 지난 거래일 목록 · 하루 1번) */
 import naver from "../server/sources/naver.js";
 import yahoo from "../server/sources/yahoo.js";
@@ -263,7 +263,7 @@ async function prepostStep(mode, { hm, map, closes = null, scan = true, rd }) {
     const need = async (f) => { if (!save) return rd(f); const x = await readFile(f); if (x.sha && !x.json) throw new Error(f + " 내용을 못 읽음"); return x.json; }; hm = has("force") ? hm : kstTime(new Date()).slice(0, 5); /* 실제 받은 시각 */
     if (!ppOn(await need(AUTO_DIR + "/" + PP_SWITCH_FILE), mode)) { console.log(`프리·애프터(${mode}) 꺼짐 — ${AUTO_DIR}/${PP_SWITCH_FILE}`); return; } /* 끄고 켜기: 파일 한 줄 · 못 읽으면(깨짐·서버 오류) 안 돌림 */
     const prevFile = await need(PF), base = await need(BF);
-    const x = await collectPrePost({ mode, get: nvGet, post: kindPost, date, hm, prevDay: prevBusinessDay(date, cfg.holidays), map, prevFile, base, closes, scan, now: Date.now() });
+    const x = await collectPrePost({ mode, get: ppGet(nvGet, regGet) /* 9.29-203b */, post: kindPost, date, hm, prevDay: prevBusinessDay(date, cfg.holidays), map, prevFile, base, closes, scan, now: Date.now() });
     console.log(ppText(x));
     if (arg("ppout")) writeFileSync(arg("ppout"), JSON.stringify({ file: x.file, base: x.base }));
     if (!save || !x.ok) return;
