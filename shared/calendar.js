@@ -194,3 +194,18 @@ export function sessionAt(time, sessions = DEFAULT_SESSIONS) {
   for (const s of sessions) if (s.at <= t) cur = s;
   return cur;
 }
+
+// A·B 칸 「N일째」 (티켓 205): rows = leaders-ab.json rows[] · unit "a"|"b" · 15:20 기록(p1520)에 없으면 pick 으로 대신
+// date 앞 거래일부터 거꾸로, 그 칸에 theme 가 연달아 든 날 수(오늘 줄·date 이후 줄은 안 셈) · 줄이 없는 날(휴장 아님)에서 끊김 · 휴장은 건너뜀
+export function abPrior(rows, unit, theme, date, holidays) {
+  if (!Array.isArray(rows) || !theme || !isValidDate(date)) return 0;
+  const by = new Map(); for (const r of rows) if (r && typeof r.date === "string" && r.date < date) by.set(r.date, r);
+  let n = 0, d = prevBusinessDay(date, holidays);
+  for (let i = 0; i < 400; i++) {
+    const r = by.get(d), l = r && ((r.p1520 && Array.isArray(r.p1520[unit]) ? r.p1520[unit] : null) || (r.pick && Array.isArray(r.pick[unit]) ? r.pick[unit] : null));
+    if (!l || !l.includes(theme)) break;
+    n++; d = prevBusinessDay(d, holidays);
+  }
+  return n;
+}
+export const abStreakTag = (rows, unit, theme, date, holidays) => { const p = abPrior(rows, unit, theme, date, holidays); return p > 0 ? p + 1 + "일째" : ""; };
