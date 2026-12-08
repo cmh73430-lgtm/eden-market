@@ -12,7 +12,7 @@ import { KR_FEED_URL, krFeed, candArticles, dirConflict, isListTitle, KIND_DISC_
 
 export const PP_V = 1, PP_FILE = "prepost.json", PP_BASE_FILE = "prepost-base.json";
 export const PP_BUDGET_MS = 25000, PP_CALL_MS = 5000, PP_GAP_MS = 200, PP_MAX_REQ = 80, PP_SNAP_MAX = 30, PP_FLOW_MAX = 10, PP_NEWS_MAX = 8; // 초당 5회 이하
-export const PP_MIN_EOK = { after: 10, pre: 5 }; // 얇음 기준(억) · 「시험 중」
+export const PP_MIN_EOK = { after: 10, pre: 10 }; // 얇음 기준(억) · 「시험 중」 · 207: 프리 5 → 10(분석.md 4절)
 export const PP_MOVE = 3, PP_TOP = 20, PP_MOVES = 10, PP_THEMES = 8, PP_THEME_MIN = 3, PP_AVG2 = 0.5, PP_SHARE = 0.5, PP_HOLD_MIN = 15, PP_STEPS = 2; // 전부 「시험 중」
 export const PP_YH_N = 20, PP_YH_LEAVE_MS = 8000; // 야후 spark 한 번에 최대 20종목(21개↑ = 400 실측) · 남은 시간이 8초보다 적으면 더 안 부르고 다음 회차에 남은 것만
 export const PP_YH_URL = (syms) => "https://query1.finance.yahoo.com/v8/finance/spark?symbols=" + syms.join(",") + "&range=1d&interval=1d";
@@ -41,6 +41,7 @@ const r2 = (x) => Number(x.toFixed(2)), r1 = (x) => Number(x.toFixed(1));
 const eok = (won) => (typeof won === "number" ? r1(won / 1e8) : null);
 const avg = (xs) => (xs.length ? r2(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 const mins = (hm) => Number(String(hm).slice(0, 2)) * 60 + Number(String(hm).slice(3, 5));
+export const ppSlot5 = (hm) => (typeof hm === "string" && /^\d\d:\d\d/.test(hm) ? Math.floor((Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5))) / 5) : null); // 207 5분 칸 번호(08:05~08:09 = 같은 칸)
 export const ppWindow = (mode, hm) => !!PP_WINDOW[mode] && hm >= PP_WINDOW[mode][0] && hm <= PP_WINDOW[mode][1];
 export const ppPct = (now, close) => (pos(now) && pos(close) ? r2((now / close - 1) * 100) : null);
 
@@ -161,7 +162,7 @@ const mktOf = (j) => { const d = j && j.dealTrendInfo, p = j && j.programTrendIn
 // 전체 수집. get/post 주입 · 반환 { ok, file, base, baseChanged, reason, requests, ms }
 //  ok=false → 부르는 쪽은 아무것도 저장 안 함(옛 파일 유지) · 거절(403·429 등)이면 그 자리에서 멈추고 저장 안 함
 //  한 시장만 실패 → 그 시장은 같은 날 앞 값 그대로(kept · 앞 값의 시각) · 둘 다 실패 → ok=false
-export async function collectPrePost({ mode = "after", get, post = null, date, hm, prevDay = null, map = null, prevFile = null, base = null, closes = null, clock = () => Date.now(), now = Date.now(), budgetMs = PP_BUDGET_MS, gapMs = PP_GAP_MS, callMs = PP_CALL_MS, maxReq = PP_MAX_REQ, scan = true, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+export async function collectPrePost({ mode = "after", get, post = null, date, hm, prevDay = null, map = null, prevFile = null, base = null, closes = null, clock = () => Date.now(), now = Date.now(), budgetMs = PP_BUDGET_MS, gapMs = PP_GAP_MS, callMs = PP_CALL_MS, maxReq = PP_MAX_REQ, scan = true, dupSlot = !process.argv.includes("--force"), sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const t0 = clock(), end = t0 + budgetMs, errors = []; let n = 0, refused = "", cut = "";
   const call = async (tag, u, fn = get, gap = gapMs, soft = false) => { // soft = 거절(401·403·429)이어도 실행 전체를 멈추지 않음(야후 · 9.29-203c)
     if (refused || cut) return null;
@@ -176,6 +177,8 @@ export async function collectPrePost({ mode = "after", get, post = null, date, h
   const bad = (reason) => ({ ok: false, reason, refused, file: null, base, baseChanged: false, requests: n, ms: clock() - t0, errors });
   if (!PP_WINDOW[mode]) return bad("모르는 종류 " + mode);
   const pm = prevFile && prevFile[mode] && prevFile[mode].date === date ? prevFile[mode] : null;
+  /* 207 같은 5분 칸 중복 0: prevFile = 수집기가 방금(저장 직전 단계) 읽은 최신 파일(워크플로 checkout 판 아님 · collect-pre 묶음은 한 번에 하나) · 같은 날 같은 5분 칸이면 요청 0·저장 0 · --force 면 안 막음 */
+  if (mode === "pre" && dupSlot && pm && ppSlot5(pm.at) !== null && ppSlot5(pm.at) === ppSlot5(hm)) return bad("같은 5분 칸 이미 저장됨(" + pm.at + ") — 건너뜀");
   // 오늘 값인지 먼저(순위 주소에는 날짜가 없음): 애프터 = 시장 요약의 대표 종목 거래 시각 · 프리 = 삼성전자 NXT 거래 시각
   const market = {}; let tradedAt = null, ses = null;
   if (mode === "after") { const k = await call("시장 코스피", PP_MKT_URL("KOSPI")); market.KOSPI = mktOf(k); tradedAt = k && Array.isArray(k.enrollStocks) && k.enrollStocks[0] ? k.enrollStocks[0].localTradedAt : null; market.KOSDAQ = mktOf(await call("시장 코스닥", PP_MKT_URL("KOSDAQ"))); }

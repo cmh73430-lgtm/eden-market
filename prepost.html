@@ -195,6 +195,8 @@ input.autov { box-shadow: inset 0 0 0 2px var(--down-bg); border-color: var(--do
   const ek = (v) => (isN(v) ? (v >= 10000 ? (v / 10000).toFixed(1) + "조" : v >= 1 ? Math.round(v).toLocaleString("ko-KR") + "억" : "1억 미만") : NO);
   const ju = (v) => (isN(v) ? (Math.abs(v) >= 10000 ? (v / 10000).toFixed(1) + "만주" : v.toLocaleString("ko-KR") + "주") : NO);
   const sg = (v, f) => (isN(v) ? `<span class="${v > 0 ? "ppu" : v < 0 ? "ppd" : ""}">${v > 0 ? "+" : ""}${f(v)}</span>` : NO);
+  // 207 켜기 스위치(auto/prepost-switch.json · server/prepost.js ppOn 과 같은 뜻): 파일 없음 = 프리 끔 · 깨짐 = 끔 · 못 읽음 = 모름(글 안 붙임)
+  let SW, preOn = () => (SW === undefined ? null : !!SW && typeof SW === "object" && !Array.isArray(SW) && SW.pre === true);
   let LA = null, D = null, off = false, mode = mem("pp203m") || "auto", mk = mem("pp203k") || "KRX";
   const tag = (t, w) => `<span class="tg${w ? " w" : ""}">${t}</span>`;
   const tags = (x) => (x.halt ? tag("거래 정지", 1) : "") + (x.mg === 1 ? tag("관리 종목", 1) : x.mg ? tag("주의 표시", 1) : "") + (x.thin ? tag("얇음", 1) : "") + (x.stall ? tag("새 거래 없음", 1) : "") + (x.only ? tag("거래소만") : "");
@@ -231,9 +233,9 @@ input.autov { box-shadow: inset 0 0 0 2px var(--down-bg); border-color: var(--do
     const k = m === "pre" ? "NXT" : mk; document.querySelectorAll("#mkts button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k));
     const r = D && D[m], b = r && r.markets ? r.markets[k] : null, f = fresh(r, b, m), nm = m === "pre" ? "프리" : "애프터", kn = k === "KRX" ? "거래소" : "NXT";
     const next = nextOpen();
-    $("st").innerHTML = `<span class="ppl ${f.k}">${f.t}</span><b>${nm} · ${kn}</b>` + (b ? `<span>${esc(r.date.slice(5))} ${esc(b.at)} 값</span><span>${esc(f.x || "")}</span>` + (b.kept ? tag("이번엔 못 받아 앞 값", 1) : "") : `<span>받은 값 ${NO}</span>`) + (m === "pre" ? tag("시험 중", 1) + `<span>NXT 만(거래소는 프리장 없음) · 하루만 재 본 값 · 작은 대금은 약</span>` : "") + (off ? tag(b ? "연결 안 됨 · 마지막으로 받은 값" : "연결 안 됨", 1) : "") + `<small>${next}${m === "pre" ? (b ? "" : " · 프리장은 아직 자동으로 받지 않아요") : " · 자료는 16:00부터 5분마다"}</small>`;
+    $("st").innerHTML = `<span class="ppl ${f.k}">${f.t}</span><b>${nm} · ${kn}</b>` + (b ? `<span>${esc(r.date.slice(5))} ${esc(b.at)} 값</span><span>${esc(f.x || "")}</span>` + (b.kept ? tag("이번엔 못 받아 앞 값", 1) : "") : `<span>받은 값 ${NO}</span>`) + (m === "pre" ? tag("시험 중", 1) + `<span>어제 15:30 대비</span><span>NXT 만(거래소는 프리장 없음) · 이틀(12-04·12-08)만 재 본 값 · 작은 대금은 약</span>` : "") + (off ? tag(b ? "연결 안 됨 · 마지막으로 받은 값" : "연결 안 됨", 1) : "") + `<small>${next}${m === "pre" ? (b ? "" : preOn() === true ? " · 프리장은 평일 08:05~08:50 5분마다 받아요" : preOn() === false ? " · 프리장 수집은 꺼져 있어요" : "") : " · 자료는 16:00부터 5분마다"}</small>`;
     const B = $("body"); B.className = f.k === "old" ? "ppold" : "";
-    if (!b) { B.innerHTML = card(nm + " 자료", kn, none(m === "pre" ? "없음 · 시험 중 (프리장 수집은 아직 켜지 않음)" : "없음 · 16:00 뒤 첫 자료부터 채워져요"), 1) + (m === "after" ? oldBox() : ""); return; }
+    if (!b) { B.innerHTML = card(nm + " 자료", kn, none(m === "pre" ? (preOn() === true ? "없음 · 시험 중 (오늘 프리 자료 아직 없음 · 08:05부터 5분마다)" : preOn() === false ? "없음 · 시험 중 (프리장 수집 꺼짐)" : "없음 · 시험 중") : "없음 · 16:00 뒤 첫 자료부터 채워져요"), 1) + (m === "after" ? oldBox() : ""); return; }
     const dayN = b.basis === "day", vn = dayN ? "하루 합계" : "대금", vs = dayN ? "대금 = 하루 합계(시작 값을 못 받음)" : `대금 = ${esc(b.startAt)} 뒤에 늘어난 값`;
     const thinT = `${b.floor}억 미만은 뺌(시험 중)`;
     const cv = b.cov || { n: 0, of: 0, ok: false }, ca = b.covA || cv, cvT = (c, w) => `<p class="ppm">${w} ${c.of}종목 중 15:30 종가 있는 ${c.n}종목으로 계산</p>`, big = `${dayN ? "하루" : m === "pre" ? "프리" : "저녁"} ${b.floor}억↑ 받은`;
@@ -261,6 +263,8 @@ input.autov { box-shadow: inset 0 0 0 2px var(--down-bg); border-color: var(--do
   async function pull() {
     let j = null; try { j = await get(RAW + "prepost.json?t=" + Date.now()); } catch (e) { try { j = await get(CDN + "prepost.json"); } catch (e2) {} }
     if (j && j.v === 1) { D = j; off = false; mem("pp203d", JSON.stringify(j)); } else { off = true; if (!D) { try { D = JSON.parse(mem("pp203d") || "null"); } catch (e) {} } }
+    const sw = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (r.status === 404) return null; if (!r.ok) throw new Error("HTTP " + r.status); try { return await r.json(); } catch (e) { return false; } };
+    try { SW = await sw(RAW + "prepost-switch.json?t=" + Date.now()); } catch (e) { try { SW = await sw(CDN + "prepost-switch.json"); } catch (e2) {} }
     try { const a = await get(RAW + "live-after.json?t=" + Date.now()); if (a && a.date) LA = a; } catch (e) { try { const a = await get(CDN + "live-after.json"); if (a && a.date) LA = a; } catch (e2) {} }
     paint();
   }
