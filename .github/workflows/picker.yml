@@ -45,6 +45,7 @@ jobs:
           git add auto/observe/track-picks.json 2>/dev/null || true  # 9.29-193 검색기 A·B 수익률 추적(D+1~D+20 · B 날짜별 걸린 수·조건별 탈락) · 따로 add
           git add auto/observe/track-lead4.json 2>/dev/null || true  # 9.29-193 ④ 칸 대장주 수익률 추적 · 따로 add
           git add auto/observe/track-ob3.json 2>/dev/null || true  # 9.29-194 호가 확인 3번(15:00·15:05 수시 · 15:20 판정 회차 · 날짜별) · 따로 add
+          git add auto/observe/main3-shadow.json 2>/dev/null || true  # 209 R3 합산 메인 · R1~R5·칸 혼자·검색기 기존 날짜별 그림자 채점 · 따로 add
           if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
           git commit -q -m "검색기 $(TZ=Asia/Seoul date +%F) ${IN_SLOT:-$(TZ=Asia/Seoul date +%H:%M)}"
           for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*5)); done
