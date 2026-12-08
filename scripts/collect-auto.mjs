@@ -43,7 +43,7 @@ import upbit from "../server/sources/upbit.js";
 import kis from "../server/sources/kis.js";
 import { kiwoomFlows, kwMask, kwText, kwKeys, kwFromHome, kwMarketFromHome, kwMarketText, KW_HOME_FILE } from "../server/sources/kiwoom.js"; /* 9.29-111 원장 [2343] ②안 키움 장중 수급(키 = env KIWOOM_APP_KEY·KIWOOM_APP_SECRET · 없으면 건너뜀 · 토큰 출력 0 · Actions 면 ::add-mask::) */
 import tradingview from "../server/sources/tradingview.js";
-import { trialStep, trialText } from "../server/trial162.js"; /* 9.29-162 원장 [집2668] 장 초반 식별 시험 기록 */
+import { trialStep, trialText } from "../server/trial162.js"; /* 9.29-162 원장 [집2668] 장 초반 식별 시험 기록 */ import { collectRankN, rankNKeep, rankNRun, rankNText } from "../server/rank-multi.js"; /* 206 순위 묶음(새 방법 · 시험 중 · 같은 줄에 둠 = 아래 행 번호 그대로) */
 
 const arg = (name, def) => { const a = process.argv.find((x) => x.startsWith("--" + name + "=")); return a ? a.slice(name.length + 3) : def; };
 const has = (name) => process.argv.includes("--" + name);
@@ -217,9 +217,11 @@ if (when === "live") {
   console.log("후보:", (live.candidates || []).map((c) => `${c.name}${c.alias.length ? "=" + c.alias.join("=") : ""} 단계${c.step} [${c.stocks.join(",")}]`).join(" / "));
   console.log(news2Text(live));
   if (!live.wait && (!live.themes || !live.themes.length) && !live.short) { console.error("주도 테마를 못 골랐음 — live.json 은 지난 값 그대로"); process.exit(1); }
+  /* 206 순위 묶음(새 방법 · 시험 중 · server/rank-multi.js): 09:30↑ 회차만 · 거래대금·상승률·검색 상위 6요청(시간 한도 20초) · 실패면 이 칸만 직전 값(old) 또는 「받기 실패」 · A·B·C 선정·저장 무변 */
+  if (!live.wait) { try { live.rankN = rankNKeep(await collectRankN({ get: nvGet, map: tmap.map, at: live.at }), pl && pl.date === date ? pl.rankN : null); console.log(rankNText(live.rankN)); } catch (e) { console.log("새 방법(순위 묶음) 건너뜀:", String((e && e.message) || e).slice(0, 120)); } }
   { const it = live.intra, old = pl && Array.isArray(pl.intraRuns) ? pl.intraRuns : []; /* 9.29-109 원장 [2298] 장중 재판정 5분마다: 회차(외인 선물 · 현물 외인·기관 · 프로그램) 이어 쌓기 · 최근 12 */
     live.intraRuns = it && it.at ? old.filter((x) => x.at !== it.at).concat([intraRunOf(live)]).slice(-12) : old; } /* 9.29-146 [집2586] 회차 한 줄 = server/auto.js intraRunOf(예전 f·sf·si·pg 그대로 + 코스피·코스닥 등락률 k·q · 주도 테마 위 3 t · 요청 +0) */
-  { const r0 = abRunOf(live), old = pl && Array.isArray(pl.abRuns) ? pl.abRuns : []; live.abRuns = r0 && !live.wait ? old.filter((x) => x.at !== r0.at).concat([r0]).slice(-AB_RUNS_MAX) : old; /* 9.29-108 원장 [2287] 장중 회차 A·B 이어 쌓기(오늘 live.json · 마감 뒤 채점) */
+  { const r0 = rankNRun(abRunOf(live), live.rankN) /* 206 회차 기록에 새 칸 rn·rnx 만 더함(15:20 회차 위 3 = 나중 비교용) */, old = pl && Array.isArray(pl.abRuns) ? pl.abRuns : []; live.abRuns = r0 && !live.wait ? old.filter((x) => x.at !== r0.at).concat([r0]).slice(-AB_RUNS_MAX) : old; /* 9.29-108 원장 [2287] 장중 회차 A·B 이어 쌓기(오늘 live.json · 마감 뒤 채점) */
     console.log(`B 방식(거래대금 상위 ${live.rankB ? live.rankB.n : 0}): ${live.rankB ? live.rankB.themesB.map((t) => t.name + " " + t.n).join(" / ") : "없음"} · A: ${(live.themes || []).map((t) => t.name).join(" / ")} · 회차 ${live.abRuns.length} · 선정 새 요청 0 · 표시 보강(테마 평균·평소×N · 9.29-147) 요청 ${live.rankB && typeof live.rankB.extraReq === "number" ? live.rankB.extraReq : 0} · 테마 평균 ${live.rankB ? live.rankB.themesB.map((t) => (typeof t.rate === "number" ? t.rate + "%" : "—")).join(" / ") : "없음"} · ${live.rankB ? live.rankB.ms : 0}ms`);
     const kwT = (live.themes || []).filter((t) => t.flow && t.flow.src).length; /* 9.29-111 */
     console.log(`C 방식(v7 테마수급 ∩ 수익률): ${live.rankC ? (live.rankC.themesC.length ? live.rankC.themesC.map((t) => `${t.name} 외인 ${t.foreign}억 · 기관 ${t.inst}억 · ${t.rate}%${t.tags.length ? "(" + t.tags.join("·") + ")" : ""}`).join(" / ") : "C " + live.rankC.none) : "없음"} · A 테마 중 키움 수급 붙음 ${kwT}/${(live.themes || []).length} · 선정 수급 키움 종목 ${live.kiwoom ? live.kiwoom.flowN : 0} · ④ 테마 수급 ${(live.themes || []).filter((t) => t.tflow).map((t) => `${t.name} 외인 ${t.tflow.foreign}억·기관 ${t.tflow.inst}억(${t.tflow.n}/${t.tflow.of}종목)`).join(" / ") || "없음"} · 주도주 수급 키움 ${(live.themes || []).flatMap((t) => t.slots || []).filter((x) => x.flow && x.flow.src === "kiwoom").length}종목`); } // 선정 실패(구성표·순위 못 받음)면 저장 안 함 · 09:30 전(wait)·완화 끝까지 0개(short)는 그대로 저장

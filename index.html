@@ -920,6 +920,8 @@ body.simple #usList .ugbox.open .urow.usb { display: grid; }
 .pfr.pfe { grid-template-columns: 64px minmax(0, 1fr); } .pfr.pfe .pfs { grid-column: auto; }
 .pfmore { margin: 6px 0; font-size: 13px; } .pfmore > summary { cursor: pointer; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .pfsp { margin: 6px 0; display: grid; gap: 2px; font-size: 13px; overflow-wrap: anywhere; } .pfsp b { font-size: 12px; } .pfsp small { font-size: 12px; color: var(--muted); } .pfsp .up { color: var(--up); font-weight: 600; } .pfsp .dn { color: var(--down); font-weight: 600; } .pfsp .wn, .pkthemes .wn { color: var(--a); }
+/* 206 B 칸 안 두 분류 머리(12px) · 새 방법 위 점선 */
+.topld .tlsub { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 2px 0 4px; overflow-wrap: anywhere; } .topld .tlsub.tlsubn { margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--line); } .topld .tll .tlndef { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 /* 9.29-198 ④ 같은 줄 모양(.t4): 순위 | 이름 | 등락률 | 거래대금 — 모든 칸·모든 카드 같은 칸 폭 · 숫자 폭 고정 · 12px 이상 · 예전 줄 = 자세히 안(.t4old) */
 .topld .t4sum { margin: 4px 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--note); } .topld .t4sum .t4k { font-size: 12px; color: var(--muted); } .topld .t4sum .t4k em { font-style: normal; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .topld .t4sum .t4b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 2px; } .topld .t4sum .t4b b { font-size: 18px; overflow-wrap: anywhere; } .topld .t4sum .t4b small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; } .topld .t4sum .t4no { font-size: 15px; }
@@ -1687,7 +1689,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     <div id="topLeadSum" hidden></div> <!-- 9.29-198 맨 위 요약: A·B 둘 다 고른 테마 -->
     <div class="tlcols" id="topLeadCols"> <!-- 9.29-112 원장 [집2351][집2352] ④ 실시간 카드 = 왼쪽 칸 A(테마 기준) 3개 · 오른쪽 칸 B(거래대금 상위 겹침) 3개 · 실시간 카드에서만 두 칸(.ab2) · 마감 카드·빈 카드는 예전 한 칸 그대로 -->
       <div class="tlcol tlcola"><b class="tlch" id="topLeadHA" hidden>A 급등주 몰린 테마<span class="hitp" id="hitA"></span><span class="hitp erl" id="earlyA" hidden>초반 값</span></b><ol class="tll" id="topLeadList"></ol></div>
-      <div class="tlcol tlcolb" id="topLeadColB" hidden><b class="tlch">B 돈 몰린 테마<span class="hitp" id="hitB"></span></b><ol class="tll tllb" id="topLeadListB"></ol></div>
+      <div class="tlcol tlcolb" id="topLeadColB" hidden><b class="tlch">B 돈 몰린 테마<span class="hitp" id="hitB"></span></b><ol class="tll tllb" id="topLeadListB"></ol><b class="tlsub tlsubn">새 방법(순위 묶음 · 시험 중)</b><ol class="tll tlln" id="topLeadListN"></ol></div> <!-- 206 B 칸 안 두 분류: 기존 = rankB(머리 「기존(거래대금 상위 50)」은 paintColN 이 B 목록 앞에 붙임 · 옛 틀 글자 그대로) · 새 방법 = live.json rankN(server/rank-multi.js) -->
       <div class="tlcol tlcolc" id="topLeadColC" hidden><b class="tlch">C 종합 기준<span class="hitp" id="hitC"></span> <small>거래대금 배수·대장·재료·며칠째</small></b><ol class="tll tllc" id="topLeadListC"></ol></div> <!-- 9.29-191 세 번째 칸 C = 검색기 picks.json shadowThemes(새 기준) -->
       <div class="tlcol tlcold" id="topLeadColD" hidden><b class="tlch">D 수급 기준<span class="hitp" id="hitD"></span> <small>외인+기관·등락 상위 겹침</small></b><ol class="tll tllc" id="topLeadListD"></ol></div> <!-- 9.29-151 원장 [집2617] 세 번째 칸 C = live.json rankC.themesC · ④ 실시간 카드에서만 -->
     </div>
@@ -5779,7 +5781,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   function tmoreHtml(key, label, inner) { return `<details class="tmore" data-tl="${esc(key)}"${TL_OPEN.has(key) ? " open" : ""}><summary>${esc(label)}</summary>${inner}</details>`; }
   function tmoreBind() { if (tmoreBind.h) return; const ul = $("topLeadList"); if (!ul) return; tmoreBind.h = 1;
     ul.addEventListener("toggle", (e) => { const d = e.target; if (!d || !d.classList || !d.classList.contains("tmore")) return; const k = d.dataset.tl || ""; if (d.open) TL_OPEN.add(k); else TL_OPEN.delete(k); alignStocks(); }, true);
-    const ub = $("topLeadListB"); if (ub) ub.addEventListener("toggle", (e) => { const d = e.target; if (!d || !d.classList || !d.classList.contains("tmore")) return; const k = d.dataset.tl || ""; if (d.open) TL_OPEN.add(k); else TL_OPEN.delete(k); alignStocks(ub); }, true); } /* 펼친 테마 기억(1분 갱신에도 안 접힘) · 펼칠 때 칸 너비 다시 · 9.29-125 [집2444] B 칸 「자세히」도 같은 기억·칸 너비(그 칸 안) */ /* 펼친 테마 기억(1분 갱신에도 안 접힘) · 펼칠 때 칸 너비 다시 */
+    const ub = $("topLeadListB"); if (ub) ub.addEventListener("toggle", (e) => { const d = e.target; if (!d || !d.classList || !d.classList.contains("tmore")) return; const k = d.dataset.tl || ""; if (d.open) TL_OPEN.add(k); else TL_OPEN.delete(k); alignStocks(ub); }, true); const un = $("topLeadListN"); if (un) un.addEventListener("toggle", (e) => { const d = e.target; if (!d || !d.classList || !d.classList.contains("tmore")) return; const k = d.dataset.tl || ""; if (d.open) TL_OPEN.add(k); else TL_OPEN.delete(k); }, true); /* 206 새 방법 칸 「자세히」 기억 */ } /* 펼친 테마 기억(1분 갱신에도 안 접힘) · 펼칠 때 칸 너비 다시 · 9.29-125 [집2444] B 칸 「자세히」도 같은 기억·칸 너비(그 칸 안) */ /* 펼친 테마 기억(1분 갱신에도 안 접힘) · 펼칠 때 칸 너비 다시 */
   // 9.29-98 원장 [1815] "칸 깨짐": 중계 /live-themes 덮기는 지수를 {value, close, amount, time} 로만 줌(전일 종가 없음) → 같은 날 수집기 live.json 의 kospi/kosdaq.prev(2자리)를 기억해 합친다 · 날짜가 다르면 안 씀
   let LIVE_PREV = null, livePrevTried = "";
   function livePrevMemo(l) { if (!l || !l.date || (l.fresh && l.fresh.overlay)) return; const p = { date: l.date }; let any = false; ["kospi", "kosdaq"].forEach((k) => { if (l[k] && typeof l[k].prev === "number") { p[k] = l[k].prev; any = true; } }); if (any) LIVE_PREV = p; }
@@ -6003,7 +6005,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       if (sc) { sc.textContent = txt; sc.hidden = !txt; } }
     { const ea = $("earlyA"); if (ea) ea.hidden = !(L.early && !stale); } /* 9.29-192 09:30~10:00 회차 = 「초반 값」 */
     if (L.regPart && typeof L.regPart.left === "number") $("topLeadList").insertAdjacentHTML("beforeend", `<li class="tlbx tlpass"><small>일부 미보정 — 정규장 값(15:30)으로 다시 잰 종목 상한 ${esc(String(L.regPart.max || 140))}개 · 남은 ${esc(String(L.regPart.left))}종목은 장 뒤 값</small></li>`); /* 9.29-192 */
-    abCols(true); paintColB(BR, { pc, eok, fl: !stale, mk: true, g: GR.b, held: (t) => tuHeldOf(L, "b", t) }); paintColC(pkNow(), kstDate()); shPull(); paintColD(L, { pc, eok, held: (t) => tuHeldOf(L, "c", t) }); // 9.29-112 [집2352] 오른쪽 칸 B(거래대금 상위 겹침) · A 와 같은 회차·같은 갱신(paintTopLive 가 그릴 때마다)
+    abCols(true); paintColB(BR, { pc, eok, fl: !stale, mk: true, g: GR.b, held: (t) => tuHeldOf(L, "b", t) }); paintColC(pkNow(), kstDate()); shPull(); paintColD(L, { pc, eok, held: (t) => tuHeldOf(L, "c", t) }); paintColN(L); /* 206 B 칸 안 「새 방법(순위 묶음 · 시험 중)」 */ // 9.29-112 [집2352] 오른쪽 칸 B(거래대금 상위 겹침) · A 와 같은 회차·같은 갱신(paintTopLive 가 그릴 때마다)
     paintRef(L.ref || null, rule140(L) ? "" : L.short || "", !rule140(L)); /* 새 기록 = 목록 끝 passLi 로 */ // 9.29-100 [1845] ④ 참고 한 줄 · 완화 끝까지 모자란 날 이유
     paintFreq(null); /* 9.29-102 단골 칸은 마감 카드에서만 */
     paintClosingBet(); // 9.29-100 [1864] ③ 종가배팅 숫자 칸(실시간 후보)
@@ -6144,6 +6146,21 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   /* 9.29-191 C 칸 원천 받기: 검색기 카드가 닫혀 있어도 ④ 실시간 카드가 그릴 때 picks.json 을 받음(1분에 한 번 · 실패면 옛 값) */
   let SH_AT = 0; function pkNow() { try { return PICKS; } catch (e) { return null; } } /* 첫 그림이 PICKS 선언보다 먼저여도 안전 */
   async function shPull() { try { const now = Date.now(); if (now - SH_AT < 60000) return; SH_AT = now; const j = await pubGet(PUB_RAW + "picks.json"); if (j && j.date) { PICKS = j; paintColC(PICKS, kstDate()); } } catch (e) {} }
+  /* 206 디렉터 2026-12-08: ④ B 칸 안 두 번째 분류 「새 방법(순위 묶음 · 시험 중)」 — 원천 = live.json rankN(수집기 server/rank-multi.js · 거래대금·상승률·검색 상위 중 두 곳↑ 든 오른 종목으로 테마 묶음 · 한 종목 한 테마) · 198 줄 모양(t4Row) 그대로 · 표시만(지어내기 0) · 「자세히」에 정의 한 줄
+     rankN 없음(206 전 기록) = 「다음 회차부터」 · 받기 실패·겹친 테마 없음 = 수집기 문구 · 실패 회차 = 직전 값 + 「직전 값」 꼬리 */
+  const RANKN_DEF_TXT = "새 방법(시험 중): 거래대금 상위·상승률 상위·검색 상위 중 두 곳↑에 든 오른 종목으로 테마를 묶음(한 종목 한 테마) · 대장 = 든 목록 많은 순 → 거래대금 큰 순";
+  function paintColN(L) {
+    const ul = $("topLeadListN"); if (!ul) return;
+    { const ub = $("topLeadListB"), pv = ub && ub.previousElementSibling; if (ub && !(pv && pv.classList && pv.classList.contains("tlsub"))) ub.insertAdjacentHTML("beforebegin", `<b class="tlsub">기존(거래대금 상위 50)</b>`); } /* 첫 분류 머리 = B 목록 앞(틀 글자 무변) */
+    const R = L && L.rankN, xs = R && Array.isArray(R.themesN) ? R.themesN.filter((t) => t && t.name).slice(0, 3) : [];
+    if (!xs.length) { ul.innerHTML = `<li class="tlbx"><small>${esc(!R ? "다음 회차부터" : R.none || "겹친 테마 없음")}</small></li>`; return; }
+    const isN = (v) => typeof v === "number" && isFinite(v), c = (v) => (v > 0 ? "p" : v < 0 ? "n" : ""), pc = (v) => (v > 0 ? "+" : "") + v + "%", lab = (l) => String(l || "").split("").map((k) => ({ v: "거래대금", u: "상승률", s: "검색" })[k]).filter(Boolean).join("·");
+    ul.innerHTML = xs.map((t, i) => {
+      const st = (Array.isArray(t.stocks) && t.stocks.length ? t.stocks : [t.lead]).filter((x) => x && x.name), ld = st[0] || null, al = (Array.isArray(t.alias) ? t.alias : []).filter((x) => typeof x === "string" && x.trim());
+      const info = [isN(t.n) ? "겹친 종목 " + t.n + "개" : "", ld ? "대장 " + ld.name + (ld.l ? " (" + lab(ld.l) + ")" : "") : ""].filter(Boolean).join(" · ");
+      return t4Row(`<li class="tl2 tlb tlrn"><span class="rk">${i + 1}</span><span class="tn">${esc(t.name)}<span class="tsum">${info ? `<small>${esc(info)}</small>` : ""}${al.length ? `<small class="tal">같이 묶음: ${esc(al.join(" · "))}</small>` : ""}<small class="tlndef">${esc(RANKN_DEF_TXT)}</small></span></span>${isN(t.rate) ? `<span class="rt ${c(t.rate)}">${esc(pc(t.rate))}<small class="rtn">겹친 종목 평균</small></span>` : `<span class="rt"></span>`}</li>`, { n: i, name: t.name, rate: t.rate, unit: isN(t.rate) ? "겹친 종목 평균" : "", key: "n:" + t.name, tags: [R.old ? "직전 값" : ""], rows: t4Pick(st) });
+    }).join("") + (R.old ? `<li class="tlbx"><small>이번 회차 받기 실패 · ${esc(R.at || "")} 값</small></li>` : "");
+  }
   /* 9.29-125 원장 [집2444] "a랑 표시 똑같이": B 줄 = A 줄과 같은 구성 — 순위 | 이름 + 작은 한 줄(겹친 종목 n개 · +10%↑ m개 · 대장 ○○ · A·B 같음) | 등락률(겹친 종목 평균) | 접힌 종목 3줄(tqRow · ★대장 · 위험 표시 · 외인·기관) | 「자세히」 = 종목 칸(stockLineHtml · 꼬리표 stockBadges · % 오른쪽)
      종목 = rankBRows slots(겹친 종목 거래대금 위 3개 · 순서만 등락률 순 · 순위 꼬리 = 거래대금 순) · 옛 파일(codes·top 없음) = 예전처럼 이름 · n종목 겹침만 · 선정·판정(rankBOf) 무변 · o.fl = ④ 장중만 외인·기관(A 와 같은 조건) · o.kp = 「자세히」 기억 키 앞머리 */
   function paintColB(BR, o, to) {
