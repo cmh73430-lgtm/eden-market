@@ -35,7 +35,7 @@ import { slotRun, slotText, morningEarly, onTimeBlock, closeAtFor, mergeRuns, AB
 import { ldsDupDays, ldsLatestA } from "../shared/leaders-score.js";
 import { CAUTION_FILE, CAUTION_KEEP, loadCautions, tagAvoidAll, avoidText } from "../server/caution.js";
 import { collectForward, fwdText, fwdShouldSave, FWD_FILE, FWD_BUDGET_MS } from "../server/usforward.js"; /* 9.29-105 원장 [2132] ③ 미국장 테마 전진 기록 */
-import { collectAfter, afterText, afterDue, afterLeadMap, AFTER_KEY, AFTER_BUDGET_MS, AFTER_MORNING_FROM, AFTERLIVE_FILE, AFTERLIVE_BUDGET_MS, afterLiveWindow, afterLiveScan, afterLiveRecord, savedRecently } from "../server/after.js"; /* 9.29-107 저녁 애프터장 줄 */ import { collectPrePost, ppGet, barsCap, ppText, ppWindow, ppOn, PP_SWITCH_FILE, PP_FILE, PP_BASE_FILE } from "../server/prepost.js"; /* 9.29-203 프리·애프터 페이지(prepost.html) 자료 */
+import { collectAfter, afterText, afterDue, afterLeadMap, AFTER_KEY, AFTER_BUDGET_MS, AFTER_MORNING_FROM, AFTERLIVE_FILE, AFTERLIVE_BUDGET_MS, afterLiveWindow, afterLiveScan, afterLiveRecord, savedRecently } from "../server/after.js"; /* 9.29-107 저녁 애프터장 줄 */ import { collectPrePost, ppGet, barsCap, ppText, ppWindow, ppOn, PP_SWITCH_FILE, PP_FILE, PP_BASE_FILE, PP_WINDOW } from "../server/prepost.js"; /* 9.29-203 프리·애프터 페이지(prepost.html) 자료 */
 import { regularsOf, fcText } from "../server/forecast.js"; /* 9.29-102 원장 [1905] 단골 참고 줄 · 9.29-103 원장 [2003] 그림자 기록은 뺌(세기만 남김) */ /* 9.29-101 원장 [1884] S4 종배 피함 (거래소 공시 지난 거래일 목록 · 하루 1번) */
 import naver from "../server/sources/naver.js";
 import yahoo from "../server/sources/yahoo.js";
@@ -276,7 +276,7 @@ async function prepostStep(mode, { hm, map, closes = null, scan = true, rd }) {
 // 프리장 5분 수집 — 코드만 있음 · 부르는 예약·깨우기 없음(점검관 합격 + 배포 허락 뒤에만 켬)
 if (when === "prelive") {
   const hm = kstTime(now).slice(0, 5);
-  if (!has("force") && !ppWindow("pre", hm)) { console.log(`${hm} 프리장 시간 아님(07:55~08:55) — 건너뜀`); process.exit(0); }
+  if (!has("force") && !ppWindow("pre", hm)) { console.log(`${hm} 프리장 시간 아님(${PP_WINDOW.pre[0]}~${PP_WINDOW.pre[1]}) — 건너뜀`); process.exit(0); }
   const tm = await loadThemeMap();
   await prepostStep("pre", { hm, map: tm.map, rd: async (p) => { try { return await readPublic(p); } catch (e) { return null; } } });
   process.exit(0);
