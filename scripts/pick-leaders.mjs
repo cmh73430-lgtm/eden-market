@@ -233,7 +233,7 @@ let m3File = null;
 { const m3Prev = prevBiz(cal20[cal20.length - 1]); if (m3Prev && !closeByDate[m3Prev]) { const j = readJson(`auto/${m3Prev}.json`); if (j && j.close && Array.isArray(j.close.themes)) closeByDate[m3Prev] = j.close.themes; } /* 맨 앞 날의 R5 가점(전 거래일 정답)도 같은 셈 */
   const m3Old = readJson("auto/observe/main3-shadow.json"), m3OldBy = new Map(((m3Old && Array.isArray(m3Old.days)) ? m3Old.days : []).filter((x) => x && x.date).map((x) => [x.date, x]));
   const m3Rows = m3DaysOf({ days: cal20, abHist, runsBy, pickerHist: t1520, closeByDate, aliases: cfg.aliases || {}, prevOf: prevBiz, before: date });
-  for (const r of m3Rows) { const o = m3OldBy.get(r.date); if (o && o.close3) m3Fill(r, o.close3); } /* 게이트 209 1차 ①: 지난 마감 회차가 받은 값으로 100위 밖 빈 칸 채움 */
+  for (const r of m3Rows) { const o = m3OldBy.get(r.date); if (o && o.close3) m3Fill(r, o.close3, closeByDate[r.date] || null, m3Canon(cfg.aliases || {})); } /* 게이트 209 1차 ①: 지난 마감 회차가 받은 값으로 100위 밖 빈 칸 채움 · 211: 그 날 정답 close.themes 확정 뒤 = close3 각 칸 정답 값으로 바꿈(100위 밖만 19:30 유지 · 칸별 출처) */
   /* 게이트 209 1차 ①: 마감 회차(19:30)에 오늘 R3(15:20 회차 · live.json abRuns + 15:20 기록 C) 3테마의 종가 테마 평균 등락 = 이번 회차가 이미 받은 네이버 테마 목록(3쪽 · close.themes 1쪽과 같은 changeRate · 요청 새로 0) · 목록에 없으면 null(지어낸 값 0) */
   let m3Today = null;
   if (slot === "19:30") { const tr = lv && lv.date === date && Array.isArray(lv.abRuns) && lv.abRuns.length ? lv.abRuns : null; m3Today = m3DaysOf({ days: [date], abHist, runsBy: tr ? { [date]: tr } : {}, pickerHist: t1520, closeByDate: {}, aliases: cfg.aliases || {} })[0] || null;
