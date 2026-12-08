@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf, themes1520Of, themeHitScore, shadowThemesOf, colHitOf, themeTruthOf, runAtOf } from "../shared/picker.js";
 import { PB, obLevelsOf, streakUp, prevValueOf, resistanceOf, alignedOf, kkiOf, finOf, pickB, bonusOf, ma60Of, lightOf, ob3Bucket, ob3Rec, ob3Put, ob3Of } from "../shared/picker-b.js"; // 9.29-193 검색기 B(내 조건) · 194 신호등·호가 3번
 import { TRACK, holOf, retFill, trackCodes, trackSummary, splitSum, cmpAB, ovKey, streakKey, relaxKey, bonusKey, roleKey, pruneRows, markSkip, backfillA, lockKey, lightKey, ob3Key } from "../shared/track.js"; // 9.29-193 수익률 추적(A·B·④ 대장)
+import { m3DaysOf, m3Merge, m3Sum, m3Log, m3Fill, m3Canon } from "../shared/main3.js"; // 209 R3 합산 메인 · R1~R5·칸 혼자·검색기 기존 매일 그림자 채점(순수 함수 · 요청 0)
 import { tuThemesOf, tuMapOk, tuUpList, tuAlone, aloneKey, tuHeld, tuScore, TU, tuGrade, tuSame, CK, lockOf, leadOpen, chkOf, chkBrief, chkKey, chkItemKey } from "../shared/theme-use.js"; // 9.29-197 혼자 급등·겹침 등급·버틴 시간(표시·채점만 · 선정 무변)
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--([^=]+)(?:=(.*))?$/.exec(a); return m ? [m[1], m[2] ?? true] : [a, true]; }));
@@ -227,6 +228,18 @@ out.themeHit.cols = colHitOf({ abHist, pickerHist: t1520, closeByDate, aliases: 
 out.themeHit.colsLast = colHitOf({ abHist, pickerHist: t1520, closeByDate, aliases: cfg.aliases || {}, before: date, days: cal20 }); /* 비교용(옛 = 그날 마지막 회차 · 화면 안 씀) */
 out.themeHit.colsAt = Object.fromEntries(CK.HIT_AT.map((at) => { const x = colHitOf({ abHist, pickerHist: null, closeByDate, aliases: cfg.aliases || {}, before: date, days: cal20, at, runsBy }); return [at, { a: x.a, b: x.b, d: x.d }]; })); /* 198: 10:00·13:00·14:30 회차 테마의 마감 맞힘(자세히 안 · C 는 그 시각 기록 없음) */
 out.themeHit.use = tuScore({ runsBy, abHist, closeByDate, truthOf: themeTruthOf, runAt: runAtOf, aliases: cfg.aliases || {}, before: date, days: cal20 }); /* 9.29-197 2·3절 둘 다/한 칸만·버틴 시간별 맞힘(15:20 회차 · 같은 날 같은 테마 1번 · 최근 20거래일 · 새 요청 0) */
+/* 209 디렉터 객관식 「R3 합산 메인」: 15:20 회차(leaders-ab p1520 → 없으면 날짜 파일 abRuns) A·B·D + 15:20 기록 C·검색기 기존 → R1~R5 · 칸 혼자 · 검색기 기존을 날마다 같은 정답(마감 상위 10)으로 채점 · 「고른 3테마 그날 평균 등락」(close.themes rate) · 기존 필드 무변(새 필드 main3 · 새 파일 main3-shadow.json) · 오늘 뺌 */
+let m3File = null;
+{ const m3Prev = prevBiz(cal20[cal20.length - 1]); if (m3Prev && !closeByDate[m3Prev]) { const j = readJson(`auto/${m3Prev}.json`); if (j && j.close && Array.isArray(j.close.themes)) closeByDate[m3Prev] = j.close.themes; } /* 맨 앞 날의 R5 가점(전 거래일 정답)도 같은 셈 */
+  const m3Old = readJson("auto/observe/main3-shadow.json"), m3OldBy = new Map(((m3Old && Array.isArray(m3Old.days)) ? m3Old.days : []).filter((x) => x && x.date).map((x) => [x.date, x]));
+  const m3Rows = m3DaysOf({ days: cal20, abHist, runsBy, pickerHist: t1520, closeByDate, aliases: cfg.aliases || {}, prevOf: prevBiz, before: date });
+  for (const r of m3Rows) { const o = m3OldBy.get(r.date); if (o && o.close3) m3Fill(r, o.close3); } /* 게이트 209 1차 ①: 지난 마감 회차가 받은 값으로 100위 밖 빈 칸 채움 */
+  /* 게이트 209 1차 ①: 마감 회차(19:30)에 오늘 R3(15:20 회차 · live.json abRuns + 15:20 기록 C) 3테마의 종가 테마 평균 등락 = 이번 회차가 이미 받은 네이버 테마 목록(3쪽 · close.themes 1쪽과 같은 changeRate · 요청 새로 0) · 목록에 없으면 null(지어낸 값 0) */
+  let m3Today = null;
+  if (slot === "19:30") { const tr = lv && lv.date === date && Array.isArray(lv.abRuns) && lv.abRuns.length ? lv.abRuns : null; m3Today = m3DaysOf({ days: [date], abHist, runsBy: tr ? { [date]: tr } : {}, pickerHist: t1520, closeByDate: {}, aliases: cfg.aliases || {} })[0] || null;
+    if (m3Today && tList.length) { const cn = m3Canon(cfg.aliases || {}), by = new Map(); for (const t of tList) if (typeof t.rate === "number" && isFinite(t.rate) && !by.has(cn(t.name))) by.set(cn(t.name), t.rate); const nm3 = m3Today.picks.R3; m3Fill(m3Today, { names: nm3, rates: nm3.map((nm) => (by.has(nm) ? by.get(nm) : null)), at: hm, src: "네이버 테마 목록 " + tPages.length + "쪽 " + tList.length + "개" }); } }
+  out.main3 = { rule: "R3 무게 순위 합(C 1.5 · A 1.2 · B 1.0 · D 0.6) · 시험 중", at: "15:20", sum: m3Sum(m3Rows), log: m3Log(m3Rows, 20), ...(m3Today ? { today: m3Today.close3 } : {}) };
+  if (!isLive) m3File = m3Merge(m3Old, m3Today ? m3Rows.concat([m3Today]) : m3Rows); }
 /* 9.29-197 3절 C 칸 버틴 시간: 회차 기록(picks-themes 오늘 runs)에 C 위 3 이름(c3)을 남겨 다음 회차가 셈 · 19:30 은 15:20 뒤 빈 구간이라 안 씀 */
 { const day = tRec.days[date], me = day && Array.isArray(day.runs) ? day.runs.find((x) => x.at === hm) : null;
   for (const t of (out.shadowThemes || []).slice(0, 3)) { const g = tList.find((x) => x.name === t.name); if (!g) continue; if (typeof g.rate === "number") t.rate = g.rate; t.mates = (tDetail[g.no] || []).filter((x) => x.code !== (t.lead && t.lead.code) && typeof x.rate === "number").sort((a, b) => b.rate - a.rate).slice(0, 2).map((x) => ({ name: x.name, rate: x.rate, valueEok: x.value })); } /* 198 C 칸도 같은 줄 모양(테마 평균 · 종목 2개 · 이미 받은 값) */
@@ -420,6 +433,7 @@ writeJson("auto/picks.json", out); if (!isLive) writeJson("auto/observe/picks-lo
 if (slot === "15:20") writeJson("auto/observe/picks-1520.json", rec1520Of({ date, at: hm, obMin: r.obMin, obRatio: r.obRatio, stocks, thin: r.thin })); // 게이트 r1 2: 19:30 이 읽을 15:20 호가 기록(하나만 · date 칸으로 같은 날 확인)
 writeJson("auto/observe/picker-codes.json", codeCache);
 if (slot === "15:20" && t1520 && t1520.days && t1520.days.length) writeJson("auto/observe/picks-themes-1520.json", t1520); // 9.29-189 15:20 주도 테마 날짜별 기록
+if (m3File) writeJson("auto/observe/main3-shadow.json", m3File); // 209 R1~R5·칸 혼자·검색기 기존 날짜별 그림자 채점(15:20·19:30 회차만)
 if (!isLive) { writeJson("auto/observe/track-picks.json", trk); writeJson("auto/observe/track-lead4.json", tl4); }
 if (ob3Put1 && ob3File) writeJson("auto/observe/track-ob3.json", ob3File); // 9.29-194 호가 확인 3번(15:00·15:05 수시 · 15:20 판정 회차 · 날짜별) // 9.29-193 검색기 A·B · ④ 대장 수익률 추적(15:20·19:30 회차만)
 writeJson("auto/observe/picks-themes.json", tRec); // 9.29-187 A7: 회차별 본 종목·테마별 개수(검증용 · 지난 날 요약만) // 게이트 185 r2: 주석 안으로 들어가 저장 안 되던 것 되돌림(모든 회차 저장)
