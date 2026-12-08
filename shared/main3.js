@@ -49,12 +49,25 @@ export function m3RateOf(names, closeThemes, canon = m3Canon()) {
   return { rates, n: got.length, avg: got.length ? m3R2(got.reduce((a, x) => a + x, 0) / got.length) : null };
 }
 // 마감 회차(검색기 19:30)가 직접 받은 R3 3테마 종가 테마 평균 등락(close3 = { names, rates, at, src }) 로 빈 값 채움 · 같은 이름만(R3 가 다르면 안 씀) · close.themes 값이 있으면 그 값 먼저(같은 자료) · 지어낸 값 0
-export function m3Fill(row, close3) {
+// 211 디렉터 「고쳐」: 19:30 값은 저녁 동안 움직임(12-08 19:30 2.78·3.74·8.05 ↔ 20:20 정답 2.70·3.80·7.66) → 다음 날 채점(그 날 close.themes 확정 뒤) 때 close3 각 칸 = 정답 값으로 바꿈
+//   정답 100위 안에 없는 테마만 19:30 값 유지 · 칸별 출처 close3.from / row.rateFrom = "정답" | "19:30" | null(둘 다 없음) · 처음 19:30 값은 close3.was 에 그대로 보관(원자료 · 덮지 않음)
+//   closeThemes = 그 날 정답 close.themes(있으면 close3 이름마다 직접 찾음 · 없으면 row 의 정답 칸 값) · 정답 전(row.res 없음) = 19:30 값 그대로 · 출처 "19:30"
+const m3Ok = (v) => typeof v === "number" && isFinite(v);
+export function m3Fill(row, close3, closeThemes = null, canon = m3Canon()) {
   if (!row || !close3 || !Array.isArray(close3.names) || !Array.isArray(close3.rates)) return row;
-  row.close3 = close3;
-  if (!row.res || !row.res.R3 || !row.picks || !Array.isArray(row.picks.R3)) return row;
-  const rates = row.picks.R3.map((nm, i) => { const old = Array.isArray(row.rates) ? row.rates[i] : null; if (typeof old === "number") return old; const j = close3.names.indexOf(nm), v = j >= 0 ? close3.rates[j] : null; return typeof v === "number" && isFinite(v) ? v : null; }), got = rates.filter((x) => x !== null);
-  row.rates = rates; row.res.R3.n = got.length; row.res.R3.avg = got.length ? m3R2(got.reduce((a, x) => a + x, 0) / got.length) : null;
+  const was = close3.names.map((_, i) => { const w = Array.isArray(close3.was) ? close3.was[i] : null, v = close3.rates[i], f = Array.isArray(close3.from) ? close3.from[i] : "19:30"; return m3Ok(w) ? w : f === "19:30" && m3Ok(v) ? v : null; }); // 처음 19:30 값(원자료 · 정답으로 바꾼 칸의 값은 넣지 않음)
+  const has = !!(row.res && row.res.R3 && row.picks && Array.isArray(row.picks.R3));
+  // 정답 값(줄에 원래 있던 정답 칸 · 19:30 로 채운 칸은 정답 아님)
+  const rowTruth = (nm) => { if (!has) return null; const i = row.picks.R3.indexOf(nm); if (i < 0 || !Array.isArray(row.rates)) return null; const f = Array.isArray(row.rateFrom) ? row.rateFrom[i] : "정답"; return f === "정답" && m3Ok(row.rates[i]) ? row.rates[i] : null; };
+  const tr = Array.isArray(closeThemes) ? m3RateOf(close3.names, closeThemes, canon).rates : null;
+  const cT = close3.names.map((nm, i) => (tr && m3Ok(tr[i]) ? tr[i] : rowTruth(nm)));
+  const fx = close3.names.map((_, i) => (Array.isArray(close3.from) && close3.from[i] === "정답" && m3Ok(close3.rates[i]) ? close3.rates[i] : null)); // 이미 정답으로 바꾼 칸(정답 전 줄과 합쳐져도 19:30 로 되돌리지 않음)
+  const cR = close3.names.map((_, i) => (has && m3Ok(cT[i]) ? cT[i] : m3Ok(fx[i]) ? fx[i] : m3Ok(was[i]) ? was[i] : null)), cF = cR.map((v, i) => (v === null ? null : (has && m3Ok(cT[i])) || m3Ok(fx[i]) ? "정답" : "19:30"));
+  row.close3 = { ...close3, rates: cR, from: cF, was, ...(has || cF.includes("정답") ? { fixed: "정답" } : {}) };
+  if (!has) return row;
+  const pr = row.picks.R3.map((nm) => { const t = rowTruth(nm); if (t !== null) return [t, "정답"]; const j = close3.names.indexOf(nm), v = j >= 0 ? was[j] : null; return m3Ok(v) ? [v, "19:30"] : [null, null]; });
+  const rates = pr.map((x) => x[0]), got = rates.filter((x) => x !== null);
+  row.rates = rates; row.rateFrom = pr.map((x) => x[1]); row.res.R3.n = got.length; row.res.R3.avg = got.length ? m3R2(got.reduce((a, x) => a + x, 0) / got.length) : null;
   return row;
 }
 // 그 시각 이하 마지막 회차(abRuns · a/b/c 중 하나라도 있는 것)
@@ -72,7 +85,7 @@ export function m3DayOf({ date, run, c1520 = null, closeThemes = null, prevClose
   const p = c1520 ? m3Top3(c1520.top, canon) : null; if (p) picks.P = p;
   const row = { date, at: run.at || null, cols, picks, from: m3Rank(cols, { rule: "R3" }).map((x) => x.from) };
   const truth = m3Truth(closeThemes, canon);
-  if (truth) { row.truth = truth; row.res = {}; for (const [k, xs] of Object.entries(picks)) { const rt = m3RateOf(xs, closeThemes, canon); row.res[k] = { hit: xs.filter((x) => truth.includes(x)).length, of: xs.length, n: rt.n, avg: rt.avg }; if (k === "R3") row.rates = rt.rates; } }
+  if (truth) { row.truth = truth; row.res = {}; for (const [k, xs] of Object.entries(picks)) { const rt = m3RateOf(xs, closeThemes, canon); row.res[k] = { hit: xs.filter((x) => truth.includes(x)).length, of: xs.length, n: rt.n, avg: rt.avg }; if (k === "R3") { row.rates = rt.rates; row.rateFrom = rt.rates.map((v) => (v === null ? null : "정답")); } } } /* 211 칸별 출처 */
   return row;
 }
 // 여러 날: days = 볼 날짜들 · abHist = leaders-ab.json · runsBy = { 날짜: abRuns } · pickerHist = picks-themes-1520.json · closeByDate = { 날짜: close.themes } · prevOf(날짜) = 전 거래일 · before = 이 날 앞만(오늘 정답 전)
@@ -100,16 +113,20 @@ export function m3Close3Join(old, nw) {
   if (!nw || !Array.isArray(nw.names) || !Array.isArray(nw.rates)) return old;
   if (JSON.stringify(old.names) !== JSON.stringify(nw.names)) return nw;
   const ok = (v) => typeof v === "number" && isFinite(v), rates = nw.names.map((_, i) => (ok(nw.rates[i]) ? nw.rates[i] : ok(old.rates[i]) ? old.rates[i] : null));
-  return rates.some((v, i) => ok(v) && !ok(nw.rates[i])) ? { ...nw, rates, keep: old.at || true } : { ...nw, rates };
+  // 211: 칸별 출처(from)·처음 19:30 값(was)도 같은 칸 따라 합침(옛 값을 쓴 칸 = 옛 출처 · was = 새 것 숫자 아니면 옛 것)
+  const at = (o, k, i) => (o && Array.isArray(o[k]) ? o[k][i] : undefined), ex = {};
+  if (Array.isArray(old.from) || Array.isArray(nw.from)) ex.from = nw.names.map((_, i) => (ok(nw.rates[i]) ? at(nw, "from", i) ?? null : ok(old.rates[i]) ? at(old, "from", i) ?? null : null));
+  if (Array.isArray(old.was) || Array.isArray(nw.was)) ex.was = nw.names.map((_, i) => (ok(at(nw, "was", i)) ? at(nw, "was", i) : ok(at(old, "was", i)) ? at(old, "was", i) : null));
+  return rates.some((v, i) => ok(v) && !ok(nw.rates[i])) ? { ...nw, rates, ...ex, keep: old.at || true } : { ...nw, rates, ...ex };
 }
 export function m3Merge(prev, rows, keep = MAIN3.KEEP) {
   const rec = prev && prev.kind === "main3-shadow" && Array.isArray(prev.days) ? { ...prev, days: prev.days.slice() } : { app: "jangjeon-cockpit", kind: "main3-shadow", v: 1, rule: "R3 무게 순위 합(C 1.5 · A 1.2 · B 1.0 · D 0.6) · 시험 중", days: [] };
-  const by = new Map(rec.days.filter((d) => d && d.date).map((d) => [d.date, d])); for (const r of rows || []) if (r && r.date) { const old = by.get(r.date), c3 = old && old.close3 ? m3Close3Join(old.close3, r.close3) : r.close3; if (c3 && c3 !== r.close3) m3Fill(r, c3); by.set(r.date, r); }
+  const by = new Map(rec.days.filter((d) => d && d.date).map((d) => [d.date, d])); for (const r of rows || []) if (r && r.date) { const old = by.get(r.date); if (old && old.res && !r.res) continue; /* 211: 채점된 줄을 채점 전 줄로 덮지 않음 */ const c3 = old && old.close3 ? m3Close3Join(old.close3, r.close3) : r.close3; if (c3 && c3 !== r.close3) m3Fill(r, c3); by.set(r.date, r); }
   rec.days = [...by.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(-keep);
   rec.updatedAt = Date.now();
   return rec;
 }
-// 화면용 날마다 기록(최근 날 위) · R3 만: { date, names, from, rates, n(평균에 든 개수), avg, hit, of }
+// 화면용 날마다 기록(최근 날 위) · R3 만: { date, names, from, rates, src(칸별 출처 정답/19:30 · 211), mix(19:30 값 칸 수), n(평균에 든 개수), avg, hit, of }
 export function m3Log(rows, n = 20) {
-  return (rows || []).filter((r) => r && r.res && r.res.R3).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, n).map((r) => ({ date: r.date, names: r.picks.R3, from: r.from || null, rates: r.rates || null, n: typeof r.res.R3.n === "number" ? r.res.R3.n : Array.isArray(r.rates) ? r.rates.filter((x) => typeof x === "number").length : null, avg: r.res.R3.avg, hit: r.res.R3.hit, of: r.res.R3.of }));
+  return (rows || []).filter((r) => r && r.res && r.res.R3).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, n).map((r) => ({ date: r.date, names: r.picks.R3, from: r.from || null, rates: r.rates || null, src: Array.isArray(r.rateFrom) ? r.rateFrom : null, mix: Array.isArray(r.rateFrom) ? r.rateFrom.filter((f) => f === "19:30").length : 0, n: typeof r.res.R3.n === "number" ? r.res.R3.n : Array.isArray(r.rates) ? r.rates.filter((x) => typeof x === "number").length : null, avg: r.res.R3.avg, hit: r.res.R3.hit, of: r.res.R3.of }));
 }
