@@ -36,10 +36,11 @@ export function stockIndex(members = null, leadNames = []) {
   const names = new Map(); // 표기 → 대표 이름
   const add = (n, canon) => { const s = String(n || "").trim(); if (s.length >= 2 && !names.has(s)) names.set(s, canon); };
   const ms = members ? [members.kospi200, members.kosdaq150].filter(Boolean).flatMap((g) => Object.values(g.names || {})) : [];
+  const codes = new Map(members ? [members.kospi200, members.kosdaq150].filter(Boolean).flatMap((g) => Object.entries(g.names || {}).map(([c, n]) => [String(n).trim(), c])) : []); // t212 이름 → 종목 코드 (지수 구성 자료 그대로)
   const lead = new Set((leadNames || []).map((x) => String(x || "").trim()).filter((x) => x.length >= 2));
   for (const n of [...ms, ...lead]) { add(n, n); for (const a of NAME_ALIAS[n] || []) add(a, n); }
   const list = [...names.keys()].sort((a, b) => b.length - a.length);
-  return { names, list, lead, has: (n) => names.has(String(n || "").replace(/\s+/g, "").trim()) || names.has(String(n || "").trim()) };
+  return { names, list, lead, codes, has: (n) => names.has(String(n || "").replace(/\s+/g, "").trim()) || names.has(String(n || "").trim()) };
 }
 // 제목에서 종목 하나 찾기 (긴 이름 먼저) · 3글자 이하 이름은 뒤 글자가 글자·숫자면 안 됨(한글이면 조사만) — 「SK」 가 「SK하이닉스」 에, 「풍산」 이 「풍산홀딩스」 에 걸리지 않게
 export function findStock(title, idx) {
@@ -65,7 +66,8 @@ export function kindRows(html, ymd) {
     const row = m[1], tm = row.match(/<td class="first txc">\s*(\d\d:\d\d)\s*<\/td>/), co = row.match(/companysummary_open\([^)]*\)[^>]*title='([^']*)'/), rp = row.match(/openDisclsViewer\('(\d+)'[^>]*title='([^']*)'/);
     if (!tm || !rp) continue;
     const alts = [...row.matchAll(/alt='([^']*)'/g)].map((a) => a[1]);
-    out.push({ dt: ymd + tm[1].replace(":", ""), co: unent(co ? co[1] : "").trim(), t: unent(rp[2]).trim(), id: rp[1], mk: alts.find((a) => /유가증권|코스닥|코넥스/.test(a)) || "", idx: alts.filter((a) => /KOSPI200|KOSDAQ150/.test(a)) });
+    const kc = row.match(/companysummary_open\('([0-9A-Z]{5})'\)/); // t212: KIND 회사 코드 5자리(종목 코드 앞 5자리)
+    out.push({ dt: ymd + tm[1].replace(":", ""), co: unent(co ? co[1] : "").trim(), t: unent(rp[2]).trim(), id: rp[1], ...(kc ? { kc: kc[1] } : {}), mk: alts.find((a) => /유가증권|코스닥|코넥스/.test(a)) || "", idx: alts.filter((a) => /KOSPI200|KOSDAQ150/.test(a)) });
   }
   return out;
 }
@@ -85,17 +87,36 @@ export const DISC_KINDS = [
 const FIX_RE = /^\s*\[(기재정정|정정|정정명령부과|발행조건확정)\]\s*/;
 export function discClass(title) {
   const raw = String(title || ""), fix = FIX_RE.test(raw), t = raw.replace(FIX_RE, "").replace(/^\s*\((자회사의\s*)?주요경영사항\)\s*/, ""), z = t.replace(/\s+/g, "");
-  if (/^\s*\[(첨부정정|첨부추가|첨부)\]/.test(raw) || DISC_DROP_RE.test(z)) return null;
+  if (/^\s*\[(첨부정정|첨부추가|첨부)\]/.test(raw) || DISC_DROP_RE.test(discAlert(z) ? discHead(z) : z)) return null; // t212: 거래정지·시장경보 공시는 괄호 밖 제목으로만 빼기 판단 (「주권매매거래정지해제(액면병합 주권 변경상장)」 이 「변경상장」 에 걸려 해제만 빠지던 것)
   for (const [k, re] of DISC_KINDS) if (re.test(z)) return { k, fix };
   if (DISC_MARKET_RE.test(z)) return { k: "거래소", fix }; // 9.29-97 범위 확장 원장 [1802] 「주요공시도 마찬가지」 — 빠짐없이 (빼기 목록만 뺌)
   return { k: "기타", fix };
 }
 export const DISC_MARKET_RE = /공매도과열|가격제한폭|투자주의|투자경고|투자위험|단기과열|매매거래정지예고|시장경보|소수계좌|소수지점|이상급등/;
+// t212 원장 「실적주요공시에 해제되는 항목도 나오게」: 거래정지·시장경보·관리종목 공시의 지정/해제/예고 (KIND 실제 제목 26거래일 실측 · 「관심」 은 거래소 제목에 없음 — 안 만듦)
+export const DISC_ALERT_RE = /공매도과열|가격제한폭|투자주의|투자경고|투자위험|단기과열|시장경보|소수계좌|소수지점|이상급등|매매거래정지|거래정지|거래재개|정지해제|관리종목|불성실공시/;
+export const discHead = (z) => { let h = String(z || "").replace(/\s+/g, ""), p; do { p = h; h = h.replace(/\([^()]*\)/g, ""); } while (h !== p); return h; }; // 괄호 안(사유) 뺀 제목
+const discAlert = (z) => DISC_ALERT_RE.test(discHead(z));
+export function discAct(title) {
+  const z = String(title || "").replace(FIX_RE, "").replace(/\s+/g, "");
+  if (!discAlert(z)) return null;
+  const h = discHead(z), why = z.slice(h.length ? z.indexOf("(") : 0); // why = 괄호 안 사유
+  // 게이트 1차 지적: 「매매거래 정지 및 재개(투자위험종목 최초지정)」·「(투자경고종목 지정중)」 = 지정 때문에 하루 멈췄다 다시 여는 것 → 지정 (사유에 지정이 있고 해제가 없을 때)
+  if (/정지및(정지해제|재개|거래재개)/.test(h) && /지정/.test(why) && !/해제/.test(why)) return "지정";
+  return /해제|재개/.test(h) ? "해제" : /예고/.test(h) ? "예고" : "지정";
+}
 // 보이는 제목: 머리 [정정] · (공정공시) 류 · 연결재무제표기준 · (자회사·종속회사의 주요경영사항) 빼고 · 「투자판단 관련 주요경영사항(내용)」 은 내용만 · 30자
 export function discTitle(t) {
   let x = String(t || "").replace(FIX_RE, "").replace(/\((공정공시|안내공시|자율공시)\)/g, "").replace(/\((자회사|종속회사)의\s*주요경영사항\)/g, "").replace(/^\s*\((자회사의\s*)?주요경영사항\)\s*/, "").replace(/연결재무제표기준|연결재무제표/g, "").trim();
   const m = x.match(/^투자판단\s*관련\s*주요경영사항\s*\((.+)\)$/); if (m) x = m[1];
   return cut(x.replace(/단일판매ㆍ?공급계약체결/, "공급계약 체결").replace(/ㆍ/g, "·").trim(), 30);
+}
+// t212 디렉터 「모든 종목은 누르면 차트연결하게」: 공시 종목 코드 = 지수 구성 자료(이름 → 코드) → 없으면 KIND 회사 코드 5자리 + "0"(보통주)
+//  실측(KIND 26거래일 · 지수 구성·live.json·picks.json 이름 402개 대조) 401 일치 · 1 불일치 = 외국 회사(코오롱티슈진 KIND 「USA12」 ↔ 950160) → 숫자로 시작하는 5자리만 씀 · 못 정하면 코드 없음(화면 = 글자만)
+export function discCode(r, idx) {
+  const m = idx && idx.codes && (idx.codes.get(String(r.co || "").trim()) || (idx.names && idx.codes.get(idx.names.get(String(r.co || "").trim()))));
+  if (m) return m;
+  return /^\d[0-9A-Z]{4}$/.test(String(r.kc || "")) ? r.kc + "0" : "";
 }
 export function pickDisc(rows, idx, win, max = DISC_MAX) {
   const seen = new Set(), out = [];
@@ -104,7 +125,8 @@ export function pickDisc(rows, idx, win, max = DISC_MAX) {
     const c = discClass(r.t); if (!c) continue;
     const member = idx.has(r.co) || (r.idx || []).length > 0; if (!member) continue;
     const key = r.co + "|" + r.t.replace(FIX_RE, ""); if (seen.has(key)) continue; seen.add(key);
-    out.push({ dt: r.dt, co: r.co, t: discTitle(r.t), k: c.k, ...(c.fix ? { fix: 1 } : {}), ...(idx.lead.has(r.co) ? { lead: 1 } : {}), id: r.id });
+    const code = discCode(r, idx);
+    out.push({ dt: r.dt, co: r.co, ...(code ? { code } : {}), t: discTitle(r.t), k: c.k, ...(c.fix ? { fix: 1 } : {}), ...(discAct(r.t) === "해제" ? { rel: 1 } : {}), ...(idx.lead.has(r.co) ? { lead: 1 } : {}), id: r.id });
   }
   const rank = (x) => (x.k === "실적" ? 0 : x.k === "계약" ? 1 : x.k === "기타" || x.k === "거래소" ? 3 : 2); // 많을 때 앞에서 남길 순서 (실적 → 계약 → 주요 → 기타·거래소) · 화면은 시간순·종목별
   return out.sort((a, b) => rank(a) - rank(b) || (a.dt < b.dt ? 1 : a.dt > b.dt ? -1 : 0)).slice(0, max);
