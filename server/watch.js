@@ -52,6 +52,8 @@ export function watchSignals(rows) {
 export const watchTags = (s) => (s ? [s.flowGood ? "수급20일+" : null, s.align ? "정배열" : null, s.pullBase ? "눌림바닥" : null, s.turnUp ? "상승전환" : null].filter(Boolean) : []);
 export const isWatch = (s) => !!(s && s.flowGood && (s.align || s.pullBase || s.turnUp));
 
+/* 221 9차(10차검사): 관심 후보가 그 날 다 찼나(판정 > 0 · 정규장 종가 모름 없음 · 실패로 지난 값 유지 아님) — collectWatch 「다시 계산 안 함」과 collect-auto close.full(늦은 실행 막기)이 같은 판정을 씀 */
+export const watchDone = (w, date) => !!(w && w.date === date && w.checked > 0 && !w.err && !w.nk);
 // 저녁 확정 run 한 번: get(url)=json · leaders = 오늘 확정 close.market.leaders · history = historyFrom (오늘 제외) · date = 오늘
 export const WATCH_BUDGET_MS = 120000; // 저녁 관심 후보 전체 시간 예산 (Actions 10분 안 · 관찰 기록 4분과 따로)
 // 같은 날 지난 값(prev)이 있고 사이클 테마 이름이 같으면 다시 계산 안 함(요청 0 · 20:20 run) · 시간 예산 넘으면 남은 요청 안 함(errors)
@@ -60,7 +62,7 @@ export async function collectWatch({ get, regGet = get, date, leaders = null, hi
   const G = wrap(get), R = wrap(regGet), req = async (u, g = G) => { if (clock() > deadline) throw new Error("시간 예산 넘음"); requests++; return g(u); };
   const themes = cycleThemes((leaders && leaders.themes) || [], history);
   const names = (ts) => (ts || []).map((t) => t.name).join("|");
-  if (prev && prev.date === date && prev.checked > 0 && !prev.err && !prev.nk && names(prev.themes) === names(themes)) return Object.assign({}, prev, { reused: new Date(now.getTime() + 9 * 3600e3).toISOString().slice(11, 16), requests: 0 });
+  if (watchDone(prev, date) && names(prev.themes) === names(themes)) return Object.assign({}, prev, { reused: new Date(now.getTime() + 9 * 3600e3).toISOString().slice(11, 16), requests: 0 });
   const pool = new Map();
   for (const t of themes) {
     if (t.no === undefined || t.no === null) { errors.push("테마 번호 없음 " + t.name); continue; }
