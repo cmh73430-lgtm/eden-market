@@ -10,7 +10,7 @@ import { fetchNews2 } from "./news2.js";
 import { krNews } from "./brief.js"; /* 9.29-144 [집2511] 오른쪽 뉴스 칸 = 아침 브리핑과 같은 네이버 뉴스 목록 해석 */
 import { tvThreshold } from "../shared/trade-value.js";
 import { tagAvoidAll } from "./caution.js"; /* 9.29-101 종배 피함(S4) · 게이트 [1943] ② 장중·마감 같은 함수 */
-import { selectSurge, surgeText, SURGE_START, makeFlowsFor, attachAlerts, attachHeat, rankBOf, rankBExtra, rankCOf, themeKwSum, bigCapsOf, CAP_URL, RANKB_BIG_NONE, RANKA_BIG, RANKB_BIG } from "./surge.js"; // 9.29-100 급등 묶음 선정
+import { selectSurge, surgeText, SURGE_START, makeFlowsFor, attachAlerts, attachHeat, rankBOf, rankBExtra, rankCOf, themeKwSum, bigCapsOf, CAP_URL, RANKB_BIG_NONE, RANKA_BIG, RANKB_BIG, cutOf, SURGE_RATE, SURGE_TOP } from "./surge.js"; // 9.29-100 급등 묶음 선정
 import { afterMove, AFTER_URL } from "./after.js"; /* 9.29-107 원장 [2205][2206] 아침 「어제 저녁 애프터마켓」 = 전날 분봉(15:30 봉 ↔ 19:59 봉) */
 export { selectThemesV2, memoGet, attachRvol, fetchNews2 };
 
@@ -666,6 +666,23 @@ export function intraRunOf(live) {
   return r;
 }
 // 장중 한 번: 코스피(등락·거래대금) · 코스피 외인/기관(장중 누적) · 프로그램 · 잠정 규칙으로 고른 주도 테마 3개(테마 거래대금·대장주 등락·거래대금) + 대장주 뉴스 2개 + 종목별 외인/기관(그 날 값이 이미 있을 때만 — 보통 장 마감 뒤)
+/* 220 「기록 늘리기」(디렉터 객관식 · 나중에 지난 기록으로 A 고르는 규칙 후보를 시험할 수 있게 · 저장만 · 고르는 계산 무변 · 화면 0 · 새 요청 0)
+   aLog = { v, cut(대상 상위 10% 기준선 억 · 정확값 1자리), rate(강한 종목 기준 등락률), n(강한 종목 수), s: 강한 종목 [코드, 등락률, 거래대금(억)] 거래대금 큰 순 · 상한 A_LOG_MAX,
+            core: 고른 칸 [이름, 강한 종목 코드들(거래대금 순)], drop: 뺀 테마 [이름, 까닭, 단계, 그 테마 강한 종목 코드들] }
+   강한 종목 = 구성표에 든 종목 · 거래대금 ≥ 기준선 · 등락률 ≥ SURGE_RATE (surge.js evalStep 과 같은 셈 · surge.js cutOf 그대로 부름) */
+export const A_LOG_V = 1, A_LOG_MAX = 120, A_LOG_DROP = 12;
+export function aLogOf(L, map) {
+  const st = (L && L.rankStocks) || [], themes = (map && Array.isArray(map.themes) ? map.themes : []);
+  const memberSet = new Set(themes.flatMap((t) => (t && t.codes) || [])), M = (map && map.codes) || memberSet.size;
+  const c = cutOf(st, memberSet, M, SURGE_TOP), cut = Number.isFinite(c.cut) ? c.cut : null;
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const strong = cut === null ? [] : st.filter((s) => s && memberSet.has(s.code) && typeof s.rate === "number" && s.rate >= SURGE_RATE && typeof s.value === "number" && s.value >= cut).sort((a, b) => b.value - a.value || (a.code < b.code ? -1 : 1));
+  const sSet = new Set(strong.map((s) => s.code)), codesOf = (no) => { const t = themes.find((x) => x && x.no === no); return t ? (t.codes || []).filter((x) => sSet.has(x)) : []; };
+  const drop = [...((L.cut3 && Array.isArray(L.cut3.out) ? L.cut3.out : []).map((x) => x && x.name && [x.name, "평균0↓" + (typeof x.rate === "number" ? " " + x.rate : ""), x.step ?? null, codesOf(x.no)])),
+    ...((Array.isArray(L.drop) ? L.drop : []).map((x) => x && x.name && [x.name, String(x.why || ""), x.step ?? null, codesOf(x.no)]))].filter(Boolean).slice(0, A_LOG_DROP);
+  return { v: A_LOG_V, cut: cut === null ? null : r1(cut), rate: SURGE_RATE, n: strong.length, s: strong.slice(0, A_LOG_MAX).map((x) => [x.code, x.rate, r1(x.value)]),
+    core: (L.themes || []).map((t) => [t.name, Array.isArray(t.core) ? t.core.slice() : []]), drop };
+}
 // 결과는 auto/live.json 하나에 덮어쓴다 (날짜 파일에는 안 넣음). 실패한 조각은 errors 에 적고 나머지는 남긴다
 // shadow · news2 (9.29-84 원장 [1597]): shadow = { bars, rvolCache, prevNames } → out.shadow(그림자 순위·RVOL·TOP10 제외) + 현행 3테마 슬롯에 rvol · news2 = { prevDate, cache, budget } → 테마마다 row.news2(검증 뉴스) + out.news2(캐시·상한). 둘 다 없으면 예전과 같다
 export async function collectLive({ adapters, fetchImpl = fetch, now = new Date(), timeoutMs = 10000, us = null, history = [], date = null, n = 3, news2 = null, surge = null, liveExtra = false } = {}) {
@@ -694,15 +711,16 @@ export async function collectLive({ adapters, fetchImpl = fetch, now = new Date(
     let bigB = L.rankBig || null; if (!bigB) try { bigB = bigCapsOf({ kospi: await get(CAP_URL), stocks: L.rankStocks, n: RANKB_BIG }); } catch (e) { bigB = { none: RANKB_BIG_NONE, why: "코스피 시총 순위: " + (e.message || e) }; } /* 9.29-126 [집2449] B = 그날 시총 top20 빼고 상위 50 다시 · 시총 = 코스피 시총 순위 1쪽(요청 +1) + 코스닥 priceTop 같은 응답 · 못 얻으면 기존 방식 + 「대형주 제외 못 함」 · A·C 무변 */
     try { out.rankB = rankBOf({ stocks: L.rankStocks, map: surge.map, flows: L.rankFlows, big: bigB, themesA: L.themes, at: out.at, idx: { kospi: out.kospi ? { close: out.kospi.close, pct: out.kospi.value } : null, kosdaq: out.kosdaq ? { close: out.kosdaq.close, pct: out.kosdaq.value } : null } }); } catch (e) { out.errors.push("B 방식: " + (e.message || e)); } // 9.29-108 원장 [2286] 비교용 저장만(화면 0 · 새 요청 0 · 실패해도 A 그대로)
     /* 9.29-111 원장 [2333][2343]: v7 C안(테마수급 ∩ 테마 수익률 · 키움 값) — 회차마다 계산·저장(rankC) · 화면 C 줄 · A·B 선정은 그대로 · 키움 값 없으면 rankC.none 「수급 자료 없음」 · 저장 = 정규화 값만(종목별 키움 원문 0) */
-    if (surge.kiwoom !== undefined) { out.kiwoom = surge.kiwoom ? { src: "kiwoom", ok: !!surge.kiwoom.ok, at: surge.kiwoom.at || null, n: surge.kiwoom.n || 0, both: surge.kiwoom.both || 0, rows: surge.kiwoom.rows || null, requests: surge.kiwoom.requests || 0, flowN: L.rankFlows ? Object.values(L.rankFlows).filter((f) => f && f.src === "kiwoom").length : 0, ...(surge.kiwoom.why ? { why: surge.kiwoom.why } : {}), ...(surge.kiwoom.via ? { via: surge.kiwoom.via } : {}) } : null; } /* flowN = 선정 수급(flowsFor)에 키움 값이 붙은 종목 수 · 9.29-148 via "home" = 집 PC 중계 값(auto/live-kiwoom.json) */
+    if (surge.kiwoom !== undefined) { out.kiwoom = surge.kiwoom ? { src: "kiwoom", ok: !!surge.kiwoom.ok, at: surge.kiwoom.at || null, n: surge.kiwoom.n || 0, both: surge.kiwoom.both || 0, rows: surge.kiwoom.rows || null, requests: surge.kiwoom.requests || 0, flowN: L.rankFlows ? Object.values(L.rankFlows).filter((f) => f && f.src === "kiwoom").length : 0, ...(surge.kiwoom.why ? { why: surge.kiwoom.why } : {}), ...(surge.kiwoom.via ? { via: surge.kiwoom.via } : {}) } : null; } if (out.kiwoom && !out.kiwoom.ok) out.errors.push("키움 수급 없음: " + String(out.kiwoom.why || "까닭 모름").slice(0, 80)); if (surge.kwStale) out.errors.push(String(surge.kwStale).slice(0, 120)); /* 220 키움 실패·집 PC 중계 멈춤을 errors 로(215 검사1 1번 · 219 a·c) */ /* flowN = 선정 수급(flowsFor)에 키움 값이 붙은 종목 수 · 9.29-148 via "home" = 집 PC 중계 값(auto/live-kiwoom.json) */
     const dayBig = bigB && Array.isArray(bigB.codes) && bigB.codes.length ? Object.assign({}, bigB, { codes: bigB.codes.slice(0, RANKA_BIG) }) : null; /* 9.29-192 B 대형주 30 · D 는 앞 10 그대로 */ /* 9.29-140 [집2555] ③ C 대형주 = 그날 시총 상위 10(B·A 와 같은 목록 · 요청 +0) · 못 얻으면 고정 목록 폴백 + 표시 */
     try { out.rankC = rankCOf({ stocks: L.rankStocks, map: surge.map, kiwoom: surge.kiwoom && surge.kiwoom.ok ? surge.kiwoom.flows : null, top10: dayBig ? new Set(dayBig.codes) : surge.top10 || new Set(), big: dayBig ? { src: "day", n: dayBig.codes.length } : { src: "fixed", why: (bigB && (bigB.why || bigB.none)) || RANKB_BIG_NONE }, at: out.at }); } catch (e) { out.errors.push("C 방식: " + (e.message || e)); }
     out.method = "surge"; out.v = L.v; out.basis = L.basis; if (L.closing) out.closing = L.closing; out.text = surgeText(L.themes); out.universe = L.universe; out.ladder = L.ladder; if (L.bigA) out.bigA = L.bigA; out.surgeReq = L.requests; if (L.ref) out.ref = L.ref; if (L.short) out.short = L.short; if (L.cut3 && (L.cut3.out.length || L.cut3.miss.length)) out.cut3 = L.cut3; if (L.raw) out.raw = L.raw; if (L.stab) out.stab = L.stab; if (L.drop) out.drop = L.drop; if (L.regPart) out.regPart = L.regPart; if (L.early) out.early = true; /* 9.29-192 */ /* 9.29-160 ③ 기준③ 뺀 테마·평균 못 받은 테마(있을 때만) */ if (L.errors.length) out.errors.push(...L.errors.slice(0, 6).map((e) => "선정: " + e));
     out.candidates = L.themes.map((t) => ({ name: t.name, step: t.step, alias: t.alias || [], stocks: (t.slots || []).map((s) => s.code) }));
+    try { out.aLog = aLogOf(L, surge.map); } catch (e) { out.errors.push("A 기록: " + String((e && e.message) || e).slice(0, 60)); } /* 220 나중 시험용 기록(화면 0 · 요청 0 · 고르는 계산 무변) */
     const n2 = news2 ? { cache: news2.cache || null, budget: news2.budget || null, shared: {}, requests: 0, errors: [] } : null;
     out.themes = [];
     for (const t of L.themes.slice(0, n)) {
-      const row = { no: t.no, name: t.name, alias: t.alias || [], ...(t.held ? { held: true } : {}), ...(t.avgMiss ? { avgMiss: true } : {}), rate: t.rate, rise: t.rise, value: t.value, hot: t.hot, hotN: t.hotN, strongN: t.strongN, strongAvg: t.strongAvg, n10: t.n10, n10At: t.n10At, limitN: t.limitN, money: t.money, moneyX: t.moneyX, lead: t.lead, flow: t.flow, flowState: t.flowState, step: t.step, relax: t.relax, us: t.us, tags: t.tags, chart: t.chart, stocks: t.stocks,
+      const row = { no: t.no, name: t.name, alias: t.alias || [], ...(typeof t.count === "number" ? { count: t.count } : {}), ...(t.rep ? { rep: t.rep } : {}), /* 220 214 이름 바꿈 기록(rep)·구성 수(count) 저장(215 검사1 8번) */ ...(t.held ? { held: true } : {}), ...(t.avgMiss ? { avgMiss: true } : {}), rate: t.rate, rise: t.rise, value: t.value, hot: t.hot, hotN: t.hotN, strongN: t.strongN, strongAvg: t.strongAvg, n10: t.n10, n10At: t.n10At, limitN: t.limitN, money: t.money, moneyX: t.moneyX, lead: t.lead, flow: t.flow, flowState: t.flowState, step: t.step, relax: t.relax, us: t.us, tags: t.tags, chart: t.chart, stocks: t.stocks,
         slots: (t.slots || []).map((s) => ({ code: s.code, name: s.name, rate: s.rate, value: s.value, price: s.price, ...(typeof s.prev === "number" ? { prev: s.prev } : {}), ...(s.limit ? { limit: true } : {}), ...(s.chart ? { chart: s.chart } : {}) })), news: [] }; // prev = 종목 전일 종가 (9.29-87 원장 [1656]) · 슬롯 = 강한 종목 상승률 순 최대 5 (9.29-140 · 앱은 앞 3개)
       /* 9.29-111 [집2353] 「테마수급이랑 주도주수급」: 키움 장중 값 — 테마 줄 tflow = 테마 구성 종목 외인·기관 합(themeKwSum · C 와 같은 원천) · 종목 줄 s.flow = 그 종목 외인·기관(src kiwoom · 없는 칸 null) · 키움 없으면 지금처럼(네이버 오늘 행 · 없으면 「수급 확인 전」) */
       const kwf = surge.kiwoom && surge.kiwoom.ok ? surge.kiwoom.flows : null;

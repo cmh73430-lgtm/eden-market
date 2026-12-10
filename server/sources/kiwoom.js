@@ -23,6 +23,8 @@ const LIMIT_RC = new Set([1700, 1701, 1702]);
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const round2 = (x) => Number(x.toFixed(2));
 
+// 220(219 b): 실패 응답 return_msg 의 대괄호 안 번호만(예 「[8001:…]」 → 「 [8001]」 · 숫자 3~5자리 하나만 · 글·키·토큰은 안 담음) · 없으면 빈 글
+export function kwMsgNo(j) { const m = j && typeof j.return_msg === "string" ? j.return_msg.match(/\[\s*(\d{3,5})(?!\d)/) : null; return m ? " [" + m[1] + "]" : ""; }
 // 키 앞뒤 공백·CR·LF·BOM 제거(Actions Secrets 끝 줄끝 → rc 8001 실측 [집2440]) · 지운 뒤 빈 글 = 키 없음(네트워크 0)
 const kwClean = (x) => (x === null || x === undefined ? "" : String(x).replace(/^[\s﻿]+|[\s﻿]+$/g, ""));
 export function kwKeys(env) { const k = kwClean(env && env.KIWOOM_APP_KEY), s = kwClean(env && env.KIWOOM_APP_SECRET); return k && s ? { appkey: k, secretkey: s } : null; }
@@ -57,7 +59,7 @@ export function makeKiwoom({ env = process.env, fetchImpl = fetch, sleep = wait,
   }
   async function auth() {
     const r = await post(KW_TOKEN_PATH, { grant_type: "client_credentials", appkey: keys.appkey, secretkey: keys.secretkey }, {});
-    if (r.status !== 200 || !r.j || typeof r.j.token !== "string" || !r.j.token || (r.rc !== null && r.rc !== 0)) throw new Error("토큰 발급 실패 http " + r.status + (r.rc !== null ? " rc " + r.rc : "") + (r.limited ? " (요청 한도)" : ""));
+    if (r.status !== 200 || !r.j || typeof r.j.token !== "string" || !r.j.token || (r.rc !== null && r.rc !== 0)) throw new Error("토큰 발급 실패 http " + r.status + (r.rc !== null ? " rc " + r.rc : "") + kwMsgNo(r.j) + (r.limited ? " (요청 한도)" : ""));
     token = r.j.token; if (onToken) onToken(token);
   }
   async function tr(api, body, { pages = 1 } = {}) {
@@ -169,6 +171,16 @@ export function kwMarketFromHome(rec, { date, nowMs, maxMs = KW_HOME_MAX_MS, fin
   const kospi = one(m.kospi), kosdaq = one(m.kosdaq);
   if (!kospi && !kosdaq) return null;
   return { src: "kiwoom", scope: "all", at, ts: m.ts, kospi, kosdaq };
+}
+// 220(219 c) 집 PC 중계 멈춤 알림: 파일(auto/live-kiwoom.json)의 마지막 갱신(ts · 시장 전체 market.ts 중 늦은 것)이 maxMs(30분) 넘게 안 바뀌었거나 다른 날이면 한 줄 · 아니면 null (읽기만 · 키움 요청 0)
+export const KW_HOME_STALE_MS = 30 * 60 * 1000;
+export function kwHomeStale(rec, { date, nowMs, maxMs = KW_HOME_STALE_MS } = {}) {
+  if (!rec || typeof rec !== "object") return "키움 집 PC 중계 파일 없음(못 읽음)";
+  const ts = Math.max(typeof rec.ts === "number" ? rec.ts : 0, rec.market && typeof rec.market.ts === "number" ? rec.market.ts : 0);
+  const last = (typeof rec.date === "string" ? rec.date : "?") + " " + (typeof rec.at === "string" ? rec.at : rec.market && typeof rec.market.at === "string" ? rec.market.at : "?");
+  if (rec.date !== date || !ts) return "키움 집 PC 중계 멈춤: 마지막 " + last;
+  const age = nowMs - ts; if (age > maxMs) return "키움 집 PC 중계 멈춤: 마지막 " + last + "(" + Math.round(age / 60000) + "분 전)";
+  return null;
 }
 // 집 PC 파일 → kiwoomFlows 와 같은 모양(ok·flows·n·both·rows) · 오늘 날짜·ts 가 maxMs 안·모양 맞을 때만 · 아니면 null(→ 호출부 = 지금 동작)
 export function kwFromHome(rec, { date, nowMs, maxMs = KW_HOME_MAX_MS } = {}) {

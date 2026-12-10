@@ -339,18 +339,18 @@ export function themesToDetail(list, { nRate = 10, nRise = 3, max = 12 } = {}) {
 // 점수(power) = 대금 가중 등락률(Σ 대금×등락 ÷ Σ 대금 · 구성 전체) + 10%↑ 종목 수 — B팀 고칠 방향 「네이버 구성 전체 대금 가중 등락 + 10%↑ 종목 수(겹쳐 소속)」
 // 한 종목이 여러 테마에 있으면 테마마다 셈 · 시총 상위 10 몫 50%↑ = excluded(A3 · server/surge.js RANKC_TOP10_SHARE) · 대장 = 그 테마 안 오른 종목 중 거래대금 1위(rankAndScore 대장 = 후보끼리 거래대금 순과 같은 자)
 export function themeBoardOf({ list = [], details = {}, top10 = new Set() } = {}) {
-  const today = new Map(); for (const t of list || []) if (t && t.name && !THEME_GENERIC.test(t.name)) today.set(t.name, { rate: t.rate ?? 0, rise: t.rise, total: t.total });
+  const today = new Map(); for (const t of list || []) if (t && t.name && !THEME_GENERIC.test(t.name)) today.set(t.name, { rate: t.rate ?? null, rise: t.rise, total: t.total }); // 218: 등락 없음 = null(0 으로 지어내지 않음 · 쓰는 곳 assignThemes `t.rate > 0` 은 0·null 둘 다 거짓 → 결과 같음)
   const themes = [];
   for (const t of list || []) {
     const st = details && details[t.no]; if (!Array.isArray(st) || !st.length || THEME_GENERIC.test(t.name)) continue;
     const rated = st.filter((s) => typeof s.rate === "number"); if (rated.length < PICK.THEME_MIN_N) continue;
     const V = rated.reduce((a, s) => a + (s.value > 0 ? s.value : 0), 0);
-    const wRate = V > 0 ? rated.reduce((a, s) => a + (s.value > 0 ? s.value * s.rate : 0), 0) / V : avg(rated.map((s) => s.rate));
+    const wRate = V > 0 ? rated.reduce((a, s) => a + (s.value > 0 ? s.value * s.rate : 0), 0) / V : null; // 218: 거래대금 0 = 가중값 없음(null) · 점수(power)는 단순평균으로 셈하고 powerBy 「단순평균」 표시(옛 동작과 같은 수 · 이름만 정직)
     const big = rated.reduce((a, s) => a + (top10.has(s.code) && s.value > 0 ? s.value : 0), 0);
     const up = rated.filter((s) => s.rate > 0), up10 = rated.filter((s) => s.rate >= PICK.RATE_STRONG).length, upperN = rated.filter((s) => s.upper || s.rate >= PICK.LIMIT_RATE).length;
     const lead = up.slice().sort((a, b) => (b.value ?? 0) - (a.value ?? 0))[0] || null;
-    themes.push({ no: t.no, name: t.name, n: rated.length, total: t.total, valueEok: Math.round(V), rate: r1(avg(rated.map((s) => s.rate))), wRate: r1(wRate), upN: up.length, downN: rated.filter((s) => s.rate < 0).length, up10, upperN,
-      upRatio: Math.round((up.length / rated.length) * 100), power: r1(wRate + up10), big10: V > 0 ? r1((big / V) * 100) : 0, excluded: V > 0 && big / V >= PICK.BIG10_SHARE, small: V < PICK.THEME_MIN_VALUE || rated.filter((s) => s.rate >= 5).length < PICK.THEME_MIN_UP5,
+    themes.push({ no: t.no, name: t.name, n: rated.length, total: t.total, valueEok: Math.round(V), rate: r1(avg(rated.map((s) => s.rate))), wRate: wRate === null ? null : r1(wRate), upN: up.length, downN: rated.filter((s) => s.rate < 0).length, up10, upperN,
+      upRatio: Math.round((up.length / rated.length) * 100), power: r1((wRate ?? avg(rated.map((s) => s.rate))) + up10), ...(wRate === null ? { powerBy: "단순평균" } : {}), big10: V > 0 ? r1((big / V) * 100) : null, excluded: V > 0 && big / V >= PICK.BIG10_SHARE, small: V < PICK.THEME_MIN_VALUE || rated.filter((s) => s.rate >= 5).length < PICK.THEME_MIN_UP5,
       leader: lead ? { code: lead.code, name: lead.name, rate: lead.rate, upper: lead.upper || lead.rate >= PICK.LIMIT_RATE } : null,
       risers: up.slice().sort((a, b) => b.rate - a.rate || (b.value ?? 0) - (a.value ?? 0)).slice(0, 15).map((s) => ({ code: s.code, name: s.name, rate: s.rate, valueEok: s.value === null ? null : Math.round(s.value) })) });
   }
