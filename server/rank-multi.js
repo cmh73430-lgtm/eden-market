@@ -12,6 +12,7 @@ export const RANKN_MAX_REQ = 6, RANKN_BUDGET_MS = 20000, RANKN_REQ_MS = 8000;
 export const RANKN_V_N = 50;        // 거래대금 목록 = 두 시장 합쳐 위 50(B 와 같은 크기 · 대형주는 안 뺌)
 export const RANKN_U_MIN = 50;      // 상승률 목록 = 거래대금 50억↑만(잡주 거름 · 연구 2절)
 export const RANKN_MIN_N = 2, RANKN_TOP = 3, RANKN_MERGE = 2;
+export const RANKN_RAW_MAX = 200; // 220 저장하는 원자료 목록 상한(상승률·검색 각각)
 export const RANKN_NONE = { fail: "받기 실패", empty: "원천 비어 있음", zero: "겹친 테마 없음" };
 export const RANKN_DEF = "새 방법(시험 중): 거래대금 상위·상승률 상위·검색 상위 중 두 곳↑에 든 오른 종목으로 테마를 묶음(한 종목 한 테마) · 대장 = 든 목록 많은 순 → 거래대금 큰 순";
 
@@ -45,6 +46,9 @@ export function rankNOf({ lists, map, at = null }) {
   const U = (Array.isArray(L.u) ? L.u : []).filter((s) => s && s.code && isN(s.rate) && s.rate > 0 && isN(s.value) && s.value >= RANKN_U_MIN);
   const S = (Array.isArray(L.s) ? L.s : []).filter((s) => s && s.code);
   const cnt = { v: V.length, u: U.length, s: S.length };
+  /* 220 「기록 늘리기」: 거래대금 목록(위 50 · 계산에 쓴 그대로) [코드, 등락률, 거래대금(억)] · 상승률 목록(거른 뒤 · 받은 순) [코드, 등락률, 거래대금(억)] · 검색 목록(받은 순) [코드, 등락률] 저장 — 나중에 지난 기록으로 다른 규칙 시험용 · 고르는 계산 무변 · 상한 RANKN_RAW_MAX(원천 최대 = 두 시장 1쪽 100줄씩) */
+  const r1 = (v) => (isN(v) ? Math.round(v * 10) / 10 : null), raw = { v: V.map((s) => [s.code, isN(s.rate) ? r2(s.rate) : null, r1(s.value)]), u: U.slice(0, RANKN_RAW_MAX).map((s) => [s.code, isN(s.rate) ? r2(s.rate) : null, r1(s.value)]), s: S.slice(0, RANKN_RAW_MAX).map((s) => [s.code, isN(s.rate) ? r2(s.rate) : null]) };
+  Object.assign(base, { raw });
   if (!V.length || !U.length || !S.length || !map || !Array.isArray(map.themes) || !map.themes.length) return Object.assign(base, { none: RANKN_NONE.empty, lists: cnt, n: 0, themesN: [] });
   const by = new Map(), mark = (k, xs) => { for (const s of xs) { const x = by.get(s.code) || { code: s.code, name: s.name, rate: null, value: null, l: "" }; if (!x.l.includes(k)) x.l += k; if (isN(s.rate)) x.rate = s.rate; if (isN(s.value) && (x.value === null || s.value > x.value)) x.value = s.value; if (!x.name && s.name) x.name = s.name; by.set(s.code, x); } };
   mark("s", S); mark("u", U); mark("v", V); // 같은 종목 값은 거래대금 목록 값이 마지막(가장 자주 갱신되는 순위 응답)
