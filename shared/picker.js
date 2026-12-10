@@ -583,7 +583,7 @@ export function themeHeatOf(name, valueEok, { hist, date, hm }) {
 export function shadowThemesOf({ board, details = {}, top30 = new Set(), hist = null, date = null, hm = "15:20", top = PICK.THEME_TOP, newsCache = null, prior = null } = {}) { // 9.29-191: newsCache = 이번 회차 뉴스 캐시 · prior = { 테마: 앞 거래일 연속 날 수 }
   if (!board || !Array.isArray(board.themes)) return null;
   const r1s = (x) => Math.round(x * 10) / 10;
-  return board.themes.filter((t) => !t.excluded && !t.small).map((t) => {
+  const out = board.themes.filter((t) => !t.excluded && !t.small).map((t) => {
     const st = Array.isArray(details[t.no]) ? details[t.no] : [];
     const top30N = new Set(st.filter((s) => top30.has(s.code)).map((s) => s.code)).size;
     const heat = themeHeatOf(t.name, t.valueEok, { hist, date, hm });
@@ -591,6 +591,19 @@ export function shadowThemesOf({ board, details = {}, top30 = new Set(), hist = 
     const lead = leaderStrengthOf(st), leadPts = lead ? lead.pts : 0; // 9.29-191 대장주 강도
     const nw = themeNewsOf(st, newsCache, t.name), newsPts = nw ? SHADOW.NEWS_W : 0; // 9.29-191 재료
     const days = prior && Number.isFinite(prior[t.name]) ? prior[t.name] : 0, dayPts = streakPtsOf(days); // 9.29-191 며칠째
-    return { name: t.name, shadow: r1s(t.power + upPts + topPts + heatPts + leadPts + newsPts + dayPts), power: t.power, upRatio: t.upRatio, top30N, heat, lead, news: nw ? nw.title : null, prior: days, valueEok: t.valueEok };
+    return { name: t.name, shadow: r1s(t.power + upPts + topPts + heatPts + leadPts + newsPts + dayPts), power: t.power, upRatio: t.upRatio, top30N, heat, lead, news: nw ? nw.title : null, prior: days, valueEok: t.valueEok, avg: typeof t.rate === "number" && isFinite(t.rate) ? t.rate : null };
   }).sort((a, b) => b.shadow - a.shadow || b.valueEok - a.valueEok).slice(0, top);
+  return shadowWeakLast(out);
+}
+// 213 디렉터 객관식 「고치기」: 종목 많고 단순평균 등락 약한 큰 묶음 테마가 대금 쏠림(대금 가중 등락·위30·열기)만으로 C 1위에 오르는 것 막음
+//   약함(weak) = 위 top 개 안에서 단순평균 등락(avg = board t.rate · 구성 종목 등락 그냥 평균)이 그 안 최댓값 × SHADOW_WEAK.SHARE(0.5) 미만 → 뒤로(안정 정렬 · 위 top 개 묶음 그대로 · 순서만)
+//   최댓값 ≤ 0 이거나 avg 없음 = 안 건드림 · 근거 = work/도구/213 sim(12-02~12-09 6일 장중 436회차: C 69.6→73.8% · R3 57.0→59.2% · 15:20 같음 · 시간대 7개 나빠진 칸 0) · 시험 중
+export const SHADOW_WEAK = { SHARE: 0.5 };
+export function shadowWeakLast(xs) {
+  if (!Array.isArray(xs)) return xs;
+  const rs = xs.map((t) => (t && typeof t.avg === "number" && isFinite(t.avg) ? t.avg : null)).filter((x) => x !== null), mx = rs.length ? Math.max(...rs) : null;
+  if (!(mx > 0)) return xs.map((t) => ({ ...t, weak: false }));
+  const isWeak = (t) => typeof t.avg === "number" && isFinite(t.avg) && t.avg < mx * SHADOW_WEAK.SHARE;
+  const marked = xs.map((t) => ({ ...t, weak: isWeak(t) }));
+  return [...marked.filter((t) => !t.weak), ...marked.filter((t) => t.weak)];
 }
