@@ -45,6 +45,23 @@ export const LADDER = [
 /* 9.29-160 원장 [집2710] ③(155 A 개선안 ③): 기준③(strong_1 · +10% 1종목만)으로 들어온 테마는 그 시각 「테마 전체 평균」(테마 상세 구성 전부 단순 평균 = detailNums rate · 이미 받는 상세 주소 · 새 요청 0) > CUT3_MIN_AVG 일 때만 칸에 넣음 · 아니면 빈칸(채우기 0 · 「기준 통과 n개」)
    근거 = 155 A 2-1: 기준③ & 테마 평균 ≤ 0% = 423칸 중 7칸만 정답표(1.7%) · 평균을 못 받으면(상세 요청 실패·값 없음) 조건을 못 봤으므로 지어내지 않고 기존 동작(넣음) + cut3.miss 에 근거 기록 */
 export const CUT3_KEY = "strong_1", CUT3_MIN_AVG = 0;
+/* 214 디렉터 「그날 종목이 오르면 어느 테마로 인해서 오르고 그 테마가 주도 테마로 돼야지」(12-10 로봇 급등주 → A 대표 자동차부품 147종목 · 테마 평균 +0.6):
+   고른 테마(대표)의 테마 평균(구성 전체 · detailNums rate)이 REP_WEAK 미만이면 합친 이름(alias) 중 강한 종목 MERGE_MIN 개↑ 든 테마의 테마 평균을 받아(상세 요청 · 약한 대표만)
+   대표 평균 + REP_GAP 이상인 테마 중 가장 높은 것을 대표 이름으로 바꿈 · 고른 종목 묶음(core)·순위·칸 수 무변 · 옛 대표 이름은 합친 이름 맨 앞
+   근거 = work/도구/214 시험(12-01~12-09 535회차 1252칸): 무조건 바꿈 36.4~42.7%(12-02 전력설비 73칸 망가짐) · 대표 평균 < 2% 일 때만 + 1%p 차 = 43.3 → 44.6~44.7%(잃은 칸 0) */
+export const REP_WEAK = 2, REP_GAP = 1;
+export async function repSwap(p, map, rateOf) {
+  if (!p || !Array.isArray(p.alias) || !p.alias.length || !map || !Array.isArray(map.themes)) return null;
+  const r0 = await rateOf(p.no); if (typeof r0 !== "number" || !(r0 < REP_WEAK)) return null;
+  let best = null;
+  for (const nm of p.alias) {
+    const t = map.themes.find((x) => x && x.name === nm); if (!t || GENERIC_RE.test(t.name)) continue;
+    const S = new Set(t.codes || []), inN = (p.core || []).filter((c) => S.has(c)).length; if (inN < MERGE_MIN) continue;
+    const r = await rateOf(t.no); if (typeof r !== "number" || r < r0 + REP_GAP) continue;
+    if (!best || r > best.rate || (r === best.rate && (inN > best.inN || (inN === best.inN && t.count < best.count)))) best = { no: t.no, name: t.name, count: t.count, rate: r, inN };
+  }
+  return best ? Object.assign(best, { from: { no: p.no, name: p.name, rate: r0 } }) : null;
+}
 export const RELAX_TEXT = { strong_1: "+10% 1종목만", n10_1: "+15% 1종목만", flow_skip: "외인·기관 순매도", n10_0: "+15% 종목 없음", rate_7: "+7% 종목 포함", rate_5: "+5% 종목 포함", top_15: "거래대금 상위 15%까지", top_20: "거래대금 상위 20%까지" };
 // 「참고」 한 줄 (원장 [1845] ④): +5% 묶음은 안 됐지만 돈이 크게 몰린 테마 — 대상(상위 10%) 안 구성 종목 4↑ · 오른 비율 ≥ 0.7 · 평균 +2%↑ · 오른 종목 거래대금 합(시총 TOP10 제외) ≥ 5,000억 · 선정 테마와 안 겹침 → 돈 합 1위 1개
 //   근거: 연구 일봉 8/21~10/8 32거래일에서 이 기준이면 20일(63%)에 1개 (도구/t100/ref_stats.mjs) — TOP10 을 빼지 않으면 삼성전자·SK하이닉스 테마가 매일 1위
@@ -554,6 +571,8 @@ export async function selectSurge({ get, map, date, hm = null, regular = false, 
       lead: lead ? { code: lead.code, name: lead.name, rate: lead.rate, value: lead.value, limit: lead.limit || undefined } : null, slots, stocks: slots.slice(0, 2).map((s) => s.name), core: p.core,
       flow: p.flow || undefined, flowState: p.flowState, step: p.step, relax: p.relax, warn: [] };
     { const { dn } = await detailOf(p.no); if (dn) Object.assign(row, dn); else row.avgMiss = true; } /* 9.29-192 accept 가 이미 받은 상세(같은 값 · 요청 +0) */
+    { const sw = await repSwap(p, map, async (no) => { const { dn } = await detailOf(no); return dn && typeof dn.rate === "number" ? dn.rate : null; }); /* 214 약한 대표 → 같이 오른 합친 이름 */
+      if (sw) { const { dn } = await detailOf(sw.no); Object.assign(row, { no: sw.no, name: sw.name, count: sw.count, alias: [p.name, ...p.alias.filter((x) => x !== sw.name)], rep: { from: p.name, fromRate: sw.from.rate, rate: sw.rate, inN: sw.inN } }, dn || {}); } }
     if (p.held) row.held = true; if (p.shared && p.shared.length) row.shared = p.shared; /* 9.29-192 자리 지킴 · 앞 테마와 겹쳐 뺀 종목 */
     if (typeof row.rate !== "number") row.rate = round2(p.core.reduce((a, c) => a + by.get(c).rate, 0) / p.core.length);
     row.us = usOf(row.name, us); row.tags = { U: gradeU(row.us.u), days: daysInRow(row, history) };
