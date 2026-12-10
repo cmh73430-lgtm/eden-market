@@ -4,6 +4,7 @@
 // 쓰기는 로컬 파일만(커밋·푸시는 eden/picker.yml 이 함). 자동 주문 0 · 투자 권유 아님 · 실행 중 LLM 0 · 키·토큰 0(네이버 공개 주소만).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { execFileSync } from "node:child_process"; /* 221 15:20 판 다시 받기(git) */
 import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf, themes1520Of, themeHitScore, shadowThemesOf, colHitOf, themeTruthOf, runAtOf } from "../shared/picker.js";
 import { PB, obLevelsOf, streakUp, prevValueOf, resistanceOf, alignedOf, kkiOf, finOf, pickB, bonusOf, ma60Of, lightOf, ob3Bucket, ob3Rec, ob3Put, ob3Of } from "../shared/picker-b.js"; // 9.29-193 검색기 B(내 조건) · 194 신호등·호가 3번
 import { TRACK, holOf, retFill, trackCodes, trackSummary, splitSum, cmpAB, ovKey, streakKey, relaxKey, bonusKey, roleKey, pruneRows, markSkip, backfillA, lockKey, lightKey, ob3Key } from "../shared/track.js"; // 9.29-193 수익률 추적(A·B·④ 대장)
@@ -143,7 +144,20 @@ const amt = (iv) => (iv && iv.kospi && iv.kosdaq && iv.kospi.amount > 0 && iv.ko
 const hist = []; for (let k = 1; k <= 45 && hist.length < 20; k++) { const d = addDays(date, -k); const j = readJson(`auto/${d}.json`); const v = j && j.close && j.close.market ? amt(j.close.market.invest) : null; if (v) hist.push(v); }
 // 게이트 180 REJECT ③: 지난 시간 비율 = 실행 시각 ✕ → 자료 자체 시각(kospi.time) · 오늘 장 마감 값(날짜 파일 close)이 있으면 그것(하루치 · 비율 1) · 실시간 자료가 30분 넘게 묵었으면 1억 그대로
 const todayRec = readJson(`auto/${date}.json`), closeAmt = todayRec && todayRec.close && todayRec.close.market ? amt(todayRec.close.market.invest) : null;
-const lv = readJson("auto/live.json"), lvOk = lv && lv.kospi && lv.kosdaq && lv.kospi.amount > 0 && lv.kosdaq.amount > 0;
+/* 221 검사4 6번: 15:20 회차 = 실시간 15:20 판(live.json at ≥ 15:20)으로 고름 — 시작 때 받은 판이 15:15 판이던 날 12-04~12-10 5/5일(④ 「15:20 대장」 이 15:15 판)
+   → 오늘 판인데 15:20 전이면 저장소(origin/main)의 live.json 을 다시 받아 봄(30초 간격 최대 6번 · git 없음·못 받음 = 있는 판 그대로 + errors 한 줄) · --date(지난 날 다시 돌리기)·PICK_LV_WAIT=0 이면 안 기다림 */
+async function live1520(v0) {
+  const ok = (v) => !!(v && v.date === date && typeof v.at === "string" && v.at >= "15:20");
+  if (slot !== "15:20" || args.date || process.env.PICK_LV_WAIT === "0" || !v0 || v0.date !== date || ok(v0)) return v0;
+  let v = v0;
+  for (let i = 0; i < 6; i++) {
+    try { execFileSync("git", ["-C", DIR, "fetch", "-q", "origin", "main"], { stdio: "ignore", timeout: 30000 }); const j = JSON.parse(execFileSync("git", ["-C", DIR, "show", "origin/main:auto/live.json"], { maxBuffer: 64e6, timeout: 30000 }).toString("utf8")); if (j && j.date === date && typeof j.at === "string" && (!v.at || j.at >= v.at)) v = j; } catch (e) { errors.push("live.json 15:20 판 다시 받기 실패: " + String((e && e.message) || e).slice(0, 60)); break; }
+    if (ok(v)) { console.log(`live.json ${v0.at} 판 → ${v.at} 판으로 고름(15:20 회차)`); return v; }
+    await sleep(30000);
+  }
+  errors.push(`live.json 15:20 판 못 받음 — ${v.at} 판으로 고름`); return v;
+}
+const lv = await live1520(readJson("auto/live.json")), lvOk = lv && lv.kospi && lv.kosdaq && lv.kospi.amount > 0 && lv.kosdaq.amount > 0;
 const mt = marketToday({ date, hm, closeAmt, live: lvOk ? { date: lv.date, at: typeof lv.kospi.time === "string" ? lv.kospi.time.slice(11, 16) : null, amount: lv.kospi.amount + lv.kosdaq.amount } : null }); // kospi.time "2026-11-25T12:25:23+09:00" → 12:25
 const todayAmt = mt.amount, mins = mt.elapsed * 390;
 if (todayAmt === null) errors.push(`호가 기준 = 1억 그대로(오늘 시장 거래대금 ${mt.src})`);

@@ -1713,7 +1713,6 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
       <div class="tlcol tlcola"><b class="tlch" id="topLeadHA" hidden>A 급등주 몰린 테마<span class="hitp" id="hitA"></span><span class="hitp erl" id="earlyA" hidden>초반 값</span><small>많이 오른 종목이 몰린 테마</small></b><ol class="tll" id="topLeadList"></ol></div>
       <div class="tlcol tlcolb" id="topLeadColB" hidden><b class="tlch">B 돈 몰린 테마<span class="hitp" id="hitB"></span><small id="topLeadSubB">거래대금 상위 50 겹침</small></b><ol class="tll tllb" id="topLeadListB"></ol></div> <!-- 206 B 칸 안 두 분류: 기존 = rankB(머리 「기존(거래대금 상위 50)」은 paintColN 이 B 목록 앞에 붙임 · 옛 틀 글자 그대로) · 새 방법 = live.json rankN(server/rank-multi.js) -->
       <div class="tlcol tlcolc" id="topLeadColC" hidden><b class="tlch">C 종합 기준<span class="hitp" id="hitC"></span> <small>거래대금 배수·대장·재료·며칠째</small></b><ol class="tll tllc" id="topLeadListC"></ol></div> <!-- 9.29-191 세 번째 칸 C = 검색기 picks.json shadowThemes(새 기준) -->
-      <div class="tlcol tlcold" id="topLeadColD" hidden><b class="tlch">D 수급 기준<span class="hitp" id="hitD"></span> <small>외인+기관·등락 상위 겹침</small></b><ol class="tll tllc" id="topLeadListD"></ol></div>
       <div class="tlcol tlcoln" id="topLeadColN" hidden><b class="tlch">새 방법 <em class="tlt">시험 중</em><small>순위 묶음 · 두 곳↑ 든 오른 종목</small></b><ol class="tll tlln" id="topLeadListN"></ol></div> <!-- 216 새 방법 = 따로 한 칸(예전엔 B 칸 안 · 새 방법(순위 묶음 · 시험 중)) --> <!-- 9.29-151 원장 [집2617] 세 번째 칸 C = live.json rankC.themesC · ④ 실시간 카드에서만 -->
     </div>
     <details class="l4perf" id="lead4Perf" hidden><summary>📊 ④ 칸 성적 <small>테마 맞힘 · 칸별 대장주 수익률</small></summary><div id="lead4Body"></div></details> <!-- 9.29-193 ④ 테마 대장주 추적 · 맞힘 같은 모양 -->
@@ -4831,7 +4830,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     return ` <small class="rlx" title="${esc("선정완화 — 조건을 조금 풀어 고른 테마: " + t)}">선정완화</small>${tipOnly ? "" : `<small class="rlxt">${esc(t)}</small>`}`;
   }
   // 9.29-100 종목 꼬리: 짝꿍 후보([1860] 강한 종목 거래대금 2위) · 시장경보([1861] 네이버 표시 그대로) · 거래정지 · 신규주([1860] 네이버 신규 상장 표시) · 과열 3종([1864] 표시만 · 선정·순위 영향 0)
-  /* 9.29-112 원장 [집2361][집2362]: 순위 꼬리 = 테마 안 강한 종목 거래대금 순위(i = 수집기 slots 순서 = core 거래대금 큰 순 · server/surge.js evalStep core.sort · [1845] 대장 = 거래대금 1위) — 화면 정렬(등락률 순 [집2357])과 무관
+  /* 9.29-112 원장 [집2361][집2362]: 순위 꼬리 = 테마 안 강한 종목 순위(i = 수집기 slots 순서) — 221 검사4 3번 글 바로잡음: 9.29-140 뒤 slots = 상승률 큰 순(server/surge.js rateSort · 상한가끼리 같으면 거래대금 큰 쪽) → 대장 = 강한 종목 상승률 1위 · 옛 기록(old · 9.29-140 전)만 거래대금 순([1845] 대장 = 거래대금 1위)
      i 0 = 「대장」 · i 1 = 「짝꿍 후보 · 2등 · 대장 ○○」([1860][1861] 짝꿍 = 같은 테마 대장 + 2등 → 짝 = 대장 · lead = 대장 이름) · i 2 = 「3등」 */
   function stockBadges(x, i, wrap, lead, old) { /* old = 9.29-140 전 기록(slots = 거래대금 순) → 옛 뜻 그대로 */
     if (!x) return "";
@@ -5140,11 +5139,8 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     return { idx, sup, scope: supScopeOf(st, all) };
   }
   /* 9.29-111 원장 [2333][2343] C 줄(v7 C안 = 테마수급(키움 외인+기관) 상위 ∩ 테마 수익률 상위 · 수집기 live.json 의 rankC 그대로 · 지어내기 0): 이름(꼬리 강함·주의·강한 테마) · 없으면 「C 수급 자료 없음」 · A·B 줄은 그대로 */
-  function cLineHtml(L) { const C = L && L.rankC, xs = C && Array.isArray(C.themesC) ? C.themesC.slice(0, 3) : [];
-    if (!xs.length) return `<div class="abc"><b>D</b> <small>${esc((C && C.none) || "수급 자료 없음")}</small></div>`;
-    return `<div class="abc"><b>D 수급</b> ${xs.map((t) => `<span>${esc(t.name)}${Array.isArray(t.tags) && t.tags.length ? ` <small>(${esc(t.tags.join("·"))})</small>` : ""}${t.lead && t.lead.name ? ` <small>대장 ${stk(t.lead.name, t.lead.code)}</small>` : ""}</span>`).join(" · ")} <small>(테마 외인+기관 상위 ∩ 수익률 상위 · 장중 잠정)${C.big && C.big.src === "fixed" ? " · 대형주 = 고정 목록(그날 시총 못 얻음)" : ""}</small></div>`;
-  }
-  function abCTxt() { const rs = AB && Array.isArray(AB.rows) ? AB.rows.filter((r) => r && typeof r.c === "number") : []; return rs.length ? ` · D ${(rs.reduce((s, r) => s + r.c, 0) / rs.length).toFixed(1)}/3 (${rs.length}일)` : ""; }
+  function cLineHtml() { return ""; } /* 221 원장 [1869] 키움 안 씀 → D(수급) 줄 화면에서 뺌 */
+  function abCTxt() { return ""; } /* 221 옛 채점 D 뺌 */
   /* 9.29-110 [2311][2312] 흐름: 장중 = ④ → 당일 마감 값이 들어오면 그날 것은 ⑤ 「📌 장중 주도 테마·A/B·애프터」 → 다음 날로 넘어가면 ① 「📌 전일 장중 주도 테마·A/B」 로 옮겨감 · ⑤ 는 당일 마감 들어오기 전엔 「오늘 마감 뒤 표시」 · 같은 날 값은 한 구획에만(⑤ = 보는 날(DATE) · ① = 보는 날의 직전 거래일) · 같은 원천(live.json · leaders-ab.json · live-after.json · 그 날 날짜 파일의 확정 수급) · 읽기만 */
   function paintLiveFinal() {
     const today = kstDate(), pd = prevBusinessDay(DATE, CAL.holidays), openDay = isBusinessDay(DATE, CAL.holidays);
@@ -5159,7 +5155,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     /* 9.29-145 원장 [집2587][집2588] 「새 채점으로 바꿈」: 맨 앞 = 중립 채점 「다음 날도 감 A x% · B y% · 표본 n일」(비교 카드·④ 와 같은 함수 abGoTxt · 같은 숫자) · 옛 A 정답표 점수(마감과 맞은 수 · 마감 주도 테마) = 「자세히」 안 「옛 채점(참고)」 */
     const zr = o.ok && AB && Array.isArray(AB.rows) ? AB.rows.find((r) => r && r.date === T && (r.z || r.zn)) : null, goTxt = `<small>${esc(abGoTxt((abCmpOf(AB) || {}).z))}</small>` + (zr && zr.prov ? ` <small class="abprov">잠정 채점${zr.zAt ? " (" + esc(zr.zAt) + " 정답표)" : ""}</small>` : ""); /* 9.29-159 원장 [집2672] ③ 잠정 줄(prov · 16:20 잠정 run 중립 채점 · 확정 run 이 덮음) = 「잠정」 */
     const zsrc = [zr, ab].map((r) => (r && typeof r.src === "string" && r.src ? r.src : "")).find(Boolean) || ""; /* 9.29-159 [집2672] ③ 보충 줄 src = 「자세히」 안 */
-    const oldIn = ab ? `옛 채점(참고 · 정답표가 A 방식 마감 주도 테마라 A 에 유리): ${L ? "" : `마감 주도 테마 ${esc((ab.close || []).slice(0, 3).join(" · "))} · `}마감과 맞은 수 A ${ab.a}/3 · B ${ab.b}/3${typeof ab.c === "number" ? " · D " + ab.c + "/3" : ""} · ${ab.runs}회차` : "";
+    const oldIn = ab ? `옛 채점(참고 · 정답표가 A 방식 마감 주도 테마라 A 에 유리): ${L ? "" : `마감 주도 테마 ${esc((ab.close || []).slice(0, 3).join(" · "))} · `}마감과 맞은 수 A ${ab.a}/3 · B ${ab.b}/3${""/* 221 D(키움) 옛 값 안 보임 */} · ${ab.runs}회차` : "";
     const oldAB = oldIn || zsrc || L ? `<details class="ldsmore abold"><summary>자세히</summary><small>${[oldIn, zsrc ? "채점 기록 = " + esc(zsrc) : "", L ? "며칠째 = 이 칸이 15:20에 연달아 고른 거래일 수(오늘 포함) · 시험 중" : ""].filter(Boolean).join("<br>")}</small></details>` : ""; /* 205 정의 한 줄 */
     if (!L && !ab && !zr && !af) { if (o.ph) { el.hidden = false; el.innerHTML = `<h2>${o.h2} <small>${esc(o.ph)}</small></h2>`; } else el.hidden = true; return; }
     el.hidden = false; let h = "";
@@ -5555,12 +5551,12 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   // ④ 칸 성적(테마 맞힘 · 칸별 대장주 수익률) — ④ 카드 아래 「자세히」 · 검색기에는 안 넣음
   function lead4Html(P) {
     const L = P && P.lead4, H = P && P.themeHit && P.themeHit.cols; if (!L && !H) return "";
-    const hit = H ? `<div class="pfh">테마 맞힘 · 시험 중 <small>15:20 회차 고른 것 ↔ 그날 마감 상위 10 테마 · 오늘 뺌</small></div>${[["a", "④A 급등주 몰린"], ["b", "④B 돈 몰린"], ["c", "④C 종합"], ["d", "④D 수급"]].filter(([k]) => H[k]).map(([k, n]) => pfHitRow(n, H[k])).join("")}` : "";
-    const HA = P.themeHit && P.themeHit.colsAt, hitAt = HA ? `<div class="pfh">시각별 맞힘 · 시험 중 <small>그 시각 회차에 고른 테마 ↔ 마감 상위 10</small></div>${Object.keys(HA).map((at) => `<div class="pkdrop">${esc(at)} · ${[["a", "A"], ["b", "B"], ["d", "D"]].filter(([k]) => HA[at][k] && HA[at][k].of).map(([k, n]) => n + " " + (HA[at][k].ok ? HA[at][k].pct + "%(" + HA[at][k].hit + "/" + HA[at][k].of + ")" : "쌓는 중(" + HA[at][k].of + "건)")).join(" · ")}</div>`).join("")}<div class="pkdrop">비교: 아무 테마나 3개 고르면 13%(지난 시험 30일) · C는 이 시각 기록 없음</div>` : "";
-    const O = L && L.open, open = O ? `<div class="pfh">칸별 대장주 다음 날 시가 <small>15:20에 고름 · 종가에 사서 다음 날 시가 · 세금·수수료 뺌 · 30건부터 숫자</small></div>${["a", "b", "c", "d"].filter((k) => O[k] && (k !== "d" || O[k].n + O[k].wait + O[k].unk.n)).map((k) => { const x = O[k]; return `<div class="pfr pfe"><span class="pfn">④${k.toUpperCase()}</span><small class="pfs">${x.ok ? t4Pct(x.avg) + " · 오른 비율 " + x.up + "% · " + x.n + "건" : "쌓는 중(" + x.n + "건)"}</small></div>`; }).join("")}` : "";
-    const openDet = O ? `<div class="pkdrop">뺀 것: ${["a", "b", "c", "d"].filter((k) => O[k]).map((k) => `${k.toUpperCase()} 상한가 잠김 ${O[k].lock.n}건 · 잠김 모름(옛 기록) ${O[k].unk.n}건 · 다음 날 기다림 ${O[k].wait}건`).join(" / ")}</div><div class="pkdrop">A·B의 10-21~12-01 값은 저장 이력에서 다시 만든 것 · 15:20에 상한가였던 대장은 잠김을 알 수 없어 뺌</div>${openLowNote(O)}` : "";
+    const hit = H ? `<div class="pfh">테마 맞힘 · 시험 중 <small>15:20 회차 고른 것 ↔ 그날 마감 상위 10 테마 · 오늘 뺌</small></div>${[["a", "④A 급등주 몰린"], ["b", "④B 돈 몰린"], ["c", "④C 종합"]].filter /* 221 D 뺌 */(([k]) => H[k]).map(([k, n]) => pfHitRow(n, H[k])).join("")}` : "";
+    const HA = P.themeHit && P.themeHit.colsAt, hitAt = HA ? `<div class="pfh">시각별 맞힘 · 시험 중 <small>그 시각 회차에 고른 테마 ↔ 마감 상위 10</small></div>${Object.keys(HA).map((at) => `<div class="pkdrop">${esc(at)} · ${[["a", "A"], ["b", "B"]].filter /* 221 D 뺌 */(([k]) => HA[at][k] && HA[at][k].of).map(([k, n]) => n + " " + (HA[at][k].ok ? HA[at][k].pct + "%(" + HA[at][k].hit + "/" + HA[at][k].of + ")" : "쌓는 중(" + HA[at][k].of + "건)")).join(" · ")}</div>`).join("")}<div class="pkdrop">비교: 아무 테마나 3개 고르면 13%(지난 시험 30일) · C는 이 시각 기록 없음</div>` : "";
+    const O = L && L.open, open = O ? `<div class="pfh">칸별 대장주 다음 날 시가 <small>15:20에 고름 · 종가에 사서 다음 날 시가 · 세금·수수료 뺌 · 30건부터 숫자</small></div>${["a", "b", "c"].filter((k) => O[k] && (k !== "d" || O[k].n + O[k].wait + O[k].unk.n)).map((k) => { const x = O[k]; return `<div class="pfr pfe"><span class="pfn">④${k.toUpperCase()}</span><small class="pfs">${x.ok ? t4Pct(x.avg) + " · 오른 비율 " + x.up + "% · " + x.n + "건" : "쌓는 중(" + x.n + "건)"}</small></div>`; }).join("")}` : "";
+    const openDet = O ? `<div class="pkdrop">뺀 것: ${["a", "b", "c"].filter((k) => O[k]).map((k) => `${k.toUpperCase()} 상한가 잠김 ${O[k].lock.n}건 · 잠김 모름(옛 기록) ${O[k].unk.n}건 · 다음 날 기다림 ${O[k].wait}건`).join(" / ")}</div><div class="pkdrop">A·B의 10-21~12-01 값은 저장 이력에서 다시 만든 것 · 15:20에 상한가였던 대장은 잠김을 알 수 없어 뺌</div>${openLowNote(O)}` : "";
     /* 9.29-197 r1: 백테스트로 확인된 것만 앞에(디렉터 12-03) → 버틴 시간 = 「시험 중」 · 둘 다/한 칸만 비교 = 자세히 안 기록 */
-    const U = P.themeHit && P.themeHit.use, UH = U && U.grade && U.held ? `<div class="pfh">버틴 시간별 맞힘 · 시험 중 <small>15:20까지 그 칸에 남아 있던 시간 · 표본 ${U.held.h1.of + U.held.h2.of + U.held.h3.of}건</small></div>${pfHitRow("1시간 미만", U.held.h1)}${pfHitRow("1~3시간", U.held.h2)}${pfHitRow("3시간 이상", U.held.h3)}<div class="pfnote">3시간 이상에는 「적어도」(앞 회차가 빠진 값)도 들어 있음</div><details class="pfmore"><summary>자세히 · 둘 다·버틴 시간</summary><div class="pfh">A·B 둘 다 · 시험 중 <small>표본 ${U.grade.both.of + U.grade.one.of}건</small></div><div class="pkdrop">시험 중 · 둘 다 골랐다고 더 잘 맞는다는 확인 없음 · 뚜렷한 주도 테마가 없는 날에도 둘 다 같은 테마를 고름</div>${pfHitRow("A·B 둘 다", U.grade.both)}${pfHitRow("한 칸만", U.grade.one)}<div class="pkdrop">맞힘 = 그날 마감 상위 10 테마에 든 비율(대표 이름 기준) · 15:20 회차(없으면 바로 앞 회차) · 같은 날 같은 테마 1번 · 최근 20거래일 ${U.days}일 · ${U.min}일 미만 쌓는 중</div><div class="pkdrop">C·D는 안 넣음 · 합쳐진 이름도 같은 테마로 봄 · 한 칸이 비거나 이름 기록이 모자라면 모름(둘 다/한 칸 ${U.grade.unk}건 · 시간 ${U.held.unk}건 뺌)</div><div class="pkdrop">「10:05부터」 = 끊기지 않고 남아 있기 시작한 회차 · 빠졌다 오면 다시 온 시각 · 「적어도」 = 그 앞 회차가 빠져 더 오래됐을 수 있음 · 과거 기록일 뿐 사라는 뜻 아님</div></details>` : "";
+    const U = P.themeHit && P.themeHit.use, UH = U && U.grade && U.held ? `<div class="pfh">버틴 시간별 맞힘 · 시험 중 <small>15:20까지 그 칸에 남아 있던 시간 · 표본 ${U.held.h1.of + U.held.h2.of + U.held.h3.of}건</small></div>${pfHitRow("1시간 미만", U.held.h1)}${pfHitRow("1~3시간", U.held.h2)}${pfHitRow("3시간 이상", U.held.h3)}<div class="pfnote">3시간 이상에는 「적어도」(앞 회차가 빠진 값)도 들어 있음</div><details class="pfmore"><summary>자세히 · 둘 다·버틴 시간</summary><div class="pfh">A·B 둘 다 · 시험 중 <small>표본 ${U.grade.both.of + U.grade.one.of}건</small></div><div class="pkdrop">시험 중 · 둘 다 골랐다고 더 잘 맞는다는 확인 없음 · 뚜렷한 주도 테마가 없는 날에도 둘 다 같은 테마를 고름</div>${pfHitRow("A·B 둘 다", U.grade.both)}${pfHitRow("한 칸만", U.grade.one)}<div class="pkdrop">맞힘 = 그날 마감 상위 10 테마에 든 비율(대표 이름 기준) · 15:20 회차(없으면 바로 앞 회차) · 같은 날 같은 테마 1번 · 최근 20거래일 ${U.days}일 · ${U.min}일 미만 쌓는 중</div><div class="pkdrop">C는 안 넣음 · 합쳐진 이름도 같은 테마로 봄 · 한 칸이 비거나 이름 기록이 모자라면 모름(둘 다/한 칸 ${U.grade.unk}건 · 시간 ${U.held.unk}건 뺌)</div><div class="pkdrop">「10:05부터」 = 끊기지 않고 남아 있기 시작한 회차 · 빠졌다 오면 다시 온 시각 · 「적어도」 = 그 앞 회차가 빠져 더 오래됐을 수 있음 · 과거 기록일 뿐 사라는 뜻 아님</div></details>` : "";
     const series = L ? [{ k: "a", name: "④A 대장", s: L.a }, { k: "b", name: "④B 대장", s: L.b }, { k: "c", name: "④C 대장", s: L.c }] : [];
     const perf0 = L ? `<div class="pfh">칸별 대장주 수익률(마감 확정 · 비용 빼기 전) <small>고른 날 종가 기준 · ${L.days || 0}일 기록</small></div><div class="pf">${pfGroups(series, null)}</div>${PF_NOTE}` : "";
     const det = L ? `<details class="pfmore"><summary>자세히</summary><div class="pkdrop">${esc(L.basis || "")} · 막대 = 평균 %(10%면 꽉 참) · 맞힘 막대 = 비율(중립 색)</div>${PF_REF}<div class="pf">${pfGroups(series, null, PF_MORE)}</div>${pfNetHtml(series)}${(L.recent || []).length ? `<ul class="pkthemes pkwide">${L.recent.map(pfItemHtml).join("")}</ul>` : ""}</details>` : "";
@@ -6026,7 +6022,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     if (ld.length) {
       const badge = a["market.leaders"] && a["market.leaders"] === S.journal.market.leaders ? a["leaders.badge"] || "" : "";
       box.hidden = false; box.classList.remove("prev"); topMode(true, parseLeaders(S.journal.market.leaders).length <= 3);
-      if (typeof cOfDay === "function") { const cc = $("topLeadColC"), uc = $("topLeadListC"); if (cc && uc) { cc.hidden = false; uc.innerHTML = cRowsHtml(cOfDay(DATE)); if (typeof paintHit === "function") paintHit(pkNow()); if (typeof paintLead4 === "function") paintLead4(pkNow()); } t1520Pull(); } paintM3(m3ColsNow(false), DATE === kstDate() ? "오늘" : mdw(DATE), true); /* 209 마감 카드 = A(마감 주도 테마)·C */ /* 9.29-192 디렉터 「c는 왜 안보여?」: 마감 카드(한 칸)에도 C 종합 기준(그날 15:20 뒤 검색기 결과 · 없으면 15:20 기록) — A 아래 한 칸 · D 는 그대로(자료 있을 때 실시간 카드만) */
+      if (typeof cOfDay === "function") { const cc = $("topLeadColC"), uc = $("topLeadListC"); if (cc && uc) { cc.hidden = false; uc.innerHTML = cRowsHtml(cOfDay(DATE)); if (typeof paintHit === "function") paintHit(pkNow()); if (typeof paintLead4 === "function") paintLead4(pkNow()); } t1520Pull(); } paintM3(m3ColsNow(false), DATE === kstDate() ? "오늘" : mdw(DATE), true); { const L = typeof LIVE !== "undefined" && LIVE && LIVE.date === DATE ? LIVE : null, BRc = L ? rankBRows(L) : null, bc = $("topLeadColB"); if (BRc && bc) { bc.hidden = false; box.classList.add("ab2"); { const cc2 = $("topLeadColC"); if (cc2 && !cc2.hidden) box.classList.add("ab3"); } paintColB(BRc, { pc: (v) => (v > 0 ? "+" : "") + v + "%", eok: (v) => (Math.abs(v) >= 10000 ? (v / 10000).toFixed(1) + "조" : Math.round(v).toLocaleString("ko-KR") + "억"), fl: false, mk: true, g: tuGradeOf(L).b }); } const C0 = typeof cOfDay === "function" ? cOfDay(DATE) : null; foldSum([["A", ld.map((t) => t.name), "마감"], ["B", L ? nm3(L.rankB && L.rankB.themesB) : [], L ? (L.at || "") + " 마지막 회차" : ""], ["C", C0 ? C0.xs.map((t) => t.name) : [], C0 ? C0.src : ""]]); } /* 221 검사2 2번: 마감 카드도 B 칸 · 접은 줄 = 펼친 칸 */ /* 209 마감 카드 = A(마감 주도 테마)·C */ /* 9.29-192 디렉터 「c는 왜 안보여?」: 마감 카드(한 칸)에도 C 종합 기준(그날 15:20 뒤 검색기 결과 · 없으면 15:20 기록) — A 아래 한 칸 · D 는 그대로(자료 있을 때 실시간 카드만) */
       $("topLeadTitle").textContent = "🔥 오늘 주도 테마"; $("topLeadSub").textContent = badge || (a["at.close"] ? recvAt(slotAuto(S, "close"), a["at.close"]) + " 자동" : "손으로 적음"); /* 9.29-159 ① */
       const cs = (() => { try { const v = JSON.parse(a["leaders.slots"] || "null"); return v && v.text === S.journal.market.leaders && Array.isArray(v.themes) ? v.themes : []; } catch (e) { return []; } })(); // 같은 run 의 종목 꼬리(짝꿍·경보·신규주·과열)
       $("topLeadList").innerHTML = ld.map((t, n) => { const c = cs.find((x) => x && x.name === t.name), sl = c && Array.isArray(c.slots) ? c.slots.slice(0, 3) : [], surge = typeof t.n10 === "number";
@@ -6189,11 +6185,11 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       return t4Row(`<li class="tl2"><span class="rk">${n + 1}</span><span class="tn">${esc(t.name)}<span class="tsum"><small>${head}</small>${((al) => (al.length ? `<small class="tal">같이 묶음: ${esc(al.join(" · "))}</small>` : ""))((Array.isArray(t.alias) ? t.alias : []).filter((x) => typeof x === "string" && x.trim()))}${rlxGroup(t.relax && t.relax.text)}${t.relax && t.relax.text ? (STAGE_TIP[t.relax.text] ? `<abbr class="tmk rlq" title="${esc(t.relax.text + " — " + STAGE_TIP[t.relax.text])}">${esc(t.relax.text)}</abbr>` : `<abbr class="tmk rlq" title="${esc("선정완화 — 조건을 조금 풀어 고른 테마: " + t.relax.text)}">완화</abbr>`) : ""}</span></span><span class="rt ${t.rate > 0 ? "p" : t.rate < 0 ? "n" : ""}"${typeof t.strongN === "number" ? ` title="${esc(t.avgMiss ? "테마 평균 못 받음 — 강한 종목 " + t.strongN + "개 평균(대체값)" : "테마 구성 종목 전체 단순 평균(네이버 테마 등락률과 같은 셈)" + (typeof t.strongAvg === "number" ? " · 강한 종목 " + t.strongN + "개 평균 " + pc(t.strongAvg) : ""))}"` : ""}>${pc(t.rate)}${typeof t.strongN === "number" ? `<small class="rtn">${t.avgMiss ? "강한 종목 평균" : "테마 평균"}</small>` : ""}</span><span class="tq">${quick}</span>${cA ? `<span class="tqx">${cA}</span>` : ""}<details class="tmore" data-tl="${esc(t.name)}"${TL_OPEN.has(t.name) ? " open" : ""}><summary>자세히</summary><span class="tlw">${stocks}</span>${cR ? `<span class="tqx tqx2">${cR}</span>` : ""}${newsHtml(t)}</details></li>`, { n, name: t.name, rate: t.rate, unit: t.avgMiss ? "강한 종목 평균" : "", key: t.name, held: tuHeldTxt(tuHeldOf(L, "a", t)), tags: [t.relax && t.relax.text ? (STAGE_TIP[t.relax.text] ? t.relax.text : "완화") : "", t.lead && t.lead.limit ? "대장 상한" : "", typeof abStreakTag === "function" && AB ? abStreakTag(AB.rows, "a", t.name, L.date || kstDate(), CAL.holidays) : ""], rows: t4Pick(t.slots) }); /* 205 A 「N일째」 = 그 카드 날짜 기준 · 게이트 [1887] 「테마 평균」 · 9.29-101 [1921] 한 줄 요약(.tq) + 펼치기(.tmore — 예전 종목 줄·꼬리표·뉴스 전부) */
     }, TH = Array.isArray(L.themes) ? L.themes : [];
     $("topLeadList").innerHTML = TH.slice(0, 3).map(thRow).join("") + (TH.length < 3 && rule140(L) ? passLi(TH.length, L) : (L.cut3 && Array.isArray(L.cut3.miss) && L.cut3.miss.length ? `<li class="tlbx tlpass"><small>${cut3Txt(L).replace(/^ · /, "")}</small></li>` : "")) + (TH.length > 3 ? `<li class="tlrest">${tmoreHtml("rest:a", "자세히 (4위~" + TH.length + "위)", `<ol class="tll" start="4">${TH.slice(3).map((t, i) => thRow(t, i + 3)).join("")}</ol>`)}</li>` : "");
-    { const sc = $("topLeadSc"), kwOn = TH.some((t) => t && (t.tflow || (t.slots || []).some((x) => x && x.flow && x.flow.src === "kiwoom"))) || !!(L.rankC && Array.isArray(L.rankC.themesC) && L.rankC.themesC.length), cfOn = stale && TH.some((t) => t && closeFlowOf(L.date, t)), txt = [kwOn ? (stale ? "D" : "종목·테마·D") + " 수급 " + SUP_EST : "", cfOn ? "테마 수급 " + SUP_KRX : ""].filter(Boolean).join(" · "); /* 9.29-152 범위 한 줄 · 값 없으면 숨김 */
+    { const sc = $("topLeadSc"), kwOn = !stale && TH.some((t) => t && (t.tflow || (t.slots || []).some((x) => x && x.flow && x.flow.src === "kiwoom"))), /* 221 D 뺌 */ cfOn = stale && TH.some((t) => t && closeFlowOf(L.date, t)), txt = [kwOn ? "종목·테마 수급 " + SUP_EST : "", cfOn ? "테마 수급 " + SUP_KRX : ""].filter(Boolean).join(" · "); /* 9.29-152 범위 한 줄 · 값 없으면 숨김 */
       if (sc) { sc.textContent = txt; sc.hidden = !txt; } }
     { const ea = $("earlyA"); if (ea) ea.hidden = !(L.early && !stale); } /* 9.29-192 09:30~10:00 회차 = 「초반 값」 */
     if (L.regPart && typeof L.regPart.left === "number") $("topLeadList").insertAdjacentHTML("beforeend", `<li class="tlbx tlpass"><small>일부 미보정 — 정규장 값(15:30)으로 다시 잰 종목 상한 ${esc(String(L.regPart.max || 140))}개 · 남은 ${esc(String(L.regPart.left))}종목은 장 뒤 값</small></li>`); /* 9.29-192 */
-    abCols(true); paintColB(BR, { pc, eok, fl: !stale, mk: true, g: GR.b, held: (t) => tuHeldOf(L, "b", t) }); paintColC(pkNow(), kstDate()); shPull(); paintColD(L, { pc, eok, held: (t) => tuHeldOf(L, "c", t) }); paintColN(L); paintM3(m3ColsNow(true), L.date && L.date !== kstDate() ? mdw(L.date) : "오늘"); /* 209 오늘 주도 테마 3(R3 · 시험 중) */ /* 206 B 칸 안 「새 방법(순위 묶음 · 시험 중)」 */ // 9.29-112 [집2352] 오른쪽 칸 B(거래대금 상위 겹침) · A 와 같은 회차·같은 갱신(paintTopLive 가 그릴 때마다)
+    abCols(true); paintColB(BR, { pc, eok, fl: !stale, mk: true, g: GR.b, held: (t) => tuHeldOf(L, "b", t) }); paintColC(pkNow(), kstDate()); shPull(); paintColD(L, { pc, eok, held: (t) => tuHeldOf(L, "c", t) }); paintColN(L); paintM3(m3ColsNow(true), L.date && L.date !== kstDate() ? mdw(L.date) : "오늘"); liveFold(L); /* 221 */ /* 209 오늘 주도 테마 3(R3 · 시험 중) */ /* 206 B 칸 안 「새 방법(순위 묶음 · 시험 중)」 */ // 9.29-112 [집2352] 오른쪽 칸 B(거래대금 상위 겹침) · A 와 같은 회차·같은 갱신(paintTopLive 가 그릴 때마다)
     paintRef(L.ref || null, rule140(L) ? "" : L.short || "", !rule140(L)); /* 새 기록 = 목록 끝 passLi 로 */ // 9.29-100 [1845] ④ 참고 한 줄 · 완화 끝까지 모자란 날 이유
     paintFreq(null); /* 9.29-102 단골 칸은 마감 카드에서만 */
     paintClosingBet(); // 9.29-100 [1864] ③ 종가배팅 숫자 칸(실시간 후보)
@@ -6243,17 +6239,17 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const P = pkNow(), al = typeof M3_ALIASES === "object" && M3_ALIASES ? M3_ALIASES : {}, canon = m3Canon(al), nm = (xs) => m3Top3((Array.isArray(xs) ? xs : []).filter((t) => t && (typeof t === "string" || t.name)), canon), E0 = { a: null, b: null, c: null, d: null };
     if (live) {
       const L = LIVE, cc = P && P.date && P.date === kstDate() && Array.isArray(P.shadowThemes) && P.shadowThemes.some((t) => t && t.name) ? P.shadowThemes : null;
-      const now = { a: nm(L && L.themes), b: nm(L && L.rankB && L.rankB.themesB), c: null, d: nm(L && L.rankC && L.rankC.themesC), at: (L && L.at) || "", objs: { a: m3Objs(L && L.themes), b: m3Objs(L && L.rankB && L.rankB.themesB) } };
+      const now = { a: nm(L && L.themes), b: nm(L && L.rankB && L.rankB.themesB), c: null, d: null /* 221 D(키움) 안 씀 */, at: (L && L.at) || "", objs: { a: m3Objs(L && L.themes), b: m3Objs(L && L.rankB && L.rankB.themesB) } };
       if (!cc) return Object.assign(now, { cNone: true });
       const pAt = typeof P.at === "string" ? P.at : "";
       if (!pAt || !L || pAt === L.at) { now.c = nm(cc); M3_LAST = { date: L && L.date, cols: now }; return now; }
       const r = L.date === P.date && Array.isArray(L.abRuns) ? L.abRuns.find((x) => x && x.at === pAt) : null;
-      if (r) { const o = { a: nm(r.a), b: nm(r.b), c: nm(cc), d: nm(r.c), at: pAt, objs: { a: m3Objs(r.a, r.ax), b: m3Objs(r.b, r.bx) } }; M3_LAST = { date: L.date, cols: o }; return o; }
+      if (r) { const o = { a: nm(r.a), b: nm(r.b), c: nm(cc), d: null /* 221 */, at: pAt, objs: { a: m3Objs(r.a, r.ax), b: m3Objs(r.b, r.bx) } }; M3_LAST = { date: L.date, cols: o }; return o; }
       if (M3_LAST && M3_LAST.date === L.date) return M3_LAST.cols;
       return Object.assign({}, E0, { wait: "회차 맞추는 중" });
     }
     const log = P && P.main3 && Array.isArray(P.main3.log) ? P.main3.log : [], row = log.find((x) => x && x.date === DATE && Array.isArray(x.names) && x.names.length);
-    const recOf = (names, from) => names.map((n, i) => ({ name: n, from: Array.isArray(from) && Array.isArray(from[i]) ? from[i] : [] }));
+    const recOf = (names, from) => names.map((n, i) => ({ name: n, from: Array.isArray(from) && Array.isArray(from[i]) ? from[i].filter((K) => K !== "D") : [] })); /* 221 6차: 지난 기록 칸 이름에서 D(키움 · 안 씀) 글자만 뺌 · 기록 숫자·맞힘 % 그대로 · D 만이면 칸 표시 없이 이름만 */
     if (row) return Object.assign({}, E0, { rec: recOf(row.names, row.from), at: "15:20" });
     const td = P && P.date === DATE && P.main3 && P.main3.today && Array.isArray(P.main3.today.names) && P.main3.today.names.length ? P.main3.today.names : null;
     const L = typeof LIVE !== "undefined" ? LIVE : null, run = L && L.date === DATE && typeof m3RunAt === "function" ? m3RunAt(L.abRuns, "15:20") : null, t15 = m3T1520();
@@ -6296,22 +6292,27 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const mix = typeof x.mix === "number" && x.mix > 0 ? " · 19:30 값 섞임" : "";
     return `<li><div class="m3dh"><b>${esc(mdw(x.date))}</b>${n === of && v !== null ? (mix ? `<span class="m3pa">평균 ${vt}${mix}</span>` : `<span class="${c}">평균 ${vt}</span>`) : `<span class="m3pa">${esc(n + "/" + of)}개만 · 100위 밖 빠짐${v === null ? "" : " · " + vt}${mix}</span>`}<span>맞힘 ${esc(String(x.hit))}/${esc(String(x.of))}</span></div><small>${esc((x.names || []).join(" · "))}</small></li>`;
   }
+  /* 221 검사2 1·2번: 「칸별 보기」 접은 줄 = 펼친 칸에 실제로 그린 자료(같은 회차) 그대로 · 칸마다 회차 시각 · 주도 테마 3(R3) 은 위 안내대로 15:20 기준 */
+  function foldSum(rows) { const fs = $("topLeadColsSum"); if (!fs) return; const ln = (rows || []).filter((r) => r && Array.isArray(r[1]) && r[1].length).map((r) => `<span>${esc(r[0])} ${esc(r[1].join(" · "))}${r[2] ? ` <small>(${esc(r[2])})</small>` : ""}</span>`); fs.innerHTML = ln.length ? ln.join("") : "<span>자료 없음</span>"; }
+  const nm3 = (xs) => (Array.isArray(xs) ? xs : []).filter((t) => t && t.name).slice(0, 3).map((t) => t.name);
+  /* 221 7차검사 2: 장중 접은 줄 = 펼친 칸(A·B = live.json 같은 회차 · C = 검색기 회차) · 실시간 카드와 shPull(1분마다 검색기 받은 뒤) 둘 다 이 함수로 다시 그림(paintM3 의 시각 없는 m3 칸 줄이 덮어 왔다 갔다 하던 것 없앰) */
+  function liveFold(L) { if (!L) return; const P = pkNow(), cOk = !!(P && P.date === kstDate() && Array.isArray(P.shadowThemes)); foldSum([["A", nm3(L.themes), (L.at || "") + " 회차"], ["B", nm3(L.rankB && L.rankB.themesB), (L.at || "") + " 회차"], ["C", cOk ? nm3(P.shadowThemes) : [], cOk ? "검색기 " + (P.at || P.slot || "") + " 회차" : ""]]); }
   function paintM3(cols, when, close) { /* close = 마감 카드 · 217: 마감 카드도 15:20 기록 그대로라 「지난 맞힘」 같이 보임 */
     const box = $("topLeadM3"), fold = $("topLeadColsFold"), fs = $("topLeadColsSum"); if (!box) return;
     if (!cols) { box.hidden = true; box.innerHTML = ""; if (fold) fold.hidden = true; return; }
     if (typeof t1520Pull === "function") t1520Pull(); /* 217 ④ C칸 있던 날 셈(5분에 한 번 · 받으면 다시 그림) */
     const rec = Array.isArray(cols.rec), R = cols.wait ? [] : rec ? cols.rec : m3Rank(cols, { rule: "R3" }), P = pkNow(), M = P && P.main3, sm = M && M.sum && M.sum.R3, log = M && Array.isArray(M.log) ? M.log : [];
-    const used = rec ? ["A", "B", "C", "D"].filter((K) => R.some((x) => (x.from || []).includes(K))) : ["a", "b", "c", "d"].filter((k) => cols[k]).map((k) => k.toUpperCase());
+    const used = rec ? ["A", "B", "C"].filter((K) => R.some((x) => (x.from || []).includes(K))) : ["a", "b", "c"].filter((k) => cols[k]).map((k) => k.toUpperCase());
     const tail = (x) => { const f = (x.from || []).length ? x.from.join("·") + " 칸" : "", s = m3SameTxt(x, cols); return f || s ? `<small class="m3f">${esc([f, s].filter(Boolean).join(" · "))}</small>` : ""; };
     const top = cols.wait ? `<div class="m3no">${esc(cols.wait)}</div>` : R.length ? `<ol class="m3l">${R.map((x, i) => `<li><span class="m3r">${i + 1}</span><span class="m3n">${esc(x.name)}${tail(x)}</span></li>`).join("")}</ol>` : `<div class="m3no">없음</div>`;
     const base = rec ? "그날 15:20 기록 그대로" : cols.at ? esc(cols.at) + " 회차 기준" : "", hit = m3HitTxt(sm, log), gaps = m3Gaps(log);
-    const note = `<small class="m3s">${base ? base + " · " : ""}고른 칸 ${used.length ? esc(used.join("·")) : "없음"}${cols.cNone ? " (C 없음)" : ""} · 칸 무게 C 1.5 · A 1.2 · B 1.0 · D 0.6 순위 합 · 참고 기록</small>${hit ? `<small class="m3s">${esc(hit)}</small>` : ""}`;
+    const note = `<small class="m3s">${base ? base + " · " : ""}고른 칸 ${used.length ? esc(used.join("·")) : "없음"}${cols.cNone ? " (C 없음)" : ""} · 칸 무게 C 1.5 · A 1.2 · B 1.0 순위 합 · 참고 기록</small>${hit ? `<small class="m3s">${esc(hit)}</small>` : ""}`;
     const gap = gaps.length ? `<small class="m3s">빠진 날 ${esc(gaps.map((d) => d.slice(5)).join(" · "))} · 그날 마감 자료나 15:20 자료가 없어 채점 못 함</small>` : "";
     const day = `<details class="m3day"${M3_OPEN ? " open" : ""}><summary>날마다 기록 · 고른 3테마 그날 평균 등락 (${log.length}일)</summary>${log.length ? `<ul class="m3dl">${log.map(m3DayLi).join("")}</ul>${gap}<small class="m3s">평균 = 그날 마감 네이버 테마 평균 등락률(셋 다 있을 때만 · 다음 날 확정 값 · 100위 밖은 19:30 값(그 기록 없는 날은 빠짐)) · 맞힘 = 마감 상위 10 테마에 든 수 · 15:20 회차 · 지난 기록 · 시험 중</small>` : `<small class="m3s">쌓는 중</small>`}</details>`;
     box.innerHTML = `<div class="m3k">${esc(when || "오늘")} 주도 테마 3<em>시험 중</em></div>${top}${note}${day}`; box.hidden = false;
     { const d = box.querySelector("details.m3day"); if (d) d.addEventListener("toggle", () => { M3_OPEN = d.open; }); }
     if (fold) fold.hidden = false;
-    if (fs) { const ln = ["a", "b", "c", "d"].filter((k) => cols[k]).map((k) => `<span>${k.toUpperCase()} ${esc(cols[k].join(" · "))}</span>`); fs.innerHTML = ln.length ? ln.join("") : `<span>${rec ? "칸별 이름은 기록에 없음" : "자료 없음"}</span>`; }
+    if (fs) { const ln = ["a", "b", "c"].filter((k) => cols[k]).map((k) => `<span>${k.toUpperCase()} ${esc(cols[k].join(" · "))}</span>`); fs.innerHTML = ln.length ? ln.join("") : `<span>${rec ? "칸별 이름은 기록에 없음" : "자료 없음"}</span>`; }
   }
   function t4Sum(L, held) {
     const A = ((L && L.themes) || []).slice(0, 3).filter((t) => t && t.name), B = ((L && L.rankB && L.rankB.themesB) || []).slice(0, 3).filter((t) => t && t.name), G = tuGradeOf(L);
@@ -6352,29 +6353,8 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   function abCols(on, root) { const q = (s, id) => (root ? root.querySelector(s) : $(id)), b = root || $("topLead"), h = q(".tlch", "topLeadHA"), c = q(".tlcolb", "topLeadColB"), u = q(".tllb", "topLeadListB"); /* 9.29-116 root = ⑤·① 두 칸 */ if (b) b.classList.toggle("ab2", !!on); if (h) h.hidden = !on; if (c) c.hidden = !on; if (!on && u) u.innerHTML = "";
     if (!root) { const cc = $("topLeadColC"), uc = $("topLeadListC"), dc = $("topLeadColD"), ud = $("topLeadListD"), nc = $("topLeadColN"); if (nc) nc.hidden = !on; /* 216 새 방법 칸 = B 와 함께 켜짐 */ if (cc) { if (b) b.classList.toggle("ab3", !!on); cc.hidden = !on; } if (!on && uc) uc.innerHTML = ""; if (!on) { if (dc) dc.hidden = true; if (ud) ud.innerHTML = ""; if (b) b.classList.toggle("ab4", false); } /* 9.29-191 D 칸(수급) = 끌 때 숨김·비움 · 켤 때는 paintColD 가 자료 있을 때만 보임 */ /* 9.29-151 [집2617] 세 번째 칸 C = ④ 실시간 카드만 · ⑤·①(root) 두 칸 무변 */ const f = $("topLeadFold"); if (f) { if (!on) f.open = true; else if (f.dataset.ab !== "1") f.open = false; f.dataset.ab = on ? "1" : ""; } } /* 9.29-132 [집2485] 「참고 · A/B 비교」 접기 = ④ 실시간 두 칸 카드에서만 기본 접힘(그 뒤 1분 갱신에도 누른 상태 그대로) · 한 칸 마감 카드는 늘 펼침(접기 머리 숨김 · 예전 그대로) */ }
   /* 9.29-151 원장 [집2615][집2617] ④ 실시간 카드 세 번째 칸 C(수급 기준): 원천 = live.json rankC.themesC 그대로(수집기 rankCOf · 지어내기·덧붙이기 0 · C 선정 무변) — 순위 | 이름 + 꼬리표(강함·주의·강한 테마) | 등락(거래대금 순위에 든 구성 종목 평균) | 외인·기관 합(억) | ★대장 줄 + 2·3등 칩(A·B 접힌 칸과 같은 모양 · 자세히 없이 전부 보임) · 값 없는 칸 = 비움 · 큰 값(억/조 표기·부호)은 A·B 와 같은 함수 · 없음 = rankC.none */
-  const C_NONE_WHY = { "수급 자료 없음": "키움 못 받은 회차·외인·기관 둘 다 집계 전", "교차 테마 없음": "수급 상위·등락 상위가 안 겹침" };
-  /* 9.29-191 디렉터 객관식: 옛 C(수급) 칸 → 네 번째 칸 D(수급 기준) · 원천·글·빈 문구 그대로(rankC.themesC) · 자료 있을 때만 보임(없으면 숨김 · .ab4 = 네 칸) */
-  let KW_RELAY = null, KW_RELAY_AT = 0; /* 217 ⑥ 집 PC 중계(auto/live-kiwoom.json) 마지막 값 날짜·시각만 · 10분에 한 번 */
-  async function kwRelayPull() { const now = Date.now(); if (now - KW_RELAY_AT < 600000) return; KW_RELAY_AT = now; try { const j = await pubGet(PUB_RAW + "live-kiwoom.json"); if (j && typeof j.date === "string") { const was = KW_RELAY; KW_RELAY = { date: j.date, at: typeof j.at === "string" ? j.at : "" }; if (!was && typeof paintTopLead === "function") paintTopLead(); } } catch (e) {} }
-  function paintColD(L, o) {
-    const ul = $("topLeadListD"); if (!ul) return;
-    const C = L && L.rankC, xs = (C && Array.isArray(C.themesC) ? C.themesC : []).filter((t) => t && t.name).slice(0, 3), box = $("topLeadColD"), kw = L && L.kiwoom, kwDown = !xs.length && !!kw && kw.ok === false;
-    if (box) { box.hidden = !xs.length && !kwDown; const b = $("topLead"); if (b && b.classList) b.classList.toggle("ab4", xs.length > 0 || kwDown); }
-    if (box) { const h = box.querySelector(".tlch"); if (h) h.title = C && C.rule ? C.rule + (C.at ? " · " + C.at + " 회차" : "") : ""; }
-    if (kwDown) { /* 217 ⑥ 키움 수급 못 받음(live.json kiwoom.ok=false) = 칸을 숨기지 않고 이유 한 줄 · 집 PC 중계 마지막 값 시각 = auto/live-kiwoom.json date·at 만(값·키 안 씀) */
-      kwRelayPull(); const r = KW_RELAY, last = r && r.date ? (r.date !== (L.date || "") ? r.date.slice(5) + " " : "") + (r.at || "") : "";
-      ul.innerHTML = `<li class="tlbx"><small>수급 자료 없음(집 PC 중계 멈춤${last ? " · 마지막 " + esc(last.trim()) : ""})</small><small class="cwhy">키움 수급을 못 받은 회차${kw.at ? " · " + esc(kw.at) : ""} · 중계가 다시 돌면 칸이 채워짐</small></li>`; return; }
-    if (!xs.length) { const none = (C && C.none) || "수급 자료 없음", why = C_NONE_WHY[none]; ul.innerHTML = `<li class="tlbx"><small>${esc(none)}</small>${why ? `<small class="cwhy">${esc(why)}</small>` : ""}</li>`; return; }
-    const { pc, eok } = o, c = (v) => (v > 0 ? "p" : v < 0 ? "n" : ""), isN = (v) => typeof v === "number" && isFinite(v), fv = (lb, v) => (isN(v) ? `${lb} <span class="${c(v)}">${v === 0 ? "—" : (v > 0 ? "+" : "") + esc(eok(v))}</span>` : ""); /* gate-151 [집2627] 정확히 0 = A·B 처럼 「—」 */
-    ul.innerHTML = xs.map((t, i) => {
-      const tags = (Array.isArray(t.tags) ? t.tags : []).filter(Boolean).map((g) => `<span class="ctag${g === "주의" ? " w" : ""}">${esc(g)}</span>`).join(""), fl = [fv("외인", t.foreign), fv("기관", t.inst)].filter(Boolean).join(" · ");
-      const row = t.lead && t.lead.name ? tqRow({ name: t.lead.name, code: t.lead.code, lead: true, rate: isN(t.lead.rate) ? pc(t.lead.rate) : "", rc: c(t.lead.rate) }) : "";
-      const chips = [t.second, t.third].filter((x) => x && x.name).map((x) => `<span class="tqc ${c(x.rate)}"><span class="qcn">${stk(x.name, x.code, { day: false })}</span><span class="qcr">${isN(x.rate) ? esc(pc(x.rate)) : ""}</span></span>`).join("");
-      const al = Array.isArray(t.alias) && t.alias.length ? ` title="${esc("같이 묶인 테마: " + t.alias.join(" · "))}"` : "";
-      const rt = isN(t.rate) ? `<span class="rt ${c(t.rate)}" title="${esc("테마 구성 종목 중 거래대금 순위에 든 " + (isN(t.rn) ? t.rn + "종목" : "종목") + " 단순 평균")}">${esc(pc(t.rate))}<small class="rtn">순위 종목 평균</small></span>` : `<span class="rt"></span>`;
-      return t4Row(`<li class="tl2 tlb tlc"><span class="rk">${i + 1}</span><span class="tn"${al}>${esc(t.name)}${tags ? `<span class="tsum">${tags}</span>` : ""}</span>${rt}${fl ? `<span class="cfl">${fl}</span>` : ""}${row ? `<span class="tq">${row}</span>` : ""}${chips ? `<span class="tqx">${chips}</span>` : ""}</li>`, { n: i, name: t.name, rate: t.rate, unit: "", key: "d:" + t.name, held: tuHeldTxt(o.held && o.held(t)), tags: Array.isArray(t.tags) ? t.tags : [], rows: [t.lead, t.second, t.third].filter((x) => x && x.name).map((x, k) => ({ name: x.name, rate: x.rate, value: x.value, lead: k === 0 })) });
-    }).join("");
-  }
+  /* 221 원장 [1869] 디렉터 방침 「키움 안 씀」: D(수급) 칸·집 PC 중계 안내(217 ⑥) 화면에서 뺌 · 고르는 방식 = A·B·C */
+  function paintColD() { const box = $("topLeadColD"), ul = $("topLeadListD"), b = $("topLead"); if (box) box.hidden = true; if (ul) ul.innerHTML = ""; if (b && b.classList) b.classList.toggle("ab4", false); } /* 221 D 칸 늘 숨김 */
   /* 9.29-191 디렉터 객관식 「C 종합 기준」: 세 번째 칸 C = 검색기 picks.json shadowThemes(새 기준 · 5분마다 수집기 pick-leaders 가 만듦) 위 3 그대로 · 표시만(지어내기 0)
      점수 = 지금 점수 + 오른 비율 + 거래대금 위 30 + 거래대금 배수(열기) + 대장주 + 재료 + 며칠째(shared/picker.js SHADOW 주석) · 오늘 자료 아님·없음 = 「자료 없음」 · A 칸 순위·선정 무변 */
   function paintColC(P, today) {
@@ -6419,7 +6399,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     return `<div class="topld pcabc"><b class="tlch">C 종합 기준${h ? `<span class="hitp">${esc(h)}</span>` : ""}</b><ol class="tll tllc">${cRowsHtml(cOfDay(T))}</ol></div>`; }
   /* 9.29-191 C 칸 원천 받기: 검색기 카드가 닫혀 있어도 ④ 실시간 카드가 그릴 때 picks.json 을 받음(1분에 한 번 · 실패면 옛 값) */
   let SH_AT = 0; function pkNow() { try { return PICKS; } catch (e) { return null; } } /* 첫 그림이 PICKS 선언보다 먼저여도 안전 */
-  async function shPull() { try { const now = Date.now(); if (now - SH_AT < 60000) return; SH_AT = now; const j = await pubGet(PUB_RAW + "picks.json"); if (j && j.date) { PICKS = j; paintColC(PICKS, kstDate()); if (typeof liveShow === "function" && liveShow() && typeof LIVE !== "undefined" && LIVE) paintM3(m3ColsNow(true), LIVE.date && LIVE.date !== kstDate() ? mdw(LIVE.date) : "오늘"); } } catch (e) {} } /* 209 C 바뀌면 R3 도 */
+  async function shPull() { try { const now = Date.now(); if (now - SH_AT < 60000) return; SH_AT = now; const j = await pubGet(PUB_RAW + "picks.json"); if (j && j.date) { PICKS = j; paintColC(PICKS, kstDate()); if (typeof liveShow === "function" && liveShow() && typeof LIVE !== "undefined" && LIVE) { paintM3(m3ColsNow(true), LIVE.date && LIVE.date !== kstDate() ? mdw(LIVE.date) : "오늘"); liveFold(LIVE); /* 221 7차 */ } } } catch (e) {} } /* 209 C 바뀌면 R3 도 */
   /* 206 디렉터 2026-12-08: ④ B 칸 안 두 번째 분류 「새 방법(순위 묶음 · 시험 중)」 — 원천 = live.json rankN(수집기 server/rank-multi.js · 거래대금·상승률·검색 상위 중 두 곳↑ 든 오른 종목으로 테마 묶음 · 한 종목 한 테마) · 198 줄 모양(t4Row) 그대로 · 표시만(지어내기 0) · 「자세히」에 정의 한 줄
      rankN 없음(206 전 기록) = 「다음 회차부터」 · 받기 실패·겹친 테마 없음 = 수집기 문구 · 실패 회차 = 직전 값 + 「직전 값」 꼬리 */
   const B_SUB_TXT = "거래대금 상위 50"; /* 217 게이트: 새 방법이 따로 칸이라 「기존」 뺌 */
@@ -6458,13 +6438,13 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   /* 9.29-192 디렉터 객관식 「정확도 %」: ④ 칸 이름 옆 「맞힘 NN%」(검색기 picks.json themeHit.cols · 최근 20거래일 · 오늘 뺌 · 마감 상위 10 테마(10종목↑)) · 5일 미만 「쌓는 중」 · 자료 없는 칸 = 빈 글 */
   /* 201(198 점검 권고 가): 뺀 상한가 대장(잠김 + 잠김 모름)이 더 좋았으면 위 숫자가 낮게 보일 수 있음을 한 줄로 · 값 = picks.json 그대로 */
   function openLowNote(O) {
-    const g = ["a", "b", "c", "d"].map((k) => { const x = O && O[k]; if (!x || !x.ok || typeof x.avg !== "number") return ""; const xs = [x.lock, x.unk].filter((y) => y && y.n > 0 && typeof y.avg === "number"), n = xs.reduce((a, y) => a + y.n, 0), v = n ? Math.round((xs.reduce((a, y) => a + y.avg * y.n, 0) / n) * 100) / 100 : null; return v !== null && v > x.avg ? k.toUpperCase() + " " + t4Pct(v) + "(" + n + "건)" : ""; }).filter(Boolean);
+    const g = ["a", "b", "c"].map((k) => { const x = O && O[k]; if (!x || !x.ok || typeof x.avg !== "number") return ""; const xs = [x.lock, x.unk].filter((y) => y && y.n > 0 && typeof y.avg === "number"), n = xs.reduce((a, y) => a + y.n, 0), v = n ? Math.round((xs.reduce((a, y) => a + y.avg * y.n, 0) / n) * 100) / 100 : null; return v !== null && v > x.avg ? k.toUpperCase() + " " + t4Pct(v) + "(" + n + "건)" : ""; }).filter(Boolean);
     return g.length ? `<div class="pkdrop">뺀 상한가 대장이 더 좋았음: ${g.join(" · ")} → 칸 옆 숫자는 낮게 보일 수 있음</div>` : "";
   }
   function openTxt(x) { return !x ? "" : "대장주 다음 날 시가 " + (x.ok && typeof x.avg === "number" ? t4Pct(x.avg) + " (" + x.n + "건)" : "쌓는 중(" + (x.n || 0) + "건)"); }
   function paintHit(P) { /* 9.29-198 디렉터 객관식: 칸 이름 옆 = 15:20 대장주를 그날 종가에 사서 다음 날 시가에 판 값(세금·수수료 뺌 · 잠긴 상한가 뺌 · 30건 미만 쌓는 중) · 맞힘 % = 「④ 칸 성적」 자세히 */
     const O = P && P.lead4 && P.lead4.open;
-    for (const k of ["a", "b", "c", "d"]) { const el = $("hit" + k.toUpperCase()); if (!el) continue; const x = O && O[k]; el.textContent = openTxt(x); el.title = x ? "15:20에 고른 테마 대장주 · 종가에 사서 다음 날 시가에 팔았을 때 · 세금·수수료 뺌 · 상한가로 잠긴 " + x.lock.n + "건·잠김을 모르는 " + x.unk.n + "건은 뺌" : ""; }
+    for (const k of ["a", "b", "c"]) { const el = $("hit" + k.toUpperCase()); if (!el) continue; const x = O && O[k]; el.textContent = openTxt(x); el.title = x ? "15:20에 고른 테마 대장주 · 종가에 사서 다음 날 시가에 팔았을 때 · 세금·수수료 뺌 · 상한가로 잠긴 " + x.lock.n + "건·잠김을 모르는 " + x.unk.n + "건은 뺌" : ""; }
   }
   /* 9.29-99 원장 [1821] 종목 줄 칸 · 9.29-112 [집2358][집2359][집2360]: 1줄 = 이름 | 가격 | 변동 | 등락률 | 꼬리표 칸(.stg = 마이크론 경고 · 순위·짝꿍·경보·과열 꼬리 · 개별주/지수주 — 등락률 바로 오른쪽 · 넘치면 그 칸 안에서 다음 줄) · 2줄 = 거래대금 | 평소 대비 ×n | 차트 | 외인·기관
      종목마다 한 칸(.tsg = 테두리·옅은 바탕) · 굵게 0 · 「 · 」 구분자는 글자로만(.lvs) · 없는 값은 빈 칸(자리 유지 · 지어내기 0) */
@@ -8135,19 +8115,22 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     if (!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }
+  /* 221 검사2 3번: 지난 날 몰아 받기 = GitHub 목록 API(열쇠 없음 시간당 60번 · 날짜 넘길 때마다 새로 연 화면에서 1번씩 → 한도 소진 403) 대신 공개 raw 파일만
+     대상 = 최근 120일 거래일(휴장 표 · 주말 뺌) · 최근 3 거래일(오늘 뺌)은 30분마다 다시(다음 거래일 아침·저녁 확정 반영) · 그 앞은 한 번 받으면 끝(옛 API 기록 sha 도 받은 것으로 봄) · 한 번에 최대 40개 · 30분 간격은 기기에 기억(새로 열어도 안 늘어남) */
+  const PUB_LIST_AT_KEY = "cockpit-auto-pub-at";
   async function pubBackfill() {
-    if (Date.now() - pubListAt < 30 * 60 * 1000) return 0; // 목록은 30분에 한 번 (열쇠 없는 요청은 시간당 60번 제한)
-    pubListAt = Date.now();
-    const list = await pubGet("https://api.github.com/repos/" + PUB_REPO + "/contents/auto?ref=main");
+    let last = pubListAt; try { last = Math.max(last, Number(localStorage.getItem(PUB_LIST_AT_KEY) || 0) || 0); } catch (e) {}
+    if (Date.now() - last < 30 * 60 * 1000) return 0;
+    pubListAt = Date.now(); try { localStorage.setItem(PUB_LIST_AT_KEY, String(pubListAt)); } catch (e) {}
     let seen = {}; try { seen = JSON.parse(localStorage.getItem(PUB_SEEN_KEY) || "{}") || {}; } catch (e) {}
-    const from = addDays(kstDate(), -120);
-    const todo = (Array.isArray(list) ? list : []).map((f) => ({ d: String(f.name || "").replace(/\.json$/, ""), sha: f.sha }))
-      .filter((f) => isValidDate(f.d) && f.d >= from && f.d !== DATE && seen[f.d] !== f.sha).sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 40);
+    /* 221 2차검사 새 문제 3: 다시 받기 = 최근 3 거래일(달력 아님 · 주말·연휴 건너뜀 — 날짜 파일은 다음 거래일 09:05·19:47 에도 바뀜) · 한 번 최대 40개(옛 목록 방식과 같은 속도) */
+    const today = kstDate(), from = addDays(today, -120), hol = (CAL && CAL.holidays) || [], todo = []; let biz = 0;
+    for (let d = addDays(today, -1); d >= from && todo.length < 40; d = addDays(d, -1)) { if (!isBusinessDay(d, hol)) continue; biz++; if (d === DATE) continue; if (biz <= 3 || !seen[d]) todo.push(d); }
     let n = 0;
-    for (const f of todo) {
-      let a = null; try { a = await pubGet(PUB_RAW + f.d + ".json"); } catch (e) { continue; }
-      if (a && applyAuto(f.d, a, true)) n++;
-      seen[f.d] = f.sha;
+    for (const d of todo) {
+      let a = null; try { a = await pubGet(PUB_RAW + d + ".json"); } catch (e) { continue; }
+      if (a && applyAuto(d, a, true)) n++;
+      seen[d] = a ? "raw" : "none";
     }
     try { localStorage.setItem(PUB_SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
     if (n) renderStats();
@@ -8162,7 +8145,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       pubLast = { found: !!a, changed: a ? applyAuto(DATE, a, true) : false, at: a ? [a.morning && a.morning.at, a.intraday && a.intraday.at, a.close && a.close.at].filter(Boolean).join("·") : "" };
       pubState = "on";
       paintAuto();
-      if (!isLinkBuild()) { try { await pubBackfill(); } catch (e) {} } // 지난 날 몰아 받기 (GitHub 목록 API) — 링크에서는 안 함
+      if (!isLinkBuild()) { try { await pubBackfill(); } catch (e) {} } // 지난 날 몰아 받기 (221 공개 raw 파일만 · 목록 API 0) — 링크에서는 안 함
     } catch (e) { pubState = "error"; pubLast = { found: false, changed: false, err: String((e && e.message) || e) }; }
     finally { pubBusy = false; paintAuto(); }
   }
@@ -8234,7 +8217,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   /* 9.29-110 [2318] 다음 날 적중 누적: 어제 마지막 회차 A·B 3개가 다음 거래일 마감 주도 테마에 다시 들어오고(재진입) 평균이 플러스면 적중일 — 수집기가 leaders-ab.json 줄의 next 에 기록 · 없으면 빈 글 */
   function abNextTxt() { const rs = AB && Array.isArray(AB.rows) ? AB.rows.filter((r) => r && r.next && r.next.a && r.next.b) : []; if (!rs.length) return ""; const q = (k) => ({ re: (rs.reduce((s, r) => s + r.next[k].re, 0) / rs.length).toFixed(1), hit: rs.filter((r) => r.next[k].hit).length }), a = q("a"), b = q("b");
     const rc = rs.filter((r) => r.next.c), c = rc.length ? { re: (rc.reduce((s, r) => s + r.next.c.re, 0) / rc.length).toFixed(1), hit: rc.filter((r) => r.next.c.hit).length } : null; /* 9.29-111 C(고른 날만) */
-    return ` · 다음 날 재진입 A ${a.re}/3 · B ${b.re}/3${c ? " · D " + c.re + "/3" : ""} (평균 플러스 적중 A ${a.hit}/${rs.length}일 · B ${b.hit}/${rs.length}일${c ? " · D " + c.hit + "/" + rc.length + "일" : ""})`; }
+    return ` · 다음 날 재진입 A ${a.re}/3 · B ${b.re}/3 (평균 플러스 적중 A ${a.hit}/${rs.length}일 · B ${b.hit}/${rs.length}일)`; /* 221 D(키움 · next.c) 안 보임 */ }
   async function abPull() { try { AB = await pubGet(PUB_RAW + "observe/leaders-ab.json"); } catch (e) {} if (liveShow() && $("topLead")) paintTopLive($("topLead")); /* 205 ④ A·B 「N일째」는 AB 가 와야 셈 */ paintAB(); paintLiveFinal(); paintABCmp(); }
   /* 9.29-116 원장 [집2390] 「A·B·C 테마 적중 비교」: 원천 = auto/observe/leaders-ab.json(수집기 server/surge.js abScore = 장중 회차 a·b·c 가 그날 마감 주도 테마와 맞은 수 /3 · abNext = next.a·b·c 다음 거래일 재진입 re /3·hit) · 새 수집 0
      셈 = server/surge.js abSummary 와 같은 꼴·같은 셈(장중 = a 숫자인 날 평균 · C = 고른 날만 · 다음 날 = next.a·b 있는 날 · C 다음 날 = 그중 next.c 있는 날) — 단위 시험이 abSummary 와 같음을 확인 */
@@ -8257,7 +8240,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   function abPct(num, den) { return typeof num === "number" && typeof den === "number" && den > 0 ? Math.round((num / den) * 100) : null; }
   /* 9.29-145 원장 [집2587][집2588] 「새 채점으로 바꿈」: 「다음 날도 감 A x% · B y% · 표본 n일」 한 줄 = 비교 카드(abCmpHtml)·④ paintAB·⑤ fillLiveFinal 이 같은 함수 · 같은 숫자(abCmpOf(AB).z) · 옛 A 정답표 점수는 「자세히」 안 「옛 채점(참고)」로만 */
   /* 9.29-191: 방식 c(키움 수급 · rankC) 화면 이름 = D(④ C 칸 = 종합 기준) */
-  function abGoOf(Z) { const zn = (Z && Z.next) || {}, vs = ["a", "b", "c"].filter((m) => zn[m]); if (!vs.length) return null; const p = (m) => abPct(zn[m].go, zn[m].n), dn = [...new Set(vs.map((m) => zn[m].d))]; return { vs, p, txt: "다음 날도 감 " + vs.map((m) => (m === "c" ? "D" : m.toUpperCase()) + " " + p(m) + "%").join(" · "), sam: dn.length === 1 ? `표본 ${dn[0]}일` : "표본 " + vs.map((m) => (m === "c" ? "D" : m.toUpperCase()) + " " + zn[m].d + "일").join(" · ") }; }
+  function abGoOf(Z) { const zn = (Z && Z.next) || {}, vs = ["a", "b"].filter((m) => zn[m]); if (!vs.length) return null; /* 221 D 뺌 */ const p = (m) => abPct(zn[m].go, zn[m].n), dn = [...new Set(vs.map((m) => zn[m].d))]; return { vs, p, txt: "다음 날도 감 " + vs.map((m) => m.toUpperCase() + " " + p(m) + "%").join(" · "), sam: dn.length === 1 ? `표본 ${dn[0]}일` : "표본 " + vs.map((m) => m.toUpperCase() + " " + zn[m].d + "일").join(" · ") }; }
   function abGoTxt(Z) { const g = abGoOf(Z); return g ? g.txt + " · " + g.sam : "다음 날도 감: 아직 기록 없음"; }
   /* 9.29-143 원장 [집2563][집2564][집2565] 맨 앞 = 「다음 날도 가는가」(중립 정답표 = 그날 마감 네이버 테마 상승률 순위 위 k개 · A·B·C 같은 자) · 세로 표 칸 3개(이름 | 다음 날도 감 | 장중 맞음 · 휴대폰 가로 스크롤 0)
      옛 채점(A 방식 마감 주도 테마가 정답표 → A 에 유리) = 「자세히」 안 참고로만 · 숫자 뜻 = 예시 한 줄 · 자료 없으면 「기록 없음」 */
@@ -8267,23 +8250,23 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     all.forEach((r) => { if (r && typeof r.src === "string" && r.src) src[r.src] = (src[r.src] || 0) + 1; });
     return { p, src }; }
   function abCmpHtml(S, P) {
-    const h3 = `<h3>🆚 A·B·D 테마 적중 비교 <small>참고용</small></h3>`;
+    const h3 = `<h3>🆚 A·B 테마 적중 비교 <small>참고용</small></h3>`;
     if (!S) return h3 + `<p class="abcsum">아직 기록 없음 <small>장 마감 뒤 저녁 수집이 하루씩 채점해요</small></p>`;
-    const Z = S.z || null, zn = (Z && Z.next) || {}, zl = (Z && Z.live) || {}, K = (Z && Z.k) || AB_NK, NO = `<span class="abno">기록 없음</span>`, NM = { a: "A 테마 기준", b: "B 거래대금 기준", c: "D 수급 교차" };
+    const Z = S.z || null, zn = (Z && Z.next) || {}, zl = (Z && Z.live) || {}, K = (Z && Z.k) || AB_NK, NO = `<span class="abno">기록 없음</span>`, NM = { a: "A 테마 기준", b: "B 거래대금 기준" };
     const goP = (q) => (q ? abPct(q.go, q.n) : null), G = abGoOf(Z), vs = G ? G.vs : [], top = vs.length ? Math.max(...vs.map((m) => goP(zn[m]))) : null, win = vs.filter((m) => goP(zn[m]) === top);
-    const sum = G ? `${G.txt} → ${vs.length > 1 ? (win.length === 1 ? (win[0] === "c" ? "D" : win[0].toUpperCase()) + " 가 가장 높음" : "비슷함") : "비교할 방식 1개"} · ${G.sam}` : "다음 날도 감: 아직 기록 없음"; /* 9.29-145 숫자 = abGoOf(④·⑤ 와 같은 함수) */
+    const sum = G ? `${G.txt} → ${vs.length > 1 ? (win.length === 1 ? win[0].toUpperCase() + " 가 가장 높음" : "비슷함") : "비교할 방식 1개"} · ${G.sam}` : "다음 날도 감: 아직 기록 없음"; /* 9.29-145 숫자 = abGoOf(④·⑤ 와 같은 함수) */
     const c2 = (q) => (q ? `<b>${goP(q)}%</b><small>${q.go}/${q.n}개 · ${q.d}일</small>` : NO), c3 = (q, m) => (q ? `<b>${abPct(q.avg, 3)}%</b><small>평균 ${q.avg.toFixed(1)}/3 · ${q.d}일${P && P.p && P.p[m] ? ` · 잠정 ${P.p[m]}일 포함` : ""}</small>` : NO); /* 9.29-159 [집2672] ③ 잠정 줄 섞이면 표시 */
     const md = (d) => (typeof d === "string" && d.length >= 10 ? Number(d.slice(5, 7)) + "/" + Number(d.slice(8, 10)) : "");
-    const ex = Z && Z.ex ? (() => { const m = ["a", "b", "c"].find((k) => Z.ex[k] && Z.ex[k].length), h = m ? (Z.ex[m].find((x) => x && x.go) || Z.ex[m][0]) : null; if (!h) return "";
-      return `예) ${md(Z.ex.date)} ${(m === "c" ? "D" : m.toUpperCase())} 가 고른 「${esc(h.name)}」 → ${md(Z.ex.next)} ${h.rk ? `상승률 ${h.rk}위 ${h.rate > 0 ? "+" : ""}${h.rate}%` : `${Z.ex.k}위 밖`} → ${h.go ? "다음 날도 감 ✓" : "못 감"}`; })() : "";
+    const ex = Z && Z.ex ? (() => { const m = ["a", "b"].find((k) => Z.ex[k] && Z.ex[k].length), h = m ? (Z.ex[m].find((x) => x && x.go) || Z.ex[m][0]) : null; if (!h) return "";
+      return `예) ${md(Z.ex.date)} ${m.toUpperCase()} 가 고른 「${esc(h.name)}」 → ${md(Z.ex.next)} ${h.rk ? `상승률 ${h.rk}위 ${h.rate > 0 ? "+" : ""}${h.rate}%` : `${Z.ex.k}위 밖`} → ${h.go ? "다음 날도 감 ✓" : "못 감"}`; })() : "";
     const pc = (v) => abPct(v, 3), nx = S.next || null;
-    const oldTxt = typeof S.a === "number" ? `옛 채점(참고 · 정답표가 A 방식 마감 주도 테마라 A 에 유리): 장중 A ${pc(S.a)}% · B ${pc(S.b)}%${typeof S.c === "number" ? " · D " + pc(S.c) + "%" : ""} (${S.n}일)${nx ? ` · 다음 날 적중일 A ${nx.a.hit}/${nx.n} · B ${nx.b.hit}/${nx.n}${nx.c ? " · D " + nx.c.hit + "/" + nx.c.n : ""}` : ""}` : "";
-    const more = `<details class="ldsmore"><summary>자세히 (숫자 뜻)</summary><small class="abcnote">정답표 = 그날 장 마감 네이버 테마 상승률 ${K}위까지(종목 ${((Z && Z.min) || AB_NMIN) - 1}개 이하 작은 테마 뺌 · A·B·D 어느 방식도 아님 · 세 방식 같은 자로 채점)<br>다음 날도 감 = 그날 마지막에 고른 테마가 다음 거래일 ${K}위 안에 다시 들고 플러스로 끝난 비율${ex ? "<br>" + ex : ""}<br>장중 맞음 = 장중에 고른 3개 중 그날 ${K}위 안에 든 수 평균${P && P.p && Object.keys(P.p).length ? " · 잠정 = 16:20 잠정 마감 정답표로 먼저 채점한 날(확정 마감 뒤 다시 채점)" : ""}${P && P.src && Object.keys(P.src).length ? "<br>채점 기록 보충: " + Object.entries(P.src).map(([k, n]) => esc(k) + " " + n + "일").join(" · ") : ""}${oldTxt ? "<br>" + esc(oldTxt) : ""}</small></details>`;
+    const oldTxt = typeof S.a === "number" ? `옛 채점(참고 · 정답표가 A 방식 마감 주도 테마라 A 에 유리): 장중 A ${pc(S.a)}% · B ${pc(S.b)}% (${S.n}일)${nx ? ` · 다음 날 적중일 A ${nx.a.hit}/${nx.n} · B ${nx.b.hit}/${nx.n}` : ""}` : "";
+    const more = `<details class="ldsmore"><summary>자세히 (숫자 뜻)</summary><small class="abcnote">정답표 = 그날 장 마감 네이버 테마 상승률 ${K}위까지(종목 ${((Z && Z.min) || AB_NMIN) - 1}개 이하 작은 테마 뺌 · A·B 어느 방식도 아님 · 두 방식 같은 자로 채점)<br>다음 날도 감 = 그날 마지막에 고른 테마가 다음 거래일 ${K}위 안에 다시 들고 플러스로 끝난 비율${ex ? "<br>" + ex : ""}<br>장중 맞음 = 장중에 고른 3개 중 그날 ${K}위 안에 든 수 평균${P && P.p && Object.keys(P.p).length ? " · 잠정 = 16:20 잠정 마감 정답표로 먼저 채점한 날(확정 마감 뒤 다시 채점)" : ""}${P && P.src && Object.keys(P.src).length ? "<br>채점 기록 보충: " + Object.entries(P.src).map(([k, n]) => esc(k) + " " + n + "일").join(" · ") : ""}${oldTxt ? "<br>" + esc(oldTxt) : ""}</small></details>`;
     return h3 + `<p class="abcsum">${esc(sum)}</p><div class="abcg"><span class="hd"></span><span class="hd">다음 날도 감</span><span class="hd">장중 맞음</span>`
-      + ["a", "b", "c"].map((m) => `<span class="lh">${NM[m]}</span><span>${c2(zn[m])}</span><span>${c3(zl[m], m)}</span>`).join("")
+      + ["a", "b"].map((m) => `<span class="lh">${NM[m]}</span><span>${c2(zn[m])}</span><span>${c3(zl[m], m)}</span>`).join("")
       + `</div>` + (() => { /* 9.29-160 원장 [집2710] ② 새 자(칸 단위 · 합친 이름 인정) 장중 맞음 — 옛 자(표 「장중 맞음」)와 안 섞고 따로 한 줄 · 새 자 기록(z.s → abZOf liveS) 있는 날만 · 없으면 빈 글 · 함수 밖 시험(new Function)도 돌게 안에 적음 */
-        const s2 = (Z && Z.liveS) || {}, v2 = ["a", "b", "c"].filter((m) => s2[m]); if (!v2.length) return ""; const d2 = [...new Set(v2.map((m) => s2[m].d))];
-        return `<p class="abcnew"><small>새 자(칸 단위 · 합친 이름 인정) 장중 맞음 ${v2.map((m) => (m === "c" ? "D" : m.toUpperCase()) + " " + abPct(s2[m].avg, 3) + "%").join(" · ")} · ${d2.length === 1 ? d2[0] + "일" : v2.map((m) => (m === "c" ? "D" : m.toUpperCase()) + " " + s2[m].d + "일").join(" · ")}</small></p>`; })() + more;
+        const s2 = (Z && Z.liveS) || {}, v2 = ["a", "b"].filter((m) => s2[m]); if (!v2.length) return ""; const d2 = [...new Set(v2.map((m) => s2[m].d))];
+        return `<p class="abcnew"><small>새 자(칸 단위 · 합친 이름 인정) 장중 맞음 ${v2.map((m) => m.toUpperCase() + " " + abPct(s2[m].avg, 3) + "%").join(" · ")} · ${d2.length === 1 ? d2[0] + "일" : v2.map((m) => m.toUpperCase() + " " + s2[m].d + "일").join(" · ")}</small></p>`; })() + more;
   }
   function paintABCmp() { const el = $("abCmp"); if (!el) return; el.hidden = false; el.innerHTML = abCmpHtml(abCmpOf(AB), abProvOf(AB)); }
   function paintAB() {

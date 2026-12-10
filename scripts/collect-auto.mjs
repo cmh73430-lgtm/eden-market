@@ -26,12 +26,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { loadCollectConfig } from "../server/config.js";
 import { prevBusinessDay, kstTime, nextBusinessDays } from "../shared/calendar.js";
 import { collectBrief, mergeBrief, briefText, BRIEF_SECTIONS } from "../server/brief.js";
-import { collectWatch, watchText, mergeWatch, recheckWatch } from "../server/watch.js"; // 관심 후보 (9.29-97 범위 확장 · 확정 close run → close.watch → 다음 아침 brief ④)
+import { collectWatch, watchText, mergeWatch, recheckWatch, watchDone } from "../server/watch.js"; // 관심 후보 (9.29-97 범위 확장 · 확정 close run → close.watch → 다음 아침 brief ④)
 import { autoFile, AUTO_DIR, collectLive, collectClose, collectMorning, collectPrevThemes, collectLeaders, collectIntraday, intraApplyAll, kstDate, mergeAuto, mergeCloseLeaders, skipReason, summarize, whenOf, collectThemesOnly, historyFrom, fetchListings, collectCandles, candleFile, liveSlot, liveOverwrite, collectObserve, obsText, OBS_FILE, OBS_UNIVERSE_FILE, chartUrl, collectCloseSnap, CLOSE_SNAP_KEY, CLOSE_SNAP_ITEMS, fetchKrClose, mergeHist, regimeOf as regimeOfAmt, keepLiveExtra, intraRunOf } from "../server/auto.js";
 import { memoGet, TOP10_CODES } from "../server/shadow.js";
 import { MAP_FILE, mapStale, buildThemeMap, collectSurgeLeaders, fillFinalFlows, SURGE_V, REGULAR_AFTER, attachAlerts, attachHeat, AB_FILE, AB_RUNS_MAX, abRunOf, liveFinalOf, isFinalLive, FINAL_FROM, abScore, abUpsert, abNext, abSummary, abNeutralDay, abNeutralNext } from "../server/surge.js"; // 9.29-100 급등 묶음 선정 (원장 [1845]~[1850])
 import { collectScorecard, scText, SC_FILE, collectBaseline, SC_BL_FILE, regGet, boundGet, LATE_SEC } from "../server/scorecard.js";
-import { slotRun, slotText, morningEarly, onTimeBlock, closeAtFor, mergeRuns, AB_RUNS_KEY, usCloseKst } from "../server/slot.js"; /* 9.29-158 원장 [집2664] 수집 시각·날짜 고정(예약 칸 → 종류·날짜·허용 창) */
+import { slotRun, slotText, morningEarly, onTimeBlock, closeAtFor, closeKeep, closeLabel, fullOk, mergeRuns, AB_RUNS_KEY, usCloseKst } from "../server/slot.js"; /* 9.29-158 원장 [집2664] 수집 시각·날짜 고정(예약 칸 → 종류·날짜·허용 창) */
 import { ldsDupDays, ldsLatestA } from "../shared/leaders-score.js";
 import { CAUTION_FILE, CAUTION_KEEP, loadCautions, tagAvoidAll, avoidText } from "../server/caution.js";
 import { collectForward, fwdText, fwdShouldSave, FWD_FILE, FWD_BUDGET_MS } from "../server/usforward.js"; /* 9.29-105 원장 [2132] ③ 미국장 테마 전진 기록 */
@@ -176,7 +176,9 @@ async function writeBig(path, text, message) {
   throw new Error(path + " 큰 파일 저장 실패 (충돌 반복)");
 }
 // 직전 live.json(오늘 것) = RVOL 캐시 · 이름 안정화 · 뉴스 캐시·하루 상한의 원천. 저장 모드면 저장소, --dry 면 공개 저장소를 읽기만 한다 (없으면 null → 캐시 없이)
-const readKwHome = () => (save ? readFile(AUTO_DIR + "/" + KW_HOME_FILE).then((x) => x.json, () => null) : readPublic(AUTO_DIR + "/" + KW_HOME_FILE)); /* 9.29-148 · 9.29-152 집 PC 파일 */
+/* 221 원장 [1869] 디렉터 방침 「키움 안 씀 · 자료원 = 네이버만」: 키움 Actions 직접 시도·집 PC 중계(auto/live-kiwoom.json) 읽기 끔 → surge.kiwoom·kwStale 안 생김(errors 에 「키움 …」 0) · 수급 = 네이버 경로 그대로 */
+const KIWOOM_OFF = true;
+const readKwHome = () => (KIWOOM_OFF ? Promise.resolve(null) : save ? readFile(AUTO_DIR + "/" + KW_HOME_FILE).then((x) => x.json, () => null) : readPublic(AUTO_DIR + "/" + KW_HOME_FILE)); /* 9.29-148 · 9.29-152 집 PC 파일 */
 async function prevLive() { try { const j = save ? (await readFile(AUTO_DIR + "/live.json")).json : await readPublic(AUTO_DIR + "/live.json"); return j && j.date === date ? j : null; } catch (e) { return null; } }
 const news2Opts = (pl) => ({ prevDate: prevBusinessDay(date, cfg.holidays), cache: pl && pl.news2 ? pl.news2.cache : null, budget: pl && pl.news2 ? pl.news2.budget : null });
 const shadowText = (sh) => !sh ? "그림자 없음" : sh.error ? "그림자 실패: " + sh.error : sh.kind === "old-TL" ? `옛 방식(T·L · 비교용) T=${sh.T}억: ${sh.text || "없음"}` : `그림자 V2 T 코스피 ${sh.T.KS}·코스닥 ${sh.T.KQ} · 게이트 ${sh.gatePassed} → 상세 ${sh.scanned} → 자격(L≥${sh.minL}) ${sh.qualified} · 요청 네이버 +${(sh.requests || {}).naver ?? "?"} · 일봉 ${(sh.requests || {}).rvol ?? 0} · ${sh.ms}ms: `
@@ -201,11 +203,11 @@ if (when === "live") {
   const cautions = hm >= "09:30" || has("force") ? await loadCautionFile() : null; /* 9.29-101 S4 (09:30 전엔 후보가 없어 안 받음) */
   /* 9.29-111: 키움 장중 수급 — 09:30 전(고르기 전)엔 안 물음 · 키 없음·실패 = 「없음」 → 지금 동작(네이버 · 「수급 확인 전」) · C 는 「C 수급 자료 없음」 */
   /* 9.29-148 원장 [집2601][집2602]: 집 PC 중계(scripts/kiwoom-home.mjs · 고정 IP)가 올린 auto/live-kiwoom.json 이 오늘·15분 안이면 그 값 먼저(이 run 의 키움 요청 0 · 실패 시도가 화면을 덮지 않음) · 없거나 오래됐으면 지금처럼 Actions 키움 시도 */
-  const kwAsk = hm >= "09:30" || has("force");
+  const kwAsk = !KIWOOM_OFF && (hm >= "09:30" || has("force")); /* 221 키움 끔 */
   const kwRaw = await readKwHome(); /* 9.29-152 [집2620] 시장 전체 통합 = 09:30 전 run 도 읽음(GitHub 읽기 1 · 키움 0) */
   const kwHome = kwAsk ? kwFromHome(kwRaw, { date, nowMs: Date.now() }) : null, kwMk = kwMarketFromHome(kwRaw, { date, nowMs: Date.now() });
   const kw = kwHome || (kwAsk ? await kiwoomFlows({ env: process.env, date, hm, onToken: kwMask(process.env) }) : null);
-  console.log(kwHome ? `${kwText(kw)} · 집 PC 중계 ${kwHome.at}(${Math.round((Date.now() - kwHome.homeTs) / 60000)}분 전 · 집 PC 요청 ${kwHome.homeRequests}회)` : kwKeys(process.env) ? kwText(kw) : "키움: 키 없음 — 건너뜀(네트워크 0)");
+  console.log(kwHome ? `${kwText(kw)} · 집 PC 중계 ${kwHome.at}(${Math.round((Date.now() - kwHome.homeTs) / 60000)}분 전 · 집 PC 요청 ${kwHome.homeRequests}회)` : KIWOOM_OFF ? "키움: 안 씀(221 · 자료원 = 네이버만)" : kwKeys(process.env) ? kwText(kw) : "키움: 키 없음 — 건너뜀(네트워크 0)");
   const live = await collectLive({ liveExtra: true, adapters: { naver }, now, date, us: tm && tm.morning && tm.morning.us, history: await loadHistory(date), news2: news2Opts(pl), surge: { map: tmap.map, kwStale: kwAsk ? kwHomeStale(kwRaw, { date, nowMs: Date.now() }) : null /* 220 집 PC 중계 30분 넘게 멈춤 → errors */, cautions, alertCache: pl && pl.alerts, heatCache: pl && pl.heat, top10: TOP10_CODES, regular: !!(slot && slot.closed && hm >= REGULAR_AFTER), force: has("force"), prevPick: slot && slot.closed && hm >= REGULAR_AFTER ? null : prevPick, kiwoom: kw } }); /* 9.29-192 마감 확정 회차(정규장 값)는 흔들림 막기 안 함(그날 실제 값 그대로) */ keepLiveExtra(live, pl); if (kwMk) live.investAll = kwMk; intraApplyAll(live.intra, kwMk); /* 9.29-152 화면용 KRX+NXT 통합 · 없으면 칸 없음 → 앱 「정규만」 · 9.29-153 [집2635] 재판정·흐름 입력(live.intra · intraRuns) = 통합 · 없거나 15분 넘으면 네이버(invest·program 칸은 네이버 그대로) */ console.log(kwMk ? kwMarketText(kwMk) + " · " + kwMk.at : "시장 전체 통합 없음(집 PC 꺼짐·15분 넘음) — 네이버 값"); /* 9.29-144 [집2510][집2511] ④ 선물 카드 · 오른쪽 뉴스 칸(+6요청 · 못 받은 조각 = 직전 값) */ // 15:40 뒤 늦게 온 「장 마감 값」 run 은 정규장 값(15:30 봉)으로
   if (slot && slot.closed) { live.at = slot.at; live.closed = true; console.log(`${hm} 도착 — 장 마감(15:30) 뒤 늦게 시작한 실시간 실행이라 「15:30 장 마감 값」으로 받음`); }
   if (live.closed && live.basis === "regular" && hm >= FINAL_FROM && Array.isArray(live.themes) && (live.themes.length || live.short)) { live.final = { hm, ts: Date.now() }; console.log(`마감 확정(${hm} · 정규장 값) — 오늘 이 결과로 확정 · 뒤 회차·밤 마감 run 은 다시 안 고름${live.regPart ? " · 일부 미보정 " + live.regPart.left + "종목" : ""}`); } /* 9.29-192 */
@@ -306,6 +308,7 @@ const todayMorning = prev.json && prev.json.date === date ? prev.json.morning : 
 /* 9.29-158 ③ 아침 값 정직성: 미국장 마감(서머타임 05:00 · 아니면 06:00) 전에 받은 아침 = 「마감 전 값」(11/11~11/13 03:4x 실측) → 저장 안 함(--force 만) · 늦게 받은 아침(09:00 뒤)은 그 날 제때 아침이 있으면 덮지 않음 */
 if (when === "morning" && !has("force") && morningEarly(date, now)) { console.log(`${date} 아침: 미국장 마감(${usCloseKst(date)}) 전 ${kstDate(now)} ${kstTime(now).slice(0, 5)} — 마감 전 값이라 저장 안 함`); process.exit(0); }
 if (when === "morning" && slotMeta && slotMeta.late && onTimeBlock("morning", todayMorning, date)) { console.log(`${date} 아침: 제때 받은 값(${todayMorning.at}) 있음 — 늦게 받은 값(${slotMeta.ranAt})으로 덮지 않음`); process.exit(0); }
+if (when === "close" && closeKeep(prev.json && prev.json.date === date ? prev.json.close : null, slotMeta, date)) { console.log(`${date} 마감: 제때 받은 값(${prev.json.close.at}) 있음 — 늦게 온 ${slotMeta.name} 칸(${slotMeta.ranDate} ${slotMeta.ranAt} · ${slotMeta.delayMin}분 늦음)으로 덮지 않음`); process.exit(0); } /* 221 검사1 P2 */
 // 지난 거래일 파일들(최근 먼저, 최대 n개): 코스피 거래대금 20일 평균(관망) · 테마 목록(지속일수 D) · 전일 수급(2일 연속). 빈 날이 5번 이어지면 그만 (첫 수집 2026-09-28 이전)
 async function loadHistory(from, n = 20) {
   if (!save) return [];
@@ -415,13 +418,14 @@ if (when === "close" && part.market) {
 }
 const saveAs = when === "themes" ? "morning" : when; // 테마만 받은 것도 아침 기록에 들어간다
 if (slotMeta && part && typeof part === "object" && saveAs === when) part.slot = slotMeta; /* 9.29-158 ③ 블록에 칸 기록(예정 칸 · 실제 받은 날·시각 · 늦게 받음) — 앱이 「늦게 받음」 구분 · at 은 그대로 실제 받은 시각 */
+if (when === "close" && part && typeof part === "object") { const lab = closeLabel(prev.json && prev.json.date === date ? prev.json.close : null, slotMeta, date); if (lab) { part.fill = { at: part.at, slot: slotMeta }; part.at = lab.at; if (lab.slot) part.slot = lab.slot; else delete part.slot; console.log(`${date} 마감: 제때 받은 ${lab.at} 판 수급 비어 있음 — 늦게 온 ${slotMeta.name} 칸(${slotMeta.ranDate} ${slotMeta.ranAt}) 자료로 보충 · 라벨은 ${lab.at} 유지(close.fill = 실제 받은 시각)`); } } /* 221 7차검사 */
 const got = when === "intraday" ? ["fut", "spot", "kospi"].filter((k) => part[k] !== undefined).length : saveAs === "morning" ? Object.keys(part.signals).length + Object.keys(part.us).length : Object.keys(part.market).length;
 // 장중 재판정은 하루 여러 번 → 앞선 확인 기록을 이어 붙인다
 if (when === "intraday") intraApplyAll(part, kwMarketFromHome(await readKwHome(), { date, nowMs: Date.now() })); /* 9.29-153 날짜 파일 장중 값도 live 와 같은 규칙 */
 if (when === "intraday" && prev.json && prev.json.date === date && prev.json.intraday) part.list = [...(prev.json.intraday.list || []), { at: prev.json.intraday.at, kospi: prev.json.intraday.kospi, fut: prev.json.intraday.fut, spot: prev.json.intraday.spot, program: prev.json.intraday.program, src: prev.json.intraday.src }].slice(-12); // 9.29-108 원장 [2273]: 30분마다(09:32~14:32 · 11회) → 12회까지 · 회차별 프로그램도
 if (!got) { console.error("받은 값이 하나도 없음:", part.errors.join(" / ")); process.exit(1); }
 // 관찰 기록 (9.29-82 원장 [1556] · [1558]): 확정 close run 이고 오늘 종목 수급이 들어왔을 때만 (19:45 에 아직 없으면 20:20 이 함). 실패해도 날짜 파일 저장은 그대로
-let obs = null, obsOld = null;
+let obs = null, obsOld = null, fullNew = null; /* 221 10차: 새 close.full 은 관찰 기록 저장 뒤에 */
 const LD = when === "close" && part.market ? part.market.leaders : null;
 if (when === "close" && !provisional && LD && !LD.provisional && LD.flowReady) {
   try {
@@ -461,8 +465,10 @@ if (when === "close" && !provisional && LD && !LD.provisional && LD.flowReady) {
     const oldW = prev.json && prev.json.date === date && prev.json.close ? prev.json.close.watch : null; // 같은 날 앞선 확정 run 의 후보 (19:45 → 20:20)
     part.watch = mergeWatch(oldW, await collectWatch({ get: nvGet, regGet, date, leaders: LD, history: await loadHistory(date), now, prev: oldW, wrap: lateOf("watch") }), date);
     console.log(watchText(part.watch));
+    if (fullOk(part.watch, obs, date)) fullNew = { at: part.fill ? part.fill.at : part.at, ranDate: kstDate(now), watch: part.watch.stocks.length, obs: true }; /* 221 8차: 끝까지 돈 마감 확정 실행 표시(관심 후보 0개여도) — 늦은 칸 막기(closeKeep)는 이 표시로만 · 아침 채움은 안 씀 · 9차: 관심 후보가 다 찼고(watchDone · watch.js 다시 계산 조건과 같은 함수) 관찰 기록도 다 셌을 때만(10차 obsDone) · 10차: 날짜 파일에는 관찰 기록 파일 저장이 성공한 뒤 두 번째 저장으로만 남김(fullNew) */
   } catch (e) { console.log("관심 후보 실패:", e.message || e); }
 }
+if (when === "close" && !part.full && prev.json && prev.json.date === date && prev.json.close && prev.json.close.full) part.full = prev.json.close.full; /* 221 9차: 같은 날 뒤 실행이 덮어도 「끝까지 돈 실행 있었음」 유지 */
 // 201: 어제 저녁에 판정한 관심 후보를 오늘 확정 run 이 한 번 더 확인(날짜 파일의 close.watch 만 고침 · 실패해도 오늘 저장 그대로)
 if (when === "close" && !provisional) { try {
   const pf = save ? (await readFile(autoFile(prevDay))).json : await readPublic(autoFile(prevDay)), w0 = pf && pf.close && pf.close.watch;
@@ -577,7 +583,7 @@ if (part.candles) {
 const rec = mergeAuto(prev.json, date, saveAs, part);
 if (when === "close") { const rs = await runsOf(rec); if (rs.length) rec[AB_RUNS_KEY] = rs; } /* 9.29-158 원장 [집2664] ④ 장중 회차를 날짜 파일 최상위 abRuns 에도(live.json 이 다음 날 덮어도 채점 가능) */
 if (brief) rec.brief = brief; // 최상위 brief (morning 블록 밖 — mergeAuto 가 morning 을 통째로 덮어도 그대로 · 이번에 못 만들면 앞선 brief 유지)
-const msg = `자동 연동 ${date} ${when === "morning" ? "아침" : when === "themes" ? "아침(테마 보충)" : when === "intraday" ? "장중" : "오후"} ${part.at}${slotMeta && slotMeta.ranDate !== date ? " (" + slotMeta.ranDate + " 받음)" : slotMeta && slotMeta.late ? " (늦게 받음)" : ""}`;
+const msg = `자동 연동 ${date} ${when === "morning" ? "아침" : when === "themes" ? "아침(테마 보충)" : when === "intraday" ? "장중" : "오후"} ${part.fill ? part.fill.at + " 보충" : part.at}${slotMeta && slotMeta.ranDate !== date ? " (" + slotMeta.ranDate + " 받음)" : slotMeta && slotMeta.late ? " (늦게 받음)" : ""}`;
 await writeFile(autoFile(date), rec, msg);
 await writeLatest(rec, msg);
 console.log(summarize(rec));
@@ -587,7 +593,11 @@ if (obs && obs.universe) { // 대상 목록을 새로 만든 run 만 (7일마다
 }
 if (obs && (obs.ev.checked || obs.filled) && JSON.stringify(obs.file) !== JSON.stringify(obsOld)) { // 새로 센 종목이나 채운 결과가 있을 때만 (같은 날 두 번째 run 은 못 받은 종목만 다시 · 날짜+코드 중복 0)
   try { obs.file.updatedAt = Date.now(); await writeFile(OBS_FILE, obs.file, `관찰 기록 ${date} 급락+동반매수 ${obs.ev.signals.length}건 · 결과 채움 ${obs.filled}`); console.log(`저장: ${OBS_FILE} (신호 ${obs.file.signals.length}건 · ${obs.file.days.length}일)`); }
-  catch (e) { console.log("관찰 기록 저장 실패:", e.message || e); }
+  catch (e) { fullNew = null; console.log("관찰 기록 저장 실패:", e.message || e, "— 끝까지 돎 표시(close.full) 안 남김"); }
+}
+if (fullNew && saveAs === "close") { /* 221 10차: 관찰 기록 파일이 저장됐거나(또는 바뀐 것 없음) 그 뒤에만 날짜 파일에 close.full · 이 저장이 실패하면 표시 없는 판 그대로(다음 늦은 칸이 보충) */
+  try { rec.close.full = fullNew; rec.updatedAt = Date.now(); await writeFile(autoFile(date), rec, msg + " · 끝까지 돎"); await writeLatest(rec, msg + " · 끝까지 돎"); console.log(`저장: ${autoFile(date)} close.full (${fullNew.at} · 관심 후보 ${fullNew.watch})`); }
+  catch (e) { console.log("끝까지 돎 표시 저장 실패:", e.message || e); }
 }
 if (sc && !sc.skipped && (sc.added || sc.filled) && JSON.stringify(sc.file) !== JSON.stringify(scOld)) { // 새 행이나 채운 칸이 있을 때만 (열쇠 중복 0)
   try { sc.file.updatedAt = Date.now(); await writeFile(SC_FILE, sc.file, `성적표 ${date} 새 행 ${sc.added} · 채움 ${sc.filled}`); console.log(`저장: ${SC_FILE} (행 ${sc.file.rows.length} · ${sc.file.days.length}일)`); }

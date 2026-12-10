@@ -348,6 +348,7 @@ export function themeBoardOf({ list = [], details = {}, top10 = new Set() } = {}
     const wRate = V > 0 ? rated.reduce((a, s) => a + (s.value > 0 ? s.value * s.rate : 0), 0) / V : null; // 218: 거래대금 0 = 가중값 없음(null) · 점수(power)는 단순평균으로 셈하고 powerBy 「단순평균」 표시(옛 동작과 같은 수 · 이름만 정직)
     const big = rated.reduce((a, s) => a + (top10.has(s.code) && s.value > 0 ? s.value : 0), 0);
     const up = rated.filter((s) => s.rate > 0), up10 = rated.filter((s) => s.rate >= PICK.RATE_STRONG).length, upperN = rated.filter((s) => s.upper || s.rate >= PICK.LIMIT_RATE).length;
+    /* 221 검사4 4번: 테마 판 대장 = 오른 종목 중 거래대금 1위(돈 기준) — C 칸 leaderStrengthOf(테마 돈 몫 5%↑ 중 상승률 1위)와 기준이 다름을 알고 그대로 둠: 이 값은 검색기 탭 「대장」 표시와 테마 뉴스 받을 종목(pick-leaders newsFor)에 쓰여 바꾸면 테마 재료(C 점수)가 달라지는데 지난 뉴스는 다시 받을 수 없어 지난 기록 맞힘을 잴 수 없음 */
     const lead = up.slice().sort((a, b) => (b.value ?? 0) - (a.value ?? 0))[0] || null;
     themes.push({ no: t.no, name: t.name, n: rated.length, total: t.total, valueEok: Math.round(V), rate: r1(avg(rated.map((s) => s.rate))), wRate: wRate === null ? null : r1(wRate), upN: up.length, downN: rated.filter((s) => s.rate < 0).length, up10, upperN,
       upRatio: Math.round((up.length / rated.length) * 100), power: r1((wRate ?? avg(rated.map((s) => s.rate))) + up10), ...(wRate === null ? { powerBy: "단순평균" } : {}), big10: V > 0 ? r1((big / V) * 100) : null, excluded: V > 0 && big / V >= PICK.BIG10_SHARE, small: V < PICK.THEME_MIN_VALUE || rated.filter((s) => s.rate >= 5).length < PICK.THEME_MIN_UP5,
