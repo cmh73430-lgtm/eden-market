@@ -62,6 +62,39 @@ export async function repSwap(p, map, rateOf) {
   }
   return best ? Object.assign(best, { from: { no: p.no, name: p.name, rate: r0 } }) : null;
 }
+/* 223 원장 [3941] 디렉터 「방위도 고쳐」(12-10 A1 대표 방위산업 73종목 · 그날 +1.63% · 강한 종목 대한광통신·삼현·아이티센엔텍 은 각자 다른 이유로 오름 → 정답 광통신) · 규칙 R3 = work/도구/221 결과.md 「일2」 repOwner:
+   대표 테마 평균 < R3_WEAK 이고 구성 ≥ R3_BIG 인 칸만 · 강한 종목(core)마다 「그 종목이 든 테마(구성 R3_MIN_COUNT↑ · 포괄 이름 제외) 중 그날 테마 평균 가장 높은 테마」로 귀속
+   → 가장 많이 받은 테마(동률 = 평균 높은 쪽 · 다른 칸이 쓰는 이름 taken 건너뜀)가 대표 평균 + R3_GAP 이상이면 대표 이름 바꿈 · 평균 못 받은 테마는 건너뜀(지어내기 0)
+   근거(223 재작업 · 구성 수를 구성표로 채운 다시 셈 · work/도구/223 결과2.md · eval223b.mjs): 43일 6695칸 · 앞 절반(10-12~11-10)에서 고름 = 평균<2 · 구성 70↑ · 3%p 차
+   기록값(미리 보기 없음) 앞 절반 바뀜 183/얻음 40/잃음 1 · 뒤 절반(11-11~12-10) 282/49/3 · 상한 넣은 전 기간 454/89/4 → 「시험 중」
+   요청 상한(R3_CELL_MAX · R3_RUN_MAX · 아직 안 받은 테마 상세 수) = allow(cands) 가 false 면 그 칸 건너뜀 · 12-10 15:20 A1(방위 1.56→광통신 3.63 · 차 2.07)은 3%p 차라 안 바뀜 */
+export const R3_WEAK = 2, R3_BIG = 70, R3_GAP = 3, R3_MIN_COUNT = 10, R3_CELL_MAX = 15, R3_RUN_MAX = 20;
+/* 회차 하나의 상세 요청 상한: has(no) = 이미 받은 상세 · 칸당 새 테마 > cellMax 또는 회차 남은 몫 초과 = 건너뜀(f.skip 셈) */
+export function r3Allow(has, cellMax = R3_CELL_MAX, runMax = R3_RUN_MAX) {
+  let left = runMax;
+  const f = (cands) => { const need = [...new Set(cands)].filter((no) => !has(no)); if (need.length > cellMax || need.length > left) { f.skip++; return false; } left -= need.length; f.used += need.length; return true; };
+  f.skip = 0; f.used = 0; return f;
+}
+export async function repOwner(p, map, rateOf, taken = new Set(), allow = null) {
+  if (!p || !Array.isArray(p.core) || !p.core.length || !map || !Array.isArray(map.themes)) return null;
+  if (!((p.count || 0) >= R3_BIG)) return null;
+  const r0 = await rateOf(p.no); if (typeof r0 !== "number" || !(r0 < R3_WEAK)) return null;
+  if (allow) { const cands = map.themes.filter((t) => t && t.no !== p.no && !GENERIC_RE.test(t.name) && (t.count || 0) >= R3_MIN_COUNT && p.core.some((c) => (t.codes || []).includes(c))).map((t) => t.no);
+    if (!allow(cands)) return null; }
+  const own = new Map();
+  for (const c of p.core) {
+    let best = null;
+    for (const t of map.themes) {
+      if (!t || GENERIC_RE.test(t.name) || (t.count || 0) < R3_MIN_COUNT || !(t.codes || []).includes(c)) continue;
+      const r = await rateOf(t.no); if (typeof r !== "number") continue;
+      if (!best || r > best.rate) best = { no: t.no, name: t.name, count: t.count, rate: r };
+    }
+    if (best) { const o = own.get(best.no) || Object.assign({ n: 0, codes: [] }, best); o.n++; o.codes.push(c); own.set(best.no, o); }
+  }
+  const top = [...own.values()].filter((o) => !taken.has(o.name)).sort((a, b) => b.n - a.n || b.rate - a.rate)[0];
+  if (!top || top.no === p.no || top.name === p.name || !(top.rate >= r0 + R3_GAP)) return null;
+  return { no: top.no, name: top.name, count: top.count, rate: top.rate, n: top.n, codes: top.codes, from: { no: p.no, name: p.name, rate: r0 } };
+}
 export const RELAX_TEXT = { strong_1: "+10% 1종목만", n10_1: "+15% 1종목만", flow_skip: "외인·기관 순매도", n10_0: "+15% 종목 없음", rate_7: "+7% 종목 포함", rate_5: "+5% 종목 포함", top_15: "거래대금 상위 15%까지", top_20: "거래대금 상위 20%까지" };
 // 「참고」 한 줄 (원장 [1845] ④): +5% 묶음은 안 됐지만 돈이 크게 몰린 테마 — 대상(상위 10%) 안 구성 종목 4↑ · 오른 비율 ≥ 0.7 · 평균 +2%↑ · 오른 종목 거래대금 합(시총 TOP10 제외) ≥ 5,000억 · 선정 테마와 안 겹침 → 돈 합 1위 1개
 //   근거: 연구 일봉 8/21~10/8 32거래일에서 이 기준이면 20일(63%)에 1개 (도구/t100/ref_stats.mjs) — TOP10 을 빼지 않으면 삼성전자·SK하이닉스 테마가 매일 1위
@@ -552,7 +585,7 @@ export async function selectSurge({ get, map, date, hm = null, regular = false, 
     if (r.left > 0) regPart = { left: r.left, of: r.of, max: REG_MAX, text: "일부 미보정" };
   };
   /* 9.29-192 테마 평균(구성 전체 · 정규장 고친 값) ≤ 0 = 모든 단계에서 뺌(예전 기준③만) — 칸에 넣기 전에 확인해서 빈자리는 다음 테마로 채움 · 못 받으면 조건을 못 봤으므로 넣고 cut3.miss 에 근거 */
-  const byCode0 = new Map(stocks.map((s) => [s.code, s])), dnBy = new Map(), cut3 = { min: CUT3_MIN_AVG, out: [], miss: [], all: true };
+  const byCode0 = new Map(stocks.map((s) => [s.code, s])), dnBy = new Map(), cut3 = { min: CUT3_MIN_AVG, out: [], miss: [], all: true }, r3ok = r3Allow((no) => dnBy.has(no)); /* 223 R3 회차당 상세 요청 상한 */
   const detailOf = async (no) => { if (dnBy.has(no)) return dnBy.get(no); let r;
     try { req.detail++; const d = await get("https://m.stock.naver.com/api/stocks/theme/" + no + "?page=1&pageSize=100"); let xs = (d && d.stocks) || []; // 테마 상세 1쪽(100개 넘으면 2쪽까지 — 1쪽만 평균 내면 10/8 2차전지(143종목) 2.93% vs 네이버 1.33% 로 틀어짐 · 실측)
       if (num(d && d.totalCount) > 100) { req.detail++; const d2 = await get("https://m.stock.naver.com/api/stocks/theme/" + no + "?page=2&pageSize=100"); xs = xs.concat((d2 && d2.stocks) || []); }
@@ -572,7 +605,12 @@ export async function selectSurge({ get, map, date, hm = null, regular = false, 
       flow: p.flow || undefined, flowState: p.flowState, step: p.step, relax: p.relax, warn: [] };
     { const { dn } = await detailOf(p.no); if (dn) Object.assign(row, dn); else row.avgMiss = true; } /* 9.29-192 accept 가 이미 받은 상세(같은 값 · 요청 +0) */
     { const sw = await repSwap(p, map, async (no) => { const { dn } = await detailOf(no); return dn && typeof dn.rate === "number" ? dn.rate : null; }); /* 214 약한 대표 → 같이 오른 합친 이름 */
-      if (sw) { const { dn } = await detailOf(sw.no); Object.assign(row, { no: sw.no, name: sw.name, count: sw.count, alias: [p.name, ...p.alias.filter((x) => x !== sw.name)], rep: { from: p.name, fromRate: sw.from.rate, rate: sw.rate, inN: sw.inN } }, dn || {}); } }
+      if (sw) { const { dn } = await detailOf(sw.no); Object.assign(row, { no: sw.no, name: sw.name, count: sw.count, alias: [p.name, ...p.alias.filter((x) => x !== sw.name)], rep: { from: p.name, fromRate: sw.from.rate, rate: sw.rate, inN: sw.inN } }, dn || {}); }
+      else { /* 223 R3: repSwap 이 안 바꾼 칸만 · 큰데 약한 대표 → 강한 종목이 오른 이유 테마 · 다른 칸 이름(앞 칸 최종 이름 + 뒤 칸 이름) 건너뜀 · rep.rule "R3" + test 「시험 중」(auto.js 가 rep 를 그대로 저장) */
+        const taken = new Set([...themes.map((x) => x.name), ...L.picked.slice(L.picked.indexOf(p) + 1).map((x) => x.name)]);
+        const o = await repOwner(p, map, async (no) => { const { dn } = await detailOf(no); return dn && typeof dn.rate === "number" ? dn.rate : null; }, taken, r3ok);
+        if (o) { const { dn } = await detailOf(o.no); const rep = { from: p.name, fromRate: o.from.rate, rate: o.rate, inN: o.n, rule: "R3", test: "시험 중" };
+          Object.assign(row, { no: o.no, name: o.name, count: o.count, alias: [p.name, ...(p.alias || []).filter((x) => x !== o.name)], rep, repR3: { from: p.name, to: o.name, fromRate: o.from.rate, rate: o.rate, n: o.n, codes: o.codes, test: "시험 중" } }, dn || {}); } } }
     if (p.held) row.held = true; if (p.shared && p.shared.length) row.shared = p.shared; /* 9.29-192 자리 지킴 · 앞 테마와 겹쳐 뺀 종목 */
     if (typeof row.rate !== "number") row.rate = round2(p.core.reduce((a, c) => a + by.get(c).rate, 0) / p.core.length);
     row.us = usOf(row.name, us); row.tags = { U: gradeU(row.us.u), days: daysInRow(row, history) };
