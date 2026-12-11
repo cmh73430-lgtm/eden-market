@@ -879,7 +879,7 @@ body.simple #usList .ugbox.open .urow.usb { display: grid; }
 /* 9.29-192 ④ 칸 이름 옆 「맞힘 NN%」·「초반 값」 · 합쳐진 이름 한 줄 — 12px · 칸 안 줄바꿈(가로 넘침 0) */
 .topld .tlch .hitp { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; } .topld .tlch .hitp:empty, .topld .tlch .hitp[hidden] { display: none; } .topld .tlch .hitp.erl { color: var(--sbh); }
 #topLead:not(.ab2) .tlcolc:not([hidden]) { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); } /* 9.29-192 마감 카드(한 칸) A 아래 C */
-.topld.pcabc { padding: 0; border-left: 0; margin: 8px 0 0; } .topld.pcabc .tlch { display: block; } /* 9.29-192 ⑤·① A|B 아래 C 한 칸 */
+.topld.pcabc { padding: 0; border-left: 0; margin: 8px 0 0; } .topld.pcabc .tlch { display: block; } .topld.pcabc .tlch > small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 1px; } /* 224 게이트: 마감 카드 C 칸 기준 한 줄도 제목 아래 줄 */ /* 9.29-192 ⑤·① A|B 아래 C 한 칸 */
 .topld .tll .tal { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .topld .tll .ctag { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 1.35; white-space: nowrap; background: var(--sbp-bg); color: var(--sbp); } .topld .tll .tsum .ctag:first-child { margin-left: 0; } .topld .tll .ctag.w { background: var(--sbw-bg); color: var(--sbw); }
 .topld .tll li.tlc .cfl { grid-column: 2 / -1; min-width: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .topld .tll .cfl .p { color: var(--up); } .topld .tll .cfl .n { color: var(--down); }
@@ -1446,7 +1446,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
   <section class="card" id="liveFinalPrev" data-nav="📌 전일 장중 주도 테마·A/B" hidden></section>
 
   <section class="card" data-nav="전일 주도 테마">
-    <h2>전일 주도 테마 <small>🤖 아침 7시쯤 어제 돈이 몰린 테마 + 외인·기관 + 어제 저녁 애프터마켓 · 8:05 오늘 아침 NXT 프리마켓(8:00~8:50) 자동 · 고치면 고친 값이 우선</small></h2>
+    <h2>전일 주도 테마 <small>🤖 아침 7시쯤 어제 마감 때 +10%↑ 급등주가 몰린 테마 + 외인·기관 + 어제 저녁 애프터마켓 · 8:05 오늘 아침 NXT 프리마켓(8:00~8:50) 자동 · 고치면 고친 값이 우선</small></h2>
     <div class="autobtns" hidden><button class="btn" type="button" data-pull>🔄 지금 받아오기</button><a class="btn" data-collect href="https://github.com/cmh73430-lgtm/eden-market/actions/workflows/collect.yml" target="_blank" rel="noopener" title="열린 GitHub 화면에서 Run workflow → 초록 Run workflow">⚡ 지금 새로 수집 ↗</a><span class="autobtnmsg" data-msg></span></div>
     <div id="prevList"></div>
     <div class="nxline prevboth" id="prevBoth" hidden></div> <!-- 9.29-105 중복 합침 ⑤: 「✅ 미국장도 같은 방향」 = 판정 근거 「🇰🇷」 상자에서 여기로 -->
@@ -1710,10 +1710,10 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     <div class="m3box" id="topLeadM3" hidden></div> <!-- 209 디렉터 객관식 「R3 합산 메인」: 오늘 주도 테마 3(A·B·C·D 무게 순위 합 · 시험 중) + 접힌 「날마다 기록」 -->
     <details class="tlcfold" id="topLeadColsFold"><summary><span class="tlcft">칸별 보기</span><span class="tlcfs" id="topLeadColsSum"></span></summary></details> <!-- 209: A·B·C·D 칸 = 이 접기 하나 · 접힘 = 칸마다 한 줄(이름 3개) · 펼치면 아래 칸 그대로(숨김만 · 지움 0) -->
     <div class="tlcols" id="topLeadCols"> <!-- 9.29-112 원장 [집2351][집2352] ④ 실시간 카드 = 왼쪽 칸 A(테마 기준) 3개 · 오른쪽 칸 B(거래대금 상위 겹침) 3개 · 실시간 카드에서만 두 칸(.ab2) · 마감 카드·빈 카드는 예전 한 칸 그대로 -->
-      <div class="tlcol tlcola"><b class="tlch" id="topLeadHA" hidden>A 급등주 몰린 테마<span class="hitp" id="hitA"></span><span class="hitp erl" id="earlyA" hidden>초반 값</span><small>많이 오른 종목이 몰린 테마</small></b><ol class="tll" id="topLeadList"></ol></div>
-      <div class="tlcol tlcolb" id="topLeadColB" hidden><b class="tlch">B 돈 몰린 테마<span class="hitp" id="hitB"></span><small id="topLeadSubB">거래대금 상위 50 겹침</small></b><ol class="tll tllb" id="topLeadListB"></ol></div> <!-- 206 B 칸 안 두 분류: 기존 = rankB(머리 「기존(거래대금 상위 50)」은 paintColN 이 B 목록 앞에 붙임 · 옛 틀 글자 그대로) · 새 방법 = live.json rankN(server/rank-multi.js) -->
-      <div class="tlcol tlcolc" id="topLeadColC" hidden><b class="tlch">C 종합 기준<span class="hitp" id="hitC"></span> <small>거래대금 배수·대장·재료·며칠째</small></b><ol class="tll tllc" id="topLeadListC"></ol></div> <!-- 9.29-191 세 번째 칸 C = 검색기 picks.json shadowThemes(새 기준) -->
-      <div class="tlcol tlcoln" id="topLeadColN" hidden><b class="tlch">새 방법 <em class="tlt">시험 중</em><small>순위 묶음 · 두 곳↑ 든 오른 종목</small></b><ol class="tll tlln" id="topLeadListN"></ol></div> <!-- 216 새 방법 = 따로 한 칸(예전엔 B 칸 안 · 새 방법(순위 묶음 · 시험 중)) --> <!-- 9.29-151 원장 [집2617] 세 번째 칸 C = live.json rankC.themesC · ④ 실시간 카드에서만 -->
+      <div class="tlcol tlcola"><b class="tlch" id="topLeadHA" hidden>A 급등주 몰린 테마<span class="hitp" id="hitA"></span><span class="hitp erl" id="earlyA" hidden>초반 값</span><small>거래대금 상위 중 +10%↑ 급등주가 몰린 테마</small></b><ol class="tll" id="topLeadList"></ol></div>
+      <div class="tlcol tlcolb" id="topLeadColB" hidden><b class="tlch">B 돈 몰린 테마<span class="hitp" id="hitB"></span><small id="topLeadSubB">대형주 뺀 거래대금 위 50 중 오른 종목 많이 겹친 테마</small></b><ol class="tll tllb" id="topLeadListB"></ol></div> <!-- 206 B 칸 안 두 분류: 기존 = rankB(머리 「기존(거래대금 상위 50)」은 paintColN 이 B 목록 앞에 붙임 · 옛 틀 글자 그대로) · 새 방법 = live.json rankN(server/rank-multi.js) -->
+      <div class="tlcol tlcolc" id="topLeadColC" hidden><b class="tlch">C 종합 기준<span class="hitp" id="hitC"></span> <small>등락·돈 쏠림·열기·대장·재료·며칠째 점수 합</small></b><ol class="tll tllc" id="topLeadListC"></ol></div> <!-- 9.29-191 세 번째 칸 C = 검색기 picks.json shadowThemes(새 기준) -->
+      <div class="tlcol tlcoln" id="topLeadColN" hidden><b class="tlch">새 방법 <em class="tlt">시험 중</em><small>거래대금·상승률·검색 상위 중 2곳↑ 든 종목 묶음</small></b><ol class="tll tlln" id="topLeadListN"></ol></div> <!-- 216 새 방법 = 따로 한 칸(예전엔 B 칸 안 · 새 방법(순위 묶음 · 시험 중)) --> <!-- 9.29-151 원장 [집2617] 세 번째 칸 C = live.json rankC.themesC · ④ 실시간 카드에서만 -->
     </div>
     <details class="l4perf" id="lead4Perf" hidden><summary>📊 ④ 칸 성적 <small>테마 맞힘 · 칸별 대장주 수익률</small></summary><div id="lead4Body"></div></details> <!-- 9.29-193 ④ 테마 대장주 추적 · 맞힘 같은 모양 -->
     <p class="tlref" id="topLeadRef" hidden></p>
@@ -5181,7 +5181,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       const boxes = ord.map((o) => stockLineHtml(o.x, surge ? stockBadges(o.x, o.i, "", ldName, t.n10At !== 15) : "", o.i === 0)).join("");
       return t4Row(`<li class="tl2"><span class="rk">${n + 1}</span><span class="tn">${esc(t.name)}${head ? `<span class="tsum"><small>${esc(head)}</small></span>` : ""}</span><span class="rt ${c(t.rate)}">${pc(t.rate)}${surge ? `<small class="rtn">${t.avgMiss ? "강한 종목 평균" : "테마 평균"}</small>` : ""}</span>${quick ? `<span class="tq">${quick}</span>` : ""}${boxes ? tmoreHtml("f:" + T + ":" + t.name, "자세히 (가격·꼬리표)", `<span class="tlw tlstk">${boxes}</span>`) : ""}</li>`, { n, name: t.name, rate: t.rate, unit: t.avgMiss ? "강한 종목 평균" : "", key: "f:" + T + ":" + t.name, tags: [t.relax && t.relax.text ? (STAGE_TIP[t.relax.text] ? t.relax.text : "완화") : "", t.lead && t.lead.limit ? "대장 상한" : "", typeof abStreakTag === "function" && AB ? abStreakTag(AB.rows, "a", t.name, T, CAL.holidays) : ""], rows: t4Pick(t.slots) }); /* 205 A 「N일째」 = 그 카드 날짜(T) 기준 */
     }).join("") + (L.themes.length < 3 && ((L.themes || []).some((t) => t && t.n10At === 15) || !!(L.ladder && Array.isArray(L.ladder.steps) && L.ladder.steps.some((s) => s && (s.key === "strong_1" || s.key === "rate_7")))) ? `<li class="tlbx tlpass"><small>${L.themes.length ? "기준 통과 " + L.themes.length + "개" : "오늘 기준 통과 테마 없음"}${cut3Txt(L)}</small></li>` : (L.cut3 && Array.isArray(L.cut3.miss) && L.cut3.miss.length ? `<li class="tlbx tlpass"><small>${cut3Txt(L).replace(/^ · /, "")}</small></li>` : "")) /* = passLi · 9.29-140r3 · 9.29-160 ③ cut3Txt */;
-    return `<div class="topld pcab2" data-b="${BR ? 1 : 0}">${t4Sum(L, false)}<div class="tlcols"><div class="tlcol tlcola"><b class="tlch" hidden>A 급등주 몰린 테마${hp("a")}</b><ol class="tll">${rows}</ol></div><div class="tlcol tlcolb" hidden><b class="tlch">B 돈 몰린 테마${hp("b")}</b><ol class="tll tllb">${bo.innerHTML}</ol></div></div>${L.themes.slice(0, 3).some((t) => closeFlowOf(T, t)) ? `<div class="supsc">테마 수급 ${esc(SUP_KRX)}</div>` : ""}</div>`;
+    return `<div class="topld pcab2" data-b="${BR ? 1 : 0}">${t4Sum(L, false)}<div class="tlcols"><div class="tlcol tlcola"><b class="tlch" hidden>A 급등주 몰린 테마${hp("a")}<small>거래대금 상위 중 +10%↑ 급등주가 몰린 테마</small></b><ol class="tll">${rows}</ol></div><div class="tlcol tlcolb" hidden><b class="tlch">B 돈 몰린 테마${hp("b")}<small>대형주 뺀 거래대금 위 50 중 오른 종목 많이 겹친 테마</small></b><ol class="tll tllb">${bo.innerHTML}</ol></div></div>${L.themes.slice(0, 3).some((t) => closeFlowOf(T, t)) ? `<div class="supsc">테마 수급 ${esc(SUP_KRX)}</div>` : ""}</div>`;
   }
   const LF_TB = new WeakSet();
   function lfABOn(el) {
@@ -6306,10 +6306,10 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const tail = (x) => { const f = (x.from || []).length ? x.from.join("·") + " 칸" : "", s = m3SameTxt(x, cols); return f || s ? `<small class="m3f">${esc([f, s].filter(Boolean).join(" · "))}</small>` : ""; };
     const top = cols.wait ? `<div class="m3no">${esc(cols.wait)}</div>` : R.length ? `<ol class="m3l">${R.map((x, i) => `<li><span class="m3r">${i + 1}</span><span class="m3n">${esc(x.name)}${tail(x)}</span></li>`).join("")}</ol>` : `<div class="m3no">없음</div>`;
     const base = rec ? "그날 15:20 기록 그대로" : cols.at ? esc(cols.at) + " 회차 기준" : "", hit = m3HitTxt(sm, log), gaps = m3Gaps(log);
-    const note = `<small class="m3s">${base ? base + " · " : ""}고른 칸 ${used.length ? esc(used.join("·")) : "없음"}${cols.cNone ? " (C 없음)" : ""} · 칸 무게 C 1.5 · A 1.2 · B 1.0 순위 합 · 참고 기록</small>${hit ? `<small class="m3s">${esc(hit)}</small>` : ""}`;
+    const note = `<small class="m3s">${base ? base + " · " : ""}고른 칸 ${used.length ? esc(used.join("·")) : "없음"}${cols.cNone ? " (C 없음)" : ""} · 참고 기록</small>${hit ? `<small class="m3s">${esc(hit)}</small>` : ""}`;
     const gap = gaps.length ? `<small class="m3s">빠진 날 ${esc(gaps.map((d) => d.slice(5)).join(" · "))} · 그날 마감 자료나 15:20 자료가 없어 채점 못 함</small>` : "";
     const day = `<details class="m3day"${M3_OPEN ? " open" : ""}><summary>날마다 기록 · 고른 3테마 그날 평균 등락 (${log.length}일)</summary>${log.length ? `<ul class="m3dl">${log.map(m3DayLi).join("")}</ul>${gap}<small class="m3s">평균 = 그날 마감 네이버 테마 평균 등락률(셋 다 있을 때만 · 다음 날 확정 값 · 100위 밖은 19:30 값(그 기록 없는 날은 빠짐)) · 맞힘 = 마감 상위 10 테마에 든 수 · 15:20 회차 · 지난 기록 · 시험 중</small>` : `<small class="m3s">쌓는 중</small>`}</details>`;
-    box.innerHTML = `<div class="m3k">${esc(when || "오늘")} 주도 테마 3<em>시험 중</em></div>${top}${note}${day}`; box.hidden = false;
+    box.innerHTML = `<div class="m3k">${esc(when || "오늘")} 주도 테마 3<em>시험 중</em></div><small class="m3s m3why">칸 무게 C 1.5·A 1.2·B 1.0 순위 합</small>${top}${note}${day}`; box.hidden = false;
     { const d = box.querySelector("details.m3day"); if (d) d.addEventListener("toggle", () => { M3_OPEN = d.open; }); }
     if (fold) fold.hidden = false;
     if (fs) { const ln = ["a", "b", "c"].filter((k) => cols[k]).map((k) => `<span>${k.toUpperCase()} ${esc(cols[k].join(" · "))}</span>`); fs.innerHTML = ln.length ? ln.join("") : `<span>${rec ? "칸별 이름은 기록에 없음" : "자료 없음"}</span>`; }
@@ -6396,13 +6396,13 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       return t4Row(`<li class="tl2 tlb tlc"><span class="rk">${i + 1}</span><span class="tn"${typeof t.news === "string" ? ` title="${esc("재료: " + t.news)}"` : ""}>${esc(t.name)}${tags ? `<span class="tsum">${tags}</span>` : ""}</span>${rt}${row ? `<span class="tq">${row}</span>` : ""}</li>`, t4C(t, i, "cc:")); }).join("") + `<li class="tlbx"><small>${esc(C.src)}</small></li>` + (C.P && typeof cMoreHtml === "function" ? cMoreHtml(C.P) : ""); /* 9.29-193 그 날 검색기 결과면 「자세히」 */
   }
   function cBlockHtml(T) { t1520Pull(); const P = pkNow(), h = openTxt(P && P.lead4 && P.lead4.open && P.lead4.open.c);
-    return `<div class="topld pcabc"><b class="tlch">C 종합 기준${h ? `<span class="hitp">${esc(h)}</span>` : ""}</b><ol class="tll tllc">${cRowsHtml(cOfDay(T))}</ol></div>`; }
+    return `<div class="topld pcabc"><b class="tlch">C 종합 기준${h ? `<span class="hitp">${esc(h)}</span>` : ""}<small>등락·돈 쏠림·열기·대장·재료·며칠째 점수 합</small></b><ol class="tll tllc">${cRowsHtml(cOfDay(T))}</ol></div>`; }
   /* 9.29-191 C 칸 원천 받기: 검색기 카드가 닫혀 있어도 ④ 실시간 카드가 그릴 때 picks.json 을 받음(1분에 한 번 · 실패면 옛 값) */
   let SH_AT = 0; function pkNow() { try { return PICKS; } catch (e) { return null; } } /* 첫 그림이 PICKS 선언보다 먼저여도 안전 */
   async function shPull() { try { const now = Date.now(); if (now - SH_AT < 60000) return; SH_AT = now; const j = await pubGet(PUB_RAW + "picks.json"); if (j && j.date) { PICKS = j; paintColC(PICKS, kstDate()); if (typeof liveShow === "function" && liveShow() && typeof LIVE !== "undefined" && LIVE) { paintM3(m3ColsNow(true), LIVE.date && LIVE.date !== kstDate() ? mdw(LIVE.date) : "오늘"); liveFold(LIVE); /* 221 7차 */ } } } catch (e) {} } /* 209 C 바뀌면 R3 도 */
   /* 206 디렉터 2026-12-08: ④ B 칸 안 두 번째 분류 「새 방법(순위 묶음 · 시험 중)」 — 원천 = live.json rankN(수집기 server/rank-multi.js · 거래대금·상승률·검색 상위 중 두 곳↑ 든 오른 종목으로 테마 묶음 · 한 종목 한 테마) · 198 줄 모양(t4Row) 그대로 · 표시만(지어내기 0) · 「자세히」에 정의 한 줄
      rankN 없음(206 전 기록) = 「다음 회차부터」 · 받기 실패·겹친 테마 없음 = 수집기 문구 · 실패 회차 = 직전 값 + 「직전 값」 꼬리 */
-  const B_SUB_TXT = "거래대금 상위 50"; /* 217 게이트: 새 방법이 따로 칸이라 「기존」 뺌 */
+  const B_SUB_TXT = "대형주 뺀 거래대금 위 50 중 오른 종목 많이 겹친 테마", WHY_A = "거래대금 상위 중 +10%↑ 급등주가 몰린 테마", WHY_C = "등락·돈 쏠림·열기·대장·재료·며칠째 점수 합", WHY_N = "거래대금·상승률·검색 상위 중 2곳↑ 든 종목 묶음", WHY_M3 = "칸 무게 C 1.5·A 1.2·B 1.0 순위 합"; /* 224 칸마다 「무슨 기준으로 고른 테마인지」 한 줄 = 이 상수 · 템플릿 칸 글 · ⑤·① 칸 머리 글이 모두 같은 글(함수 안은 시험이 함수만 따로 돌려서 글을 직접 적음 · why224 시험이 대조) · 근거 = surge.js LADDER·rankBOf / picker.js SHADOW / rank-multi.js RANKN_DEF / main3.js 무게 */ /* 217 게이트: 새 방법이 따로 칸이라 「기존」 뺌 */
   const RANKN_DEF_TXT = "새 방법(시험 중): 거래대금 상위·상승률 상위·검색 상위 중 두 곳↑에 든 오른 종목으로 테마를 묶음(한 종목 한 테마) · 대장 = 든 목록 많은 순 → 거래대금 큰 순";
   function paintColN(L) {
     const ul = $("topLeadListN"); if (!ul) return;
