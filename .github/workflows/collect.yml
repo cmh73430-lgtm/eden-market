@@ -40,16 +40,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: 수집해서 main 브랜치 auto/ 에 저장
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AUTO_BRANCH: main
-          KIWOOM_APP_KEY: ${{ secrets.KIWOOM_APP_KEY }}       # 9.29-111 키움 장중 수급(Secrets 비면 키움 길 건너뜀 · 토큰은 ::add-mask::)
-          KIWOOM_APP_SECRET: ${{ secrets.KIWOOM_APP_SECRET }}
           IN_WHEN: ${{ github.event.inputs.when }}
           IN_FORCE: ${{ github.event.inputs.force }}
           SCHED: ${{ github.event.schedule || github.event.inputs.cron }}   # 9.29-158 원장 [집2664] 예약 칸(cron 글자 · 수동 실행이면 cron 입력 · 없으면 빈 값)

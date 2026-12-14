@@ -21,6 +21,17 @@ export function tvContract(month) {
   return "K2I" + MONTH[+m[2]] + "20" + m[1];
 }
 
+// 225 월물 교체일: 코스피200 선물 만기 = 그 달 둘째 목요일(휴장이면 앞 거래일로 당겨짐 — 늦춰지는 일은 없음) → 둘째 목요일 「다음 날」부터는 언제나 다음 분기 월물이 최근월물
+//  12-11 실측: 만기(12-10) 다음 날 아침 네이버 integration.month 가 아직 「26.12.」 → 끝난 월물 가격(= 낮 마감가)을 받아 「못 잡음」 · 그 시각 TradingView 는 K2IH2027 만 값을 줌
+export function secondThursday(yy, mm) { const y = 2000 + Number(yy), first = new Date(Date.UTC(y, Number(mm) - 1, 1)).getUTCDay(), day = 1 + ((4 - first + 7) % 7) + 7; return `${y}-${String(mm).padStart(2, "0")}-${String(day).padStart(2, "0")}`; }
+// 네이버 월물 글자 + 오늘(KST 날짜) → { month, roll } · 만기 지난 월물이면 3달 뒤 분기 월물(3·6·9·12)
+export function rollMonth(month, today) {
+  const m = /^(\d{2})\.(\d{1,2})/.exec(String(month || "")); if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(String(today || ""))) return { month, roll: false };
+  if (today <= secondThursday(m[1], m[2])) return { month, roll: false };
+  let y = Number(m[1]), mo = Number(m[2]) + 3; if (mo > 12) { mo -= 12; y += 1; }
+  return { month: `${String(y).padStart(2, "0")}.${String(mo).padStart(2, "0")}.`, roll: true };
+}
+
 export function pickClose(json, ticker) {
   const row = json && Array.isArray(json.data) ? json.data.find((d) => d.s === ticker) : null;
   const close = row && Array.isArray(row.d) ? num(row.d[0]) : null;
@@ -56,13 +67,23 @@ export async function quote(symbol, { fetchImpl = fetch, timeoutMs = 10000, now 
   ]);
   const dayClose = num(basic.closePrice);
   if (dayClose === null) throw new Error("네이버 선물 마감가 없음");
-  const ticker = "KRX:" + tvContract(integ.month);
+  const kst = new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10), rl = rollMonth(integ.month, kst); /* 225 만기 다음 날 = 다음 월물 */
+  const ticker = "KRX:" + tvContract(rl.month);
   const tv = await getJson("https://scanner.tradingview.com/futures/scan", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: "https://www.tradingview.com", Referer: "https://www.tradingview.com/" },
     body: JSON.stringify({ symbols: { tickers: [ticker] }, columns: ["close", "update_mode", "change_abs"] }),
   }, fetchImpl, timeoutMs);
   const night = pickClose(tv, ticker), tvBase = pickBase(tv, ticker);
+  if (rl.roll) {
+    // 225 교체일: 네이버 낮 마감가 = 끝난 월물 값이라 기준가 = TradingView 새 월물 기준가(마지막 가격 − 전일 대비) · 두 월물 차(베이시스)라 0.3% 대신 2% 안만 믿음 · ±8.5% 검사 그대로
+    if (tvBase === null) throw new Error("월물 교체일 기준가 없음 (" + ticker + ") — 손 입력");
+    if (Math.abs(night - tvBase) < 1e-9) throw new Error("야간 거래를 못 잡음 (" + ticker + " = 기준가 " + tvBase + " · 월물 교체일) — 손 입력");
+    if (Math.abs(tvBase / dayClose - 1) > 0.02) throw new Error("월물 교체일 기준가 차이 큼 (TradingView " + tvBase + " vs 네이버 " + dayClose + ") — 손 입력");
+    const rp = (night / tvBase - 1) * 100;
+    if (Math.abs(rp) > 8.5) throw new Error("가격제한(±8%) 밖 값 " + rp.toFixed(2) + "% — 손 입력");
+    return { price: night, prevClose: tvBase, time: basic.localTradedAt || null, detail: { ticker, night, dayClose, tvBase, roll: true } };
+  }
   if (Math.abs(night - dayClose) < 1e-9) throw new Error("야간 거래를 못 잡음 (" + ticker + " = 낮 마감가 " + dayClose + ") — 손 입력");
   // TradingView가 스스로 보는 전날 기준가와 네이버 낮 마감가가 0.3% 넘게 다르면(월물 교체·갱신 지연) 믿지 않는다
   if (tvBase !== null && Math.abs(tvBase / dayClose - 1) > 0.003) throw new Error("기준가 불일치 (TradingView " + tvBase + " vs 네이버 " + dayClose + ") — 손 입력");
