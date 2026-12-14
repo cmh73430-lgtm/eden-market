@@ -152,6 +152,65 @@ input.autov { box-shadow: inset 0 0 0 2px var(--down-bg); border-color: var(--do
 .slots .list span.r { color: var(--r); background: var(--r-bg); border-color: transparent; }
 .slots .list span.now { outline: 2px solid var(--ink); outline-offset: -1px; }
 
+.op-flowc{border-color:#e07b5a}
+.op-fl{margin-top:6px} .op-fl h4{margin:6px 0 2px;font-size:13px}
+.op-fr{display:grid;grid-template-columns:3.4em minmax(0,1fr) 5.6em;gap:8px;align-items:center;font-size:13px;padding:3px 0;font-variant-numeric:tabular-nums}
+.op-fr .tr{display:block;height:12px;background:var(--note);border-radius:6px;position:relative;overflow:hidden} .op-fr .tr i{position:absolute;top:0;bottom:0} .op-fr .tr i.b{background:var(--up);left:50%} .op-fr .tr i.s{background:var(--down);right:50%} .op-fr .tr:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted);opacity:.5}
+.op-fr .vv{text-align:right;font-weight:600}
+.op-cal{border-color:#6bb08a}
+.op-cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:6px}
+.op-cg .dw{font-size:12px;text-align:center;color:var(--muted)}
+.op-cg .dd{min-height:58px;border:1px solid var(--line);border-radius:8px;padding:3px 4px;font-size:12px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:left;min-width:0;overflow:hidden;font-family:inherit}
+.op-cg .dd.off{background:var(--note);color:var(--muted)} .op-cg .dd.today{border:2px solid var(--ink);font-weight:700} .op-cg .dd.sel{outline:2px solid #6bb08a}
+.op-cg .dd.empty{visibility:hidden} .op-cg .dd b{display:block} .op-cg .dd .ev{display:block;font-size:12px;line-height:1.25;color:var(--a,#b7791f);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.op-cl{display:none;margin-top:6px} .op-cl div{padding:5px 0;border-top:1px solid var(--line);font-size:13px}
+.op-cd{margin-top:8px;font-size:13px;border-top:1px solid var(--line);padding-top:6px}
+@media (max-width:720px){.op-cg{display:none}.op-cl{display:block}}
+.op-row .nm b[data-st]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.op-modal{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+.op-md{background:var(--surface);color:var(--ink);width:min(640px,94vw);max-height:90vh;overflow:auto;border-radius:16px;padding:16px 18px}
+@media (max-width:720px){.op-md{width:100vw;height:100vh;max-height:100vh;border-radius:0}}
+.op-md .mh{display:flex;justify-content:space-between;align-items:flex-start} .op-md .mh h3{margin:0;font-size:20px} .op-md .mh small{color:var(--muted);font-size:12px}
+.op-md .px{font-size:28px;font-weight:700;color:var(--up);margin:6px 0} .op-md .px.dn{color:var(--down)}
+.op-md .sec{margin:14px 0 6px;padding:7px 10px;background:var(--note);border-left:4px solid var(--ink);border-radius:4px;font-weight:700;font-size:14px}
+.op-md .tb{display:grid;grid-template-columns:repeat(4,auto 1fr);gap:4px 8px;font-size:13px} .op-md .tb span:nth-child(odd){color:var(--muted)} .op-md .tb span:nth-child(even){text-align:right;font-weight:600}
+@media (max-width:720px){.op-md .tb{grid-template-columns:repeat(2,auto 1fr)}}
+.op-md .tags{display:flex;flex-wrap:wrap;gap:5px} .op-md .tags span{font-size:12px;background:var(--note);border-radius:99px;padding:2px 9px}
+.op-md .nw div{padding:5px 0;border-top:1px solid var(--line);font-size:13px} .op-md .nw small{color:var(--muted);font-size:12px}
+.op-md .src{font-size:12px;color:var(--muted);margin-top:6px}
+.op-row .rt small.px{display:block;font-weight:400;color:var(--ink);font-size:12px}
+.op-md .pxr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap} .op-md .pxr .px{margin:6px 0} .op-md .pc{font-size:15px;font-weight:600;color:var(--up)} .op-md .pc.dn{color:var(--down)}
+.op-md .rng{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)} .op-md .rng i{position:relative;flex:1;height:6px;background:var(--note);border-radius:3px} .op-md .rng u{position:absolute;top:-3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--up)}
+.op-md .ft{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums} .op-md .ft th,.op-md .ft td{padding:5px 4px;text-align:right;border-bottom:1px solid var(--line)} .op-md .ft td:first-child{text-align:left} .op-md .ft .dn{color:var(--down)}
+.op-x{background:none;border:0;font-size:22px;cursor:pointer;color:var(--ink)}
+
+/* 226 한 화면 요약 */
+.onepg{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}
+.op-hero{border-radius:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--muted)}
+.op-hero .k{font-size:12px;color:var(--muted)} .op-hero .v{font-size:18px;font-weight:700;line-height:1.4;margin-top:2px} .op-hero .w{font-size:13px;color:var(--muted);margin-top:3px}
+.op-hero.g{border-left-color:var(--g,#1a7f4b)} .op-hero.a{border-left-color:var(--a,#b7791f)} .op-hero.r{border-left-color:var(--r,#c53030)}
+.op-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}
+.op-stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0}
+.op-stat .n{font-size:12px;color:var(--muted)} .op-stat .x{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px;overflow-wrap:anywhere} .op-stat .s{font-size:12px;color:var(--muted)}
+.op-up{color:var(--up)} .op-dn{color:var(--down)}
+.op-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:720px){.op-two{grid-template-columns:1fr}}
+.op-card{background:var(--surface);border-radius:14px;padding:10px 12px;border:2px solid var(--line);min-width:0}
+.op-yel{border-color:#e8b923} .op-pink{border-color:#e98aa0} .op-blue{border-color:#7da7e6} .op-mint{border-color:#4cb89a} .op-violet{border-color:#9a86d6}
+.op-row.th{grid-template-columns:1.4em minmax(0,1fr) auto auto} .op-bar{display:block;height:4px;border-radius:3px;background:var(--note);margin-top:3px;overflow:hidden} .op-bar i{display:block;height:100%;background:var(--up);opacity:.55}
+.op-row .ld{display:block;font-size:12px;color:var(--muted)}
+.op-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:4px} .op-h b{font-size:15px} .op-h small{font-size:12px;color:var(--muted)} .op-h .more{margin-left:auto;font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer;padding:2px 4px}
+.op-row{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto auto;gap:2px 8px;align-items:center;padding:6px 2px;border-top:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+.op-row.hd{border-top:0;font-size:12px;color:var(--muted);padding-top:0}
+.op-row .nm{min-width:0;overflow-wrap:anywhere;word-break:keep-all} .op-row .nm b{font-weight:600} .op-row .op-tg{display:inline-block;margin-top:2px;font-size:12px;color:var(--muted);background:var(--note);border-radius:99px;padding:0 7px}
+.op-row .rt{text-align:right;color:var(--up);font-weight:600} .op-row .rt.dn{color:var(--down)} .op-row .am{text-align:right;min-width:3.6em}
+.op-row.lim{background:#fdecef;border-radius:6px} .op-row .bd{display:inline-block;font-size:12px;font-weight:700;background:var(--up);color:#fff;border-radius:4px;padding:0 4px;margin-left:4px}
+:root[data-theme="dark"] .op-row.lim{background:#3a2229}
+.op-night{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:6px}
+.op-night .op-stat{border-color:#c9d9f2} .op-night .op-stat.pin{border-width:2px;border-color:#7da7e6}
+.op-badge{font-size:12px;background:#eaf1fc;color:#244f94;border-radius:99px;padding:2px 9px}
+.op-note{font-size:12px;color:var(--muted);margin-top:4px}
+
 .links { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
 .links .lk { font-size: 13px; padding: 2px 8px; }
 .links .lk.nv { color: #027a37; } .links .lk.iv { color: #b84a00; } /* 9.29-104: 네이버 초록 03a94d(흰 바탕 3.09) → 027a37(5.47) · 인베스팅 주황 e05a00(3.73) → b84a00(5.23) */
@@ -1429,6 +1488,17 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     <div class="muted">cmh73430-lgtm.github.io/eden-market · 이 링크에 적은 기록은 그 주소로 자동으로 옮겨지지 않아요 (맨 아래 💾 백업 → 글자로 복사 → 그 주소에서 붙여넣어 불러오기)</div>
   </div>
   <div class="card holidaynote" id="holidayNote" hidden></div>
+
+  <!-- 226 한 화면 요약: 오늘 결론 한 줄 · 핵심 숫자 카드 · 거래대금/상승률 상위 · 야간 지표 (표시만 · 자료 = live.json 그대로 · 판정·채점 무변) -->
+  <section class="onepg" id="onePage" aria-label="한눈에 보기" hidden>
+    <div class="op-hero" id="opHero"></div>
+    <div class="op-two"><div class="op-card op-mint" id="opTheme"></div><div class="op-card op-violet" id="opLead"></div></div>
+    <div class="op-card op-flowc" id="opFlow"></div>
+    <div class="op-cards" id="opCards"></div>
+    <div class="op-two"><div class="op-card op-yel" id="opVol"></div><div class="op-card op-pink" id="opRise"></div></div>
+    <div class="op-card op-blue" id="opNight"></div>
+    <div class="op-card op-cal" id="opCal"></div>
+  </section>
 
   <nav class="secnav" id="secnav" aria-label="메뉴 바로 가기"></nav>
 
@@ -5866,6 +5936,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     return xs.map((x) => `<span class="ufd"><span class="ufn">${esc(x.name)}</span> <span class="${x.dir}">${esc(x.pct || x.price || "—")}</span>${x.lbl ? ` <span class="pill ${x.st === "ref" ? "" : x.st}">${esc(x.lbl)}</span>` : ""}</span>`).join("");
   }
   function paintFut(r) {
+    window.__opFut = r; try { if (typeof paintOnePage === "function") setTimeout(paintOnePage, 0); } catch (e) {}
     const rows = (ks, core) => ks.map((k) => futRowHtml(futRowOf(S, r, k), core)).join("");
     $("futCore").innerHTML = rows(FUT_CORE, true); $("futRefList").innerHTML = rows(FUT_REF, false);
     $("usSigSum").innerHTML = rows(US_SIG, false); $("krSigSum").innerHTML = rows(KR_SIG, false); $("usFutLine").innerHTML = usFutLineHtml(r); { const d = $("usFutDetail"); if (d) d.innerHTML = usFutDetailHtml(r); } /* 9.29-179 디렉터 「이거는 그냥 여기에 표시해줘」: 항목 내용도 이 카드에 */
@@ -8205,12 +8276,120 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     try { const r = await fetch(RELAY + "/live-themes", { cache: "no-store", signal }); if (!r.ok) return null; const j = await r.json(); return j && j.date && Array.isArray(j.themes) && j.themes.length ? j : null; } catch (e) { return null; }
   }
   const liveKey = (l) => l.ts + "/" + (l.fresh && l.fresh.overlay ? l.fresh.ts : "");
+
+  /* 226 한 화면 요약(표시만): 오늘 결론 한 줄 = 판정 배너(#modeText·#modeWhy) 그대로 · 숫자 카드 = LIVE(live.json) 값 · 거래대금 상위 = rankB.top · 상승률 상위 = rankN.raw.u · 야간 지표 = LIVE.futs · 없으면 「—」(지어내기 0 · 판정·채점 무변) */
+  function paintOnePage() {
+    const box = $("onePage"); if (!box) return;
+    const L = LIVE, num = (x) => typeof x === "number" && isFinite(x);
+    const txt = (id) => (($(id) || {}).textContent || "").trim();
+    const mode = txt("modeText"), why = txt("modeWhy");
+    const mdEl = $("modeText"), cls = mdEl && mdEl.closest(".verdict") ? (mdEl.closest(".verdict").className.match(/\b(g|a|r)\b/) || [])[1] || "" : "";
+    $("opHero").className = "op-hero " + cls;
+    $("opHero").innerHTML = `<div class="k">오늘 결론</div><div class="v">${esc(mode && mode !== "—" ? mode : "숫자를 넣으면 오늘 결론이 나와요")}</div>${why && !/^아래 칸/.test(why) ? `<div class="w">${esc(why)}</div>` : ""}`;
+    const sg = (v) => (v > 0 ? "op-up" : v < 0 ? "op-dn" : ""), pc = (v) => (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+    const eok = (v) => (v > 0 ? "+" : "") + v.toLocaleString("ko-KR") + "억";
+    const stat = (n, x, s, c) => `<div class="op-stat"><div class="n">${esc(n)}</div><div class="x ${c || ""}">${esc(x)}</div><div class="s">${esc(s || "")}</div></div>`;
+    const cards = [];
+    if (L) {
+      const k = L.kospi, q = L.kosdaq, f = L.fut || (L.intra && L.intra.fut), iv = L.invest, pg = L.program;
+      if (k && num(k.close)) cards.push(stat("코스피", k.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), num(k.value) ? pc(k.value) : "", sg(k.value)));
+      if (q && num(q.close)) cards.push(stat("코스닥", q.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), num(q.value) ? pc(q.value) : "", sg(q.value)));
+      if (f && num(f.foreign)) cards.push(stat("외국인 선물", eok(f.foreign), "순매수", sg(f.foreign)));
+      if (iv && num(iv.foreign)) cards.push(stat("외국인 현물", eok(iv.foreign), "기관 " + (num(iv.institution) ? eok(iv.institution) : "—"), sg(iv.foreign)));
+      if (pg && num(pg.total)) cards.push(stat("프로그램", eok(pg.total), "순매수", sg(pg.total)));
+      const t1 = (L.themes || [])[0]; if (t1 && t1.name) cards.push(stat("주도 테마 1위", t1.name, num(t1.rate) ? "평균 " + pc(t1.rate) : "", ""));
+    }
+    $("opCards").innerHTML = cards.slice(0, 6).join("");
+    // 종목 이름·테마 꼬리표 사전 (live.json 안 code+name 쌍 · 테마 = 후보 테마 stocks)
+    const nm = {}, tag = {};
+    const scan = (o, d) => { if (!o || d > 5) return; if (Array.isArray(o)) { o.forEach((x) => scan(x, d + 1)); return; } if (typeof o !== "object") return; if (typeof o.code === "string" && typeof o.name === "string") nm[o.code] = o.name; for (const k in o) if (k !== "raw") scan(o[k], d + 1); };
+    if (L) { scan(L, 0); (L.candidates || []).forEach((c) => (c.stocks || []).forEach((cd) => { if (typeof cd === "string" && !tag[cd]) tag[cd] = c.name; })); ((L.rankB || {}).top || []).forEach((r) => { if (r.themes && r.themes[0]) tag[r.code] = r.themes[0]; }); }
+    const money = (v) => (v >= 10000 ? (v / 10000).toFixed(2).replace(/\.?0+$/, "") + "조" : Math.round(v).toLocaleString("ko-KR") + "억");
+    const rows = (list) => `<div class="op-row hd"><span>#</span><span>종목</span><span>등락률</span><span class="am">거래대금</span></div>` + list.map((r, i) => `<div class="op-row${r.rate >= 29.5 ? " lim" : ""}"><span>${i + 1}</span><span class="nm"><b${r.code ? ` data-st="${esc(r.code)}" tabindex="0" role="button"` : ""}>${esc(r.name)}</b>${r.rate >= 29.5 ? '<span class="bd">상한가</span>' : ""}${r.tag ? `<span class="op-tg">${esc(r.tag)}</span>` : ""}</span><span class="rt ${r.rate < 0 ? "dn" : ""}">${r.rate > 0 ? "+" : ""}${r.rate.toFixed(2)}%${(((L && L.stk) || {})[r.code] || {}).p ? `<small class="px">${L.stk[r.code].p.toLocaleString("ko-KR")}</small>` : ""}</span><span class="am">${money(r.value)}</span></div>`).join("");
+    const head = (t, sub, extra) => `<div class="op-h"><b>${t}</b><small>${sub}</small>${extra || ""}</div>`;
+    const at = L && L.rankB && L.rankB.at ? L.rankB.at + " 기준 · " : "";
+    const top = ((L && L.rankB && L.rankB.top) || []).filter((r) => num(r.rate) && num(r.value));
+    const vol = top.slice().sort((a, b) => b.value - a.value).slice(0, 10).map((r) => ({ code: r.code, name: r.name, rate: r.rate, value: r.value, tag: (r.themes || [])[0] }));
+    const u = (((L && L.rankN) || {}).raw || {}).u || [];
+    const seen = {}, rise = [];
+    top.forEach((r) => { seen[r.code] = 1; rise.push({ code: r.code, name: r.name, rate: r.rate, value: r.value, tag: (r.themes || [])[0] }); });
+    u.forEach((x) => { if (!seen[x[0]] && nm[x[0]] && num(x[1]) && num(x[2])) { seen[x[0]] = 1; rise.push({ code: x[0], name: nm[x[0]], rate: x[1], value: x[2], tag: tag[x[0]] }); } });
+    rise.sort((a, b) => b.rate - a.rate);
+    $("opVol").innerHTML = head("거래대금 상위", at + "네이버 기준", "") + (vol.length ? rows(vol) : '<div class="op-note">기록 없음</div>');
+    $("opRise").innerHTML = head("상승률 상위", at + "거래대금 상위·상승률 목록 합침", "") + (rise.length ? rows(rise.slice(0, 10)) : '<div class="op-note">기록 없음</div>') + '<div class="op-note">상한가 도달 시각은 자료 없음</div>';
+    // 주도 테마 · 주도주 카드 (live.json themes 그대로 · 선정·채점 무변)
+    const ths = ((L && L.themes) || []).filter((t) => t && t.name && num(t.rate)).slice(0, 5), mx = Math.max(1, ...ths.map((t) => Math.abs(t.rate)));
+    $("opTheme").innerHTML = head("주도 테마", at + "지금 강한 순", "") + (ths.length ? `<div class="op-row hd"><span>#</span><span>테마 · 대장주</span><span>등락률</span><span class="am">종목</span></div>` + ths.map((t, i) => `<div class="op-row th"><span>${i + 1}</span><span class="nm"><b>${esc(t.name)}</b>${t.lead && t.lead.name ? `<span class="ld">대장 ${esc(t.lead.name)}${num(t.lead.rate) && t.lead.rate >= 29.5 ? " · 상한가" : ""}</span>` : ""}<span class="op-bar"><i style="width:${Math.max(4, Math.round(Math.abs(t.rate) / mx * 100))}%"></i></span></span><span class="rt ${t.rate < 0 ? "dn" : ""}">${t.rate > 0 ? "+" : ""}${t.rate.toFixed(2)}%</span><span class="am">${num(t.count) ? t.count + "개" : "—"}</span></div>`).join("") : '<div class="op-note">기록 없음</div>');
+    const lds = ths.filter((t) => t.lead && t.lead.name && num(t.lead.rate)).map((t) => ({ code: t.lead.code, name: t.lead.name, rate: t.lead.rate, value: num(t.lead.value) ? t.lead.value : 0, tag: t.name }));
+    $("opLead").innerHTML = head("주도주", at + "테마별 대장주", "") + (lds.length ? rows(lds) : '<div class="op-note">기록 없음</div>') + (lds.some((x) => (((L && L.stk) || {})[x.code] || {}).p) ? "" : '<div class="op-note">현재가는 자료 없음</div>');
+    // 수급 현황 (live.json invest · investQ · program 그대로 · 색 막대 = 매수 빨강 / 매도 파랑)
+    {
+      const bars = (title, o) => { if (!o || !num(o.foreign)) return ""; const rs = [["외국인", o.foreign], ["기관", o.institution], ["개인", o.personal]].filter((x) => num(x[1])); const m = Math.max(1, ...rs.map((x) => Math.abs(x[1]))); return `<h4>${title}</h4>` + rs.map((x) => `<div class="op-fr"><span>${x[0]}</span><span class="tr"><i class="${x[1] >= 0 ? "b" : "s"}" style="width:${Math.round(Math.abs(x[1]) / m * 50)}%"></i></span><span class="vv ${sg(x[1])}">${eok(x[1])}</span></div>`).join(""); };
+      const f = bars("코스피", L && L.invest) + bars("코스닥", L && L.investQ) + (L && L.program && num(L.program.total) ? `<div class="op-note">프로그램 ${eok(L.program.total)}</div>` : "");
+      $("opFlow").innerHTML = head("수급 현황", (L && L.intra && L.intra.at ? L.intra.at + " 기준 · " : "") + "순매수(억)", "") + (f ? `<div class="op-fl">${f}</div><div class="op-note">빨강 = 사는 쪽 · 파랑 = 파는 쪽</div>` : '<div class="op-note">기록 없음</div>');
+    }
+    // 종목 사전 (상세 창용)
+    STK = {};
+    ((L && L.rankB && L.rankB.top) || []).forEach((r) => { STK[r.code] = { name: r.name, code: r.code, mk: r.mk, rate: r.rate, value: r.value, themes: (r.themes || []).slice() }; });
+    [...rise, ...vol, ...lds].forEach((r) => { if (r.code && !STK[r.code]) STK[r.code] = { name: r.name, code: r.code, rate: r.rate, value: r.value, themes: r.tag ? [r.tag] : [] }; });
+    ((L && L.candidates) || []).forEach((c) => (c.stocks || []).forEach((cd) => { if (typeof cd === "string" && STK[cd] && !STK[cd].themes.includes(c.name)) STK[cd].themes.push(c.name); }));
+    // 증시 달력 (autoEvents 그대로 · 격자 / 휴대폰 = 목록)
+    {
+      const today = kstDate(), [Y, M] = (box.dataset.cm || today.slice(0, 7)).split("-").map(Number), first = `${Y}-${String(M).padStart(2, "0")}-01`, wd0 = weekday(first), dim = new Date(Date.UTC(Y, M, 0)).getUTCDate();
+      const lst = listingsOf(S), dayEv = (d) => { const base = autoEvents(d, CAL).filter((e) => !/^연휴 후/.test(e.k)).map((e) => ({ t: e.ev || (/^휴장|^주말/.test(e.k) ? "휴장" : e.k.split(" ")[0]), full: e.k, lv: e.lv })); const ls = lst.filter((x) => x.date === d), sb = subOn(d, S), ir = irOn(d, S); if (ls.length) base.push({ t: "상장" + (ls.length > 1 ? " " + ls.length : ""), full: "신규 상장 " + ls.map((x) => x.name + (x.market ? "(" + x.market + ")" : "")).join(", ") }); if (sb.length) base.push({ t: "청약" + (sb.length > 1 ? " " + sb.length : ""), full: "공모주 청약 " + sb.map((x) => x.name + " " + x.from.slice(5) + "~" + x.to.slice(5)).join(", ") }); if (ir.length) base.push({ t: "실적" + (ir.length > 1 ? " " + ir.length : ""), full: "실적 발표(IR) " + ir.map((x) => x.co + (x.tm ? " " + x.tm : "")).join(", ") }); return base; };
+      let cells = "", list = "";
+      for (let i = 0; i < wd0; i++) cells += '<div class="dd empty"></div>';
+      for (let d = 1; d <= dim; d++) {
+        const ds = `${Y}-${String(M).padStart(2, "0")}-${String(d).padStart(2, "0")}`, off = !isBusinessDay(ds, CAL.holidays), wk = weekday(ds) % 6 === 0;
+        const shown = dayEv(ds).filter((e) => !(off && wk && e.t === "휴장"));
+        cells += `<button type="button" class="dd${off ? " off" : ""}${ds === today ? " today" : ""}${box.dataset.cs === ds ? " sel" : ""}" data-cd="${ds}"><b>${d}</b>${shown.slice(0, 2).map((e) => `<span class="ev">${esc(e.t)}</span>`).join("")}</button>`;
+        if (shown.length || ds === today) list += `<div><b>${M}/${d}(${WEEKDAYS[weekday(ds)]})</b> ${ds === today ? "· 오늘 " : ""}${shown.map((e) => esc(e.full)).join(" · ") || "일정 없음"}</div>`;
+      }
+      const sel = box.dataset.cs, selEv = sel ? dayEv(sel) : [];
+      $("opCal").innerHTML = `<div class="op-h"><button class="more" style="margin-left:0" data-cmv="-1" type="button" aria-label="이전 달">◀</button><b>${Y}년 ${M}월 증시 달력</b><button class="more" style="margin-left:0" data-cmv="1" type="button" aria-label="다음 달">▶</button></div><div class="op-cg">${WEEKDAYS.map((w) => `<div class="dw">${w}</div>`).join("")}${cells}</div><div class="op-cl">${list}</div>` + (sel ? `<div class="op-cd"><b>${sel}</b> ${selEv.map((e) => esc(e.full)).join(" · ") || "일정 없음"}</div>` : "") + '<div class="op-note">자동 일정(FOMC·CPI·고용·금통위·MSCI·옵션/동시만기·휴장) · 공모주 청약·상장·실적 IR은 수집된 자료만</div>';
+    }
+    // 야간 지표
+    const F = (L && L.futs) || {}, items = [["k200", "코스피200 선물", true], ["nq", "나스닥100 선물"], ["es", "S&P500 선물"], ["rty", "러셀2000 선물"]].filter((x) => F[x[0]] && num(F[x[0]].pct));
+    const hm = Number(kstHM().replace(":", "")), night = hm >= 1800 || hm < 900;
+    const ex = []; try { const r0 = window.__opFut; [["sox", "SOX 반도체지수"], ["vix", "VIX"], ["ym", "다우 선물"], ["oil", "WTI 원유"], ["gc", "금 선물"], ["dx", "달러인덱스"], ["ust", "미 10년 금리"]].forEach((x) => { const o = futRowOf(S, r0, x[0]); if (o && o.raw !== null && (o.pct || o.price)) ex.push(`<div class="op-stat"><div class="n">${x[1]}</div><div class="x ${o.dir === "up" ? "op-up" : o.dir === "dn" ? "op-dn" : ""}">${esc(o.pct || o.price)}</div><div class="s">${esc(o.price || "")}</div></div>`); }); } catch (e) {}
+    const nightCards = items.map((x) => { const v = F[x[0]]; return `<div class="op-stat${x[2] ? " pin" : ""}"><div class="n">${x[1]}</div><div class="x ${sg(v.pct)}">${pc(v.pct)}</div><div class="s">${num(v.price) ? v.price.toLocaleString("ko-KR") : ""}</div></div>`; }).join("") + ex.join("");
+    const folded = box.dataset.nf === "1";
+    $("opNight").innerHTML = `<div class="op-h"><b>야간 주요지표</b>${F.at ? `<span class="op-badge">${esc(F.at)} 기준</span>` : ""}<button class="more" id="opNightTog" type="button" aria-expanded="${!folded}">${folded ? "펼치기 ▾" : "접기 ▴"}</button></div>` + (folded ? "" : `<div class="op-note">전일 대비 등락률 · 받는 데 몇 분 늦을 수 있어요</div>` + (nightCards ? `<div class="op-night">${nightCards}</div>` : '<div class="op-note">기록 없음</div>'));
+    const tg = $("opNightTog"); if (tg) tg.onclick = () => { box.dataset.nf = folded ? "0" : "1"; paintOnePage(); };
+    $("opNight").style.order = night ? "-1" : "9"; // 저녁 6시~다음날 아침 9시 = 야간 칸을 맨 위에 고정(코스피200 선물 칸이 맨 앞)
+    box.hidden = false;
+  }
+  let STK = {};
+  function openStock(code) {
+    const s = STK[code]; if (!s) return; const L = LIVE, num = (x) => typeof x === "number" && isFinite(x), dash = "—";
+    const d = (L && L.stk && L.stk[code]) || null, I = (d && d.i) || {}, at = d && d.at ? d.at : (L && L.rankB && L.rankB.at) || "";
+    const rate = d && num(d.r) ? d.r : s.rate, pr = d && num(d.p) && d.p ? d.p : null, chg = d && num(d.c) ? d.c : null;
+    const news = []; if (d && Array.isArray(d.ne) && d.ne.length) d.ne.forEach((n) => news.push({ t: n.t, o: n.o, oid: n.oid, aid: n.aid, dt: n.dt })); else { const sc = (o) => { if (!o) return; if (Array.isArray(o)) o.forEach(sc); else if (typeof o === "object") { if (typeof o.t === "string") { if (o.t.includes(s.name)) news.push(o); } else Object.values(o).forEach((v) => typeof v === "object" && sc(v)); } }; sc(L && L.news); }
+    const mk = (d && d.mk) || (s.mk === "KQ" ? "코스닥" : s.mk ? "코스피" : dash);
+    const lo = parseFloat(String(I["저가"] || "").replace(/,/g, "")), hi = parseFloat(String(I["고가"] || "").replace(/,/g, ""));
+    const bar = pr && lo && hi && hi > lo ? `<div class="rng"><span>저 ${lo.toLocaleString("ko-KR")}</span><i><u style="left:${Math.max(0, Math.min(100, Math.round((pr - lo) / (hi - lo) * 100)))}%"></u></i><span>고 ${hi.toLocaleString("ko-KR")}</span></div>` : "";
+    const rows = ["전일", "시가", "고가", "저가", "거래량", "대금", "시총", "외인소진율", "52주 최고", "52주 최저", "PER", "EPS", "PBR", "BPS", "배당수익률", "주당배당금"].map((k) => [k === "외인소진율" ? "외국인 보유율" : k, I[k] || (k === "대금" && num(s.value) ? (s.value >= 10000 ? (s.value / 10000).toFixed(2) + "조" : Math.round(s.value).toLocaleString("ko-KR") + "억") : dash)]);
+    const F = d && d.f, fy = (F && F.y) || [], cell = (c) => (c ? `<span class="${c.m ? "dn" : ""}">${esc(c.v)}</span>` : "<span>—</span>");
+    const fin = F && fy.length ? `<table class="ft"><tr><th></th>${fy.map((y) => `<th>${esc(y.replace(/\.$/, ""))}</th>`).join("")}</tr>${[["매출액", F.rev], ["영업이익", F.op], ["순이익", F.ni]].map((r) => `<tr><td>${r[0]}</td>${fy.map((_, i) => `<td>${cell((r[1] || [])[i])}</td>`).join("")}</tr>`).join("")}</table><div class="src">ROE <b>${esc(F.roe || dash)}%</b> · 부채비율 <b>${esc(F.debt || dash)}%</b> · 단위 억원 · 네이버 증권 연간 실적</div>` : `<div class="src">${dash} (이 종목은 상세 수집 대상 밖 — 상위 종목만 받아요)</div>`;
+    const m = document.createElement("div"); m.className = "op-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    m.innerHTML = `<div class="op-md"><div class="mh"><div><h3>${esc(s.name)}</h3><small>${esc(s.code)} · ${esc(mk)} · ${esc((s.themes || [])[0] || dash)}</small></div><button class="op-x" type="button" aria-label="닫기">×</button></div><div class="pxr"><div class="px ${rate < 0 ? "dn" : ""}">${pr ? pr.toLocaleString("ko-KR") : dash}</div><div class="pc ${rate < 0 ? "dn" : ""}">${num(rate) ? (rate > 0 ? "▲ " : rate < 0 ? "▼ " : "") + (chg !== null ? Math.abs(chg).toLocaleString("ko-KR") + " " : "") + "(" + (rate > 0 ? "+" : "") + rate.toFixed(2) + "%)" : dash}</div></div>${bar}<div class="src">${at ? at + " 기준 · " : ""}출처 네이버 증권${d ? "" : " 거래대금·상승률 상위"}</div><div class="sec">정보</div><div class="tb">${rows.map((r) => `<span>${r[0]}</span><span>${esc(r[1])}</span>`).join("")}</div><div class="sec">관련 테마</div><div class="tags">${(s.themes || []).map((t) => `<span>${esc(t)}</span>`).join("") || dash}</div><div class="sec">기업 정보</div><div class="src">대표자·설립일·결산월·전화·주소·홈페이지 ${dash} (네이버 증권 휴대폰 API에 기업 개요 경로 없음)</div><div class="sec">최근 실적</div>${fin}<div class="sec">최근 뉴스</div><div class="nw">${news.slice(0, 5).map((n) => `<div><a href="https://n.news.naver.com/article/${esc(n.oid)}/${esc(n.aid)}" target="_blank" rel="noopener">${esc(n.t)}</a> <small>${esc(n.o || "")}${n.dt ? " · " + esc(String(n.dt).slice(8, 10) + ":" + String(n.dt).slice(10, 12)) : ""}</small></div>`).join("") || `<div class="src">${d ? "이 종목 기사 없음 (네이버 종목 뉴스 0건)" : dash + " (상세 수집 대상 밖)"}</div>`}</div></div>`;
+    const kd = (e) => { if (e.key === "Escape") close(); }, close = () => { m.remove(); document.removeEventListener("keydown", kd); };
+    m.addEventListener("click", (e) => { if (e.target === m || e.target.closest(".op-x")) close(); }); document.addEventListener("keydown", kd); document.body.appendChild(m);
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-st]"); if (t) { openStock(t.dataset.st); return; }
+    const box = $("onePage"); if (!box) return;
+    const mv = e.target.closest("[data-cmv]"); if (mv) { const [y, m] = (box.dataset.cm || kstDate().slice(0, 7)).split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + Number(mv.dataset.cmv), 1)); box.dataset.cm = d.toISOString().slice(0, 7); box.dataset.cs = ""; paintOnePage(); return; }
+    const cd = e.target.closest("[data-cd]"); if (cd) { box.dataset.cs = box.dataset.cs === cd.dataset.cd ? "" : cd.dataset.cd; paintOnePage(); }
+  });
+  document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.st) { e.preventDefault(); openStock(e.target.dataset.st); } });
+  try { const mo = new MutationObserver(() => { clearTimeout(paintOnePage._t); paintOnePage._t = setTimeout(paintOnePage, 150); }); const m1 = document.getElementById("modeText"), m2 = document.getElementById("modeWhy"); [m1, m2].forEach((e) => e && mo.observe(e, { childList: true, characterData: true, subtree: true })); } catch (e) {}
   async function livePull(first) {
     if (liveBusy || (!first && !liveWindow())) return; liveBusy = true; // 처음 열 때는 장 밖에서도 한 번 (마지막 값 보여 주기), 그 뒤엔 장중에만
     try { let l = liveWindow() ? await liveRelay() : null;
       if (l && l.fresh && l.fresh.overlay && (!LIVE_PREV || LIVE_PREV.date !== l.date) && livePrevTried !== l.date) { livePrevTried = l.date; try { livePrevMemo(await pubGet(PUB_RAW + "live.json")); } catch (e) {} } // 9.29-98 [1815]: 중계 덮기면 그날 live.json 전일 종가 1회 받아 기억
       l = l || await pubGet(PUB_RAW + "live.json"); livePrevMemo(l); livePrevFill(l, LIVE_PREV);
-      liveChecked = kstHM(); if (l && l.date <= kstDate() && (!LIVE || liveKey(l) !== liveKey(LIVE))) LIVE = l; if (LIVE) paintTopLead();
+      liveChecked = kstHM(); if (l && l.date <= kstDate() && (!LIVE || liveKey(l) !== liveKey(LIVE))) LIVE = l; if (LIVE) paintTopLead(); paintOnePage();
       if (LIVE && LIVE.intra && LIVE.intra.at && isValidDate(LIVE.date)) { const fr = LIVE.fresh && LIVE.fresh.overlay && typeof LIVE.fresh.at === "string" && !liveAllOf(LIVE) ? LIVE.fresh : null, at = fr ? fr.at.slice(0, 5) : LIVE.intra.at; /* 9.29-153 [집2635] 통합 회차 = 그 회차 값·시각 그대로(중계 네이버 1분 값과 안 섞음 · 시각을 중계로 바꾸면 같은 값끼리 비교돼 늘 중립) */ // 9.29-109 원장 [2298]: 중계(1분) 값이면 그 시각 · 코스피·현물·프로그램 = 중계 값 · 선물 = 중계에 있으면 그것, 없으면 마지막 live 회차
         const cur = liveAllOf(LIVE) ? Object.assign({}, LIVE.intra) : { at, src: "naver", fut: LIVE.fut || LIVE.intra.fut, spot: LIVE.invest ? { foreign: LIVE.invest.foreign, institution: LIVE.invest.institution } : LIVE.intra.spot, kospi: LIVE.kospi ? LIVE.kospi.value : LIVE.intra.kospi, kospiLv: LIVE.kospi && typeof LIVE.kospi.close === "number" && typeof LIVE.kospi.prev === "number" ? { close: LIVE.kospi.close, prev: LIVE.kospi.prev } : LIVE.intra.kospiLv, program: LIVE.program || LIVE.intra.program, futAt: !LIVE.fut || (LIVE.intra.fut && LIVE.fut.foreign === LIVE.intra.fut.foreign) ? LIVE.intra.at : at }; /* 9.29-154 [집2645] 선물 값이 그 회차 그대로면 회차 시각 */
         applyAuto(LIVE.date, { date: LIVE.date, intraday: Object.assign({ ts: LIVE.ts, list: (LIVE.intraRuns || []).filter((x) => x.at !== at).map((x) => ({ at: x.at, fut: { foreign: x.f }, spot: { foreign: x.sf, institution: x.si }, program: typeof x.pg === "number" ? { total: x.pg } : null, src: x.src })) }, cur) }); } } // 9.29-109 원장 [2298] 장중 재판정 5분마다(live.json 의 intra · intraRuns → 재판정 칸)

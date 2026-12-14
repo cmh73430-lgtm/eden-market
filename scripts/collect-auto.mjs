@@ -42,7 +42,7 @@ import yahoo from "../server/sources/yahoo.js";
 import upbit from "../server/sources/upbit.js";
 import kis from "../server/sources/kis.js";
 import { kiwoomFlows, kwMask, kwText, kwKeys, kwFromHome, kwMarketFromHome, kwMarketText, KW_HOME_FILE, kwHomeStale } from "../server/sources/kiwoom.js"; /* 9.29-111 원장 [2343] ②안 키움 장중 수급(키 = env KIWOOM_APP_KEY·KIWOOM_APP_SECRET · 없으면 건너뜀 · 토큰 출력 0 · Actions 면 ::add-mask::) */
-import tradingview from "../server/sources/tradingview.js";
+import tradingview from "../server/sources/tradingview.js"; import { collectStk } from "../server/stockinfo.js"; /* 226 종목 상세(표시용 · 상위 종목만 · 네이버 증권 휴대폰 API) */
 import { trialStep, trialText } from "../server/trial162.js"; /* 9.29-162 원장 [집2668] 장 초반 식별 시험 기록 */ import { collectRankN, rankNKeep, rankNRun, rankNText } from "../server/rank-multi.js"; /* 206 순위 묶음(새 방법 · 시험 중 · 같은 줄에 둠 = 아래 행 번호 그대로) */
 
 const arg = (name, def) => { const a = process.argv.find((x) => x.startsWith("--" + name + "=")); return a ? a.slice(name.length + 3) : def; };
@@ -227,6 +227,8 @@ if (when === "live") {
     console.log(`B 방식(거래대금 상위 ${live.rankB ? live.rankB.n : 0}): ${live.rankB ? live.rankB.themesB.map((t) => t.name + " " + t.n).join(" / ") : "없음"} · A: ${(live.themes || []).map((t) => t.name).join(" / ")} · 회차 ${live.abRuns.length} · 선정 새 요청 0 · 표시 보강(테마 평균·평소×N · 9.29-147) 요청 ${live.rankB && typeof live.rankB.extraReq === "number" ? live.rankB.extraReq : 0} · 테마 평균 ${live.rankB ? live.rankB.themesB.map((t) => (typeof t.rate === "number" ? t.rate + "%" : "—")).join(" / ") : "없음"} · ${live.rankB ? live.rankB.ms : 0}ms`);
     const kwT = (live.themes || []).filter((t) => t.flow && t.flow.src).length; /* 9.29-111 */
     console.log(`C 방식(v7 테마수급 ∩ 수익률): ${live.rankC ? (live.rankC.themesC.length ? live.rankC.themesC.map((t) => `${t.name} 외인 ${t.foreign}억 · 기관 ${t.inst}억 · ${t.rate}%${t.tags.length ? "(" + t.tags.join("·") + ")" : ""}`).join(" / ") : "C " + live.rankC.none) : "없음"} · A 테마 중 키움 수급 붙음 ${kwT}/${(live.themes || []).length} · 선정 수급 키움 종목 ${live.kiwoom ? live.kiwoom.flowN : 0} · ④ 테마 수급 ${(live.themes || []).filter((t) => t.tflow).map((t) => `${t.name} 외인 ${t.tflow.foreign}억·기관 ${t.tflow.inst}억(${t.tflow.n}/${t.tflow.of}종목)`).join(" / ") || "없음"} · 주도주 수급 키움 ${(live.themes || []).flatMap((t) => t.slots || []).filter((x) => x.flow && x.flow.src === "kiwoom").length}종목`); } // 선정 실패(구성표·순위 못 받음)면 저장 안 함 · 09:30 전(wait)·완화 끝까지 0개(short)는 그대로 저장
+  /* 226 종목 상세 창용 값(표시만 · 선정·채점 무관): 상위 종목만 받음 · 실패해도 live.json 은 그대로 저장 */
+  if (!live.wait && !has("nostk")) { try { const k = await collectStk(live, pl, { date, now: Date.now() }); if (Object.keys(k.stk).length) { live.stk = k.stk; console.log(`종목 상세 ${Object.keys(k.stk).length}개 · 요청 ${k.req}회`); } } catch (e) { console.log("종목 상세 건너뜀:", e.message || e); } }
   if (save) { await writeFile(AUTO_DIR + "/live.json", live, `실시간 ${date} ${live.at}`); console.log(`저장: ${AUTO_DIR}/live.json (${BRANCH})`); } else console.log(has("dry") ? "(--dry: 저장 안 함)" : "(GITHUB_TOKEN/GITHUB_REPOSITORY 없음: 저장 안 함)");
   /* 9.29-162 원장 [집2668] 장 초반 식별 시험 기록(server/trial162.js · 사전 등록 docs/trial-162.md): 09:05~10:30 회차만 auto/trial/ 에 따로(live.json 무접촉 · 앱 안 읽음) · live.json 저장 「뒤」 · 실패해도 위 저장 그대로(로그만 · 종료 코드 0)
      --dry 는 --trial 줄 때만(창 무시 · 공개 저장소 읽기 · --trialout=폴더 면 그 폴더에 「경로의 / → _」 이름으로 씀 · 다음 --dry 가 그 폴더를 먼저 읽음) */
