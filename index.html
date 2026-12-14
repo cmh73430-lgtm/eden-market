@@ -1446,7 +1446,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
   <section class="card" id="liveFinalPrev" data-nav="📌 전일 장중 주도 테마·A/B" hidden></section>
 
   <section class="card" data-nav="전일 주도 테마">
-    <h2>전일 주도 테마 <small>🤖 아침 7시쯤 어제 마감 때 +10%↑ 급등주가 몰린 테마 + 외인·기관 + 어제 저녁 애프터마켓 · 8:05 오늘 아침 NXT 프리마켓(8:00~8:50) 자동 · 고치면 고친 값이 우선</small></h2>
+    <h2>전일 주도 테마 <small>🤖 아침 7시쯤 어제 마감 때 +10%↑ 급등주가 몰린 테마 + 외인·기관 + 어제 저녁 애프터마켓 · 8:20 오늘 아침 NXT 프리마켓(8:00~8:50) 자동 · 고치면 고친 값이 우선</small></h2>
     <div class="autobtns" hidden><button class="btn" type="button" data-pull>🔄 지금 받아오기</button><a class="btn" data-collect href="https://github.com/cmh73430-lgtm/eden-market/actions/workflows/collect.yml" target="_blank" rel="noopener" title="열린 GitHub 화면에서 Run workflow → 초록 Run workflow">⚡ 지금 새로 수집 ↗</a><span class="autobtnmsg" data-msg></span></div>
     <div id="prevList"></div>
     <div class="nxline prevboth" id="prevBoth" hidden></div> <!-- 9.29-105 중복 합침 ⑤: 「✅ 미국장도 같은 방향」 = 판정 근거 「🇰🇷」 상자에서 여기로 -->
@@ -1647,7 +1647,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
       <label><input type="checkbox" id="td1"><time>07:30</time><span class="t"><b>미국장 결과 보기</b><span>반도체지수 · 미국 금리 · 공포지수 · 미국장 테마 → 위 칸에 넣기</span></span></label>
       <label><input type="checkbox" id="td2"><time>07:45</time><span class="t"><b>선물 · 환율 · 기름값 보기</b><span>코스피200 야간선물 · 나스닥 선물 · 원달러 환율 · 기름값 · 구리</span></span></label>
       <label><input type="checkbox" id="td3"><time>08:00</time><span class="t"><b>회사 소식 · 뉴스 보기</b><span>큰 계약(수주)은 좋은 소식, 새 주식 발행(유상증자·CB)은 피해요 · <a href="https://kind.krx.co.kr/" target="_blank" rel="noopener">KIND ↗</a> <a href="https://dart.fss.or.kr/" target="_blank" rel="noopener">DART ↗</a> <a href="https://m.stock.naver.com/news" target="_blank" rel="noopener">네이버 뉴스 ↗</a></span></span></label>
-      <label><input type="checkbox" id="td7"><time>08:10</time><span class="t"><b>NXT 프리마켓 보기 (8:00~8:50)</b><span>전일 주도 테마의 프리마켓 칩은 8:05에 자동으로 눌려요(주도주 NXT 평균 ±0.5% 기준). 관심 종목만 따로 확인해요. 1~2주짜리 체결은 무시하고 거래대금을 같이 봐요 · 네이버 종목 페이지(KRX/NXT 가격 함께) · <a href="https://nextrade.co.kr/menu/transactionStatusMain/menuList.do" target="_blank" rel="noopener">넥스트레이드 거래현황 ↗</a></span></span></label>
+      <label><input type="checkbox" id="td7"><time>08:10</time><span class="t"><b>NXT 프리마켓 보기 (8:00~8:50)</b><span>전일 주도 테마의 프리마켓 칩은 8:20에 자동으로 눌려요(주도주 NXT 평균 ±0.5% 기준). 관심 종목만 따로 확인해요. 1~2주짜리 체결은 무시하고 거래대금을 같이 봐요 · 네이버 종목 페이지(KRX/NXT 가격 함께) · <a href="https://nextrade.co.kr/menu/transactionStatusMain/menuList.do" target="_blank" rel="noopener">넥스트레이드 거래현황 ↗</a></span></span></label>
       <label><input type="checkbox" id="td4"><time>08:30</time><span class="t"><b>아침 미리 거래 보기</b><span>8:30~9:00 장 시작 동시호가의 예상 체결가로 오르는·내리는 종목 확인 (8:30~8:40 장전 시간외는 어제 종가로만 거래돼요) · 어제 인기 주식이 어땠는지 위 칸에 적기</span></span></label>
       <label><input type="checkbox" id="td5"><time>08:45</time><span class="t"><b>외국인이 사는지 파는지 보기</b><span>최근 5일·20일 동안 외국인이 더 샀는지 · <a href="https://finance.naver.com/sise/sise_trans_style.naver" target="_blank" rel="noopener">네이버 투자자별 매매 ↗</a></span></span></label>
       <label><input type="checkbox" id="td6"><time>08:50</time><span class="t"><b>오늘 모드 정하기</b><span>맨 위 매매 모드(정상·절반·쉼)와 관심 테마를 확인하고 시작해요</span></span></label>
@@ -4800,12 +4800,14 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   // 9.29-96 원장 [1774] "오늘 아침 프리마켓 어땠는지 강조 해줘 잘보이게": 프리마켓 줄 머리에 「오늘 프리: 약세 -0.86%」(크게·진하게·색) · 고른 칩 = 진한 바탕+흰 글자 · 안 고른 칩 흐리게 · 줄 전체 연한 색 칸
   //  등락률 = 자동 입력 문구(detail.prev.i 「· 프리 -0.86%」)와 같은 값 — 자동으로 고른 상태 그대로일 때만 붙임(손으로 바꾸면 「손으로 고름」) · 상승 빨강 · 하락 파랑 · 보합 기본색
   const PRE_WORD = { up: "강세", flat: "보합", down: "약세" };
+  /* 225 프리 창 지남(지난 날짜 · 오늘 08:55 뒤 = 수집기가 프리를 더 저장 안 함 · collect.yml prelive 창) = 「기록 없음」 · 그 전 = 「아직」(깨우기 08:20 아침 칸) */
+  function preOver() { const t = kstDate(); return DATE < t || (DATE === t && new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16) >= "08:55"); }
   function prePctOf(i) { const m = String((S.auto || {})["detail.prev." + i] || "").match(/ · 프리 ([+-]?\d+(?:\.\d+)?%)/); return m ? m[1] : ""; }
   function paintPre(i) {
     const row = $("prw-" + i), badge = $("prs-" + i); if (!row || !badge) return;
     const p = S.prev[i] || {}, s = p.pre || "", auto = (S.auto || {})["prev." + i + ".pre"] || "", pct = s && s === auto ? prePctOf(i) : "";
     row.classList.toggle("has", !!s); row.dataset.st = s;
-    badge.textContent = s ? "오늘 프리: " + PRE_WORD[s] + (pct ? " " + pct : auto && s !== auto ? " (손으로 고름)" : "") : "오늘 프리: 아직 안 고름 (8:05 자동)";
+    badge.textContent = s ? "오늘 프리: " + PRE_WORD[s] + (pct ? " " + pct : auto && s !== auto ? " (손으로 고름)" : "") : preOver() ? (DATE < kstDate() ? "프리: 기록 없음" : "오늘 프리: 기록 없음") : "오늘 프리: 아직 안 고름 (8:20 자동)";
     const box = $("prk-" + i); if (box) box.innerHTML = preStockHtml(i, "prk");
   }
   // 9.29-100 원장 [1846] 「그 주도주가 프리마켓에서 어땠는지」: 전날 주도 테마 주도주마다 「종목 | +3.0% | 강세 | 프리 15억」 (판정 문턱 = 테마 칸과 같은 ±0.5%) · 갭 과열(+6%↑ · 원장 [1864]) · 프리 전 「아직」 · 못 받으면 「못 받음」
@@ -4813,7 +4815,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     let ks = []; try { ks = JSON.parse((S.auto || {})["prev.stk." + i] || "[]"); } catch (e) {}
     if (!Array.isArray(ks) || !ks.length) return "";
     const row = (x) => { const has = typeof x.pct === "number", c = !has ? "" : x.pct > 0 ? "p" : x.pct < 0 ? "n" : "";
-      return `<span class="pkr"><span class="pkn" title="${esc(x.name)}">${stk(x.name, x.code)}</span><span class="pkp ${c}">${has ? (x.pct > 0 ? "+" : "") + x.pct.toFixed(2) + "%" : esc(x.note || "아직")}</span><span class="pks ${x.st === "up" ? "p" : x.st === "down" ? "n" : ""}">${has ? PRE_WORD[x.st] || "" : ""}</span><span class="pkv">${typeof x.v === "number" ? "프리 " + (x.v >= 1 ? Math.round(x.v).toLocaleString("ko-KR") + "억" : "1억 미만") : ""}${has && x.pct >= 6 ? ` <small class="sb heat" title="장 전 NXT 프리 등락률 +6%↑ — 갭 과열(불개미 · 오전 추격 조심)">갭 과열</small>` : ""}</span></span>`; };
+      return `<span class="pkr"><span class="pkn" title="${esc(x.name)}">${stk(x.name, x.code)}</span><span class="pkp ${c}">${has ? (x.pct > 0 ? "+" : "") + x.pct.toFixed(2) + "%" : esc(!x.note || x.note === "아직" ? (preOver() ? "기록 없음" : "아직") : x.note)}</span><span class="pks ${x.st === "up" ? "p" : x.st === "down" ? "n" : ""}">${has ? PRE_WORD[x.st] || "" : ""}</span><span class="pkv">${typeof x.v === "number" ? "프리 " + (x.v >= 1 ? Math.round(x.v).toLocaleString("ko-KR") + "억" : "1억 미만") : ""}${has && x.pct >= 6 ? ` <small class="sb heat" title="장 전 NXT 프리 등락률 +6%↑ — 갭 과열(불개미 · 오전 추격 조심)">갭 과열</small>` : ""}</span></span>`; };
     return `<span class="${cls}"><span class="pkh">주도주 프리마켓</span>${ks.map(row).join("")}</span>`;
   }
   // 9.29-100 원장 [1850] 「선정완화」 배지: 조건을 조금 풀어 들어온 테마 · 옆에 풀린 조건(짧은 글 · 좁은 칸에선 툴팁만) · 엄격 통과는 배지 없음
@@ -5738,7 +5740,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const el = $("holidayNote"); if (!el) return;
     const off = !isBusinessDay(DATE, CAL.holidays);
     el.hidden = !off;
-    if (off) { const p = prevBusinessDay(DATE, CAL.holidays), n = nextBusinessDays(DATE, CAL.holidays, 1)[0]; el.innerHTML = `📅 오늘(${esc(mdw(DATE))})은 휴장일이에요. 매매·시황 기록은 실제 거래한 날에 적어요 → <button class="datebtn" type="button" data-go="${p}">${esc(mdw(p))} (직전 거래일)</button> <button class="datebtn" type="button" data-go="${n}">${esc(mdw(n))} (다음 거래일)</button>`; }
+    if (off) { const p = prevBusinessDay(DATE, CAL.holidays), n = nextBusinessDays(DATE, CAL.holidays, 1)[0]; el.innerHTML = `📅 ${DATE === kstDate() ? "오늘(" + esc(mdw(DATE)) + ")" : esc(mdw(DATE))}은 휴장일이에요. 매매·시황 기록은 실제 거래한 날에 적어요 → <button class="datebtn" type="button" data-go="${p}">${esc(mdw(p))} (직전 거래일)</button> <button class="datebtn" type="button" data-go="${n}">${esc(mdw(n))} (다음 거래일)</button>`; }
   }
   // ---------- 9.29-97 원장 [1775][1779][1780] t일정뉴스: 아침 브리핑 4묶음 (묶음마다 3줄 + 더 보기 · 줄 누르면 원문 · 못 받으면 「⚠ 못 받음 (시각) · 지난 값 시각」 · 없으면 「아직 없음」) ----------
   const BG_KIND = "https://kind.krx.co.kr/common/disclsviewer.do?method=search&acptno=", BG_IR = "https://kind.krx.co.kr/corpgeneral/irschedule.do?method=searchIRScheduleMain&gubun=iRSchedule", BG_IPO = NV + "/ipo";
@@ -6268,20 +6270,22 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     return ks.length ? ks.join("·") + "와 같은 묶음(점수 밖)" : "";
   }
   /* 217 ④ 지난 맞힘 나눠 보기: C칸 있던 날 = picks-themes-1520 그날 shadow 있음(수집기가 C 칸 넣는 조건과 같은 입력) · 셈 = main3.log hit/of · 파일 못 받으면 합친 값만 */
-  function m3HitTxt(sm, log) {
+  function m3HitTxt(sm, log, nGap = 0) {
     if (!sm || !sm.of) return "";
     const ds = log.map((x) => x && x.date).filter(Boolean).sort(), rg = ds.length ? ds[0].slice(5) + "~" + ds[ds.length - 1].slice(5) + " · " : "", t15 = m3T1520(), pc = (g) => Math.round((g.h / g.o) * 1000) / 10;
     let sp = "";
     if (t15 && Array.isArray(t15.days)) { const cd = new Set(t15.days.filter((x) => x && Array.isArray(x.shadow) && x.shadow.length).map((x) => x.date)), g = { y: { d: 0, h: 0, o: 0 }, n: { d: 0, h: 0, o: 0 } };
       for (const x of log) if (x && typeof x.hit === "number" && typeof x.of === "number" && x.of > 0) { const k = g[cd.has(x.date) ? "y" : "n"]; k.d++; k.h += x.hit; k.o += x.of; }
       sp = [g.y.d ? `C칸 있던 ${g.y.d}일 ${pc(g.y)}%` : "", g.n.d ? `C칸 없던 ${g.n.d}일 ${pc(g.n)}%` : ""].filter(Boolean).join(" · "); }
-    return `지난 기록 맞힘 ${sm.pct}%(${rg}${sm.d}일 · 마감 상위 10 테마에 든 수)${sp ? " — " + sp : ""} · 시험 중`;
+    return `지난 기록 맞힘 ${sm.pct}%(${rg}${sm.d}일 · 마감 상위 10 테마에 든 수)${sp ? " — " + sp : ""}${nGap ? ` · 빠진 ${nGap}일 분모 제외` /* 225 못 고른 날(급락 등)·자료 없는 날 = 규칙(main3.js)대로 분모 밖 · 화면에 수만 밝힘 */ : ""} · 시험 중`;
   }
-  /* 217 ⑤ 기록 첫날~끝날 사이 거래일 중 줄 없는 날(예: 12-01 마감 자료 없음) */
-  function m3Gaps(log) {
+  /* 217 ⑤ 기록 첫날~끝날 사이 거래일 중 줄 없는 날(예: 12-01 마감 자료 없음)
+     225 끝 = picks 날짜(pd)의 전 거래일까지(포함) — 마지막 기록 뒤 빈 날(12-11 급락 = A칸 빔 → 줄 없음)도 셈 · 시계 아님(오늘 줄은 채점 전이라 빠짐 · pick-leaders before=date) */
+  function m3Gaps(log, pd = null) {
     if (typeof isBusinessDay !== "function" || typeof CAL === "undefined") return [];
-    const ds = log.map((x) => x && x.date).filter(Boolean).sort(); if (ds.length < 2) return [];
-    const have = new Set(ds), end = Date.parse(ds[ds.length - 1] + "T00:00:00Z"), out = [];
+    const ds = log.map((x) => x && x.date).filter(Boolean).sort(); if (!ds.length || (ds.length < 2 && !pd)) return [];
+    const have = new Set(ds), out = []; let end = Date.parse(ds[ds.length - 1] + "T00:00:00Z");
+    if (typeof pd === "string" && /^\d{4}-\d{2}-\d{2}$/.test(pd)) { let t = Date.parse(pd + "T00:00:00Z") - 864e5; for (let k = 0; k < 10 && !isBusinessDay(new Date(t).toISOString().slice(0, 10), CAL.holidays); k++) t -= 864e5; if (t + 864e5 > end) end = t + 864e5; }
     for (let t = Date.parse(ds[0] + "T00:00:00Z") + 864e5; t < end && out.length < 20; t += 864e5) { const d = new Date(t).toISOString().slice(0, 10); if (!have.has(d) && isBusinessDay(d, CAL.holidays)) out.push(d); }
     return out;
   }
@@ -6305,9 +6309,9 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const used = rec ? ["A", "B", "C"].filter((K) => R.some((x) => (x.from || []).includes(K))) : ["a", "b", "c"].filter((k) => cols[k]).map((k) => k.toUpperCase());
     const tail = (x) => { const f = (x.from || []).length ? x.from.join("·") + " 칸" : "", s = m3SameTxt(x, cols); return f || s ? `<small class="m3f">${esc([f, s].filter(Boolean).join(" · "))}</small>` : ""; };
     const top = cols.wait ? `<div class="m3no">${esc(cols.wait)}</div>` : R.length ? `<ol class="m3l">${R.map((x, i) => `<li><span class="m3r">${i + 1}</span><span class="m3n">${esc(x.name)}${tail(x)}</span></li>`).join("")}</ol>` : `<div class="m3no">없음</div>`;
-    const base = rec ? "그날 15:20 기록 그대로" : cols.at ? esc(cols.at) + " 회차 기준" : "", hit = m3HitTxt(sm, log), gaps = m3Gaps(log);
+    const base = rec ? "그날 15:20 기록 그대로" : cols.at ? esc(cols.at) + " 회차 기준" : "", gaps = m3Gaps(log, P && P.date), hit = m3HitTxt(sm, log, gaps.length);
     const note = `<small class="m3s">${base ? base + " · " : ""}고른 칸 ${used.length ? esc(used.join("·")) : "없음"}${cols.cNone ? " (C 없음)" : ""} · 참고 기록</small>${hit ? `<small class="m3s">${esc(hit)}</small>` : ""}`;
-    const gap = gaps.length ? `<small class="m3s">빠진 날 ${esc(gaps.map((d) => d.slice(5)).join(" · "))} · 그날 마감 자료나 15:20 자료가 없어 채점 못 함</small>` : "";
+    const gap = gaps.length ? `<small class="m3s">빠진 날 ${esc(gaps.map((d) => d.slice(5)).join(" · "))} · 그날 마감 자료나 15:20 자료가 없거나 고른 테마가 없어(급락 등) 채점 못 함 · 맞힘 분모에서 뺌</small>` : "";
     const day = `<details class="m3day"${M3_OPEN ? " open" : ""}><summary>날마다 기록 · 고른 3테마 그날 평균 등락 (${log.length}일)</summary>${log.length ? `<ul class="m3dl">${log.map(m3DayLi).join("")}</ul>${gap}<small class="m3s">평균 = 그날 마감 네이버 테마 평균 등락률(셋 다 있을 때만 · 다음 날 확정 값 · 100위 밖은 19:30 값(그 기록 없는 날은 빠짐)) · 맞힘 = 마감 상위 10 테마에 든 수 · 15:20 회차 · 지난 기록 · 시험 중</small>` : `<small class="m3s">쌓는 중</small>`}</details>`;
     box.innerHTML = `<div class="m3k">${esc(when || "오늘")} 주도 테마 3<em>시험 중</em></div><small class="m3s m3why">칸 무게 C 1.5·A 1.2·B 1.0 순위 합</small>${top}${note}${day}`; box.hidden = false;
     { const d = box.querySelector("details.m3day"); if (d) d.addEventListener("toggle", () => { M3_OPEN = d.open; }); }
@@ -8155,15 +8159,17 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   let lastBtns = null; // 누른 칸의 버튼 줄에만 안내를 띄운다 (칸마다 버튼이 있어서)
   const autoMsg = (t) => document.querySelectorAll(".autobtns [data-msg]").forEach((m) => (m.textContent = !lastBtns || lastBtns.contains(m) ? t : ""));
   // 9.29-108 원장 [2270]: 결과를 누른 버튼 바로 옆에 짧게도 (긴 안내 줄은 버튼 줄 아래라 화면 밖일 수 있음)
-  const pullShort = (t) => { const b = lastBtns && lastBtns.querySelector("[data-pull]"); if (!b) return; let s = b.nextElementSibling; if (!s || !s.classList.contains("pullshort")) { s = document.createElement("small"); s.className = "pullshort"; s.setAttribute("aria-live", "polite"); b.after(s); } s.textContent = t; };
+  /* 225 칸 여러 개를 연달아 누르면 앞 칸 「받는 중…」이 남던 것: 누른 칸(box)을 pullNow 시작 때 잡아 그 칸에 결과 · 끝날 때 다른 칸에 남은 「받는 중…」도 같은 결과로 */
+  const pullShort = (t, box = lastBtns) => { const b = box && box.querySelector("[data-pull]"); if (!b) return; let s = b.nextElementSibling; if (!s || !s.classList.contains("pullshort")) { s = document.createElement("small"); s.className = "pullshort"; s.setAttribute("aria-live", "polite"); b.after(s); } s.textContent = t; };
   async function pullNow() {
-    autoMsg("받아오는 중…"); pullShort("받는 중…");
+    const box = lastBtns; autoMsg("받아오는 중…"); pullShort("받는 중…", box);
     pubListAt = 0;
     for (let i = 0; i < 40 && pubBusy; i++) await new Promise((ok) => setTimeout(ok, 250)); // 이미 받는 중이면 끝날 때까지
     if (gh) { try { await ghPull(); } catch (e) {} }
     else { pubListAt = Date.now(); try { await pubPull(); } catch (e) {} } // 오늘 파일만 바로 받고(지난 날 몰아 받기는 건너뜀), 안내를 띄운다
     const a = S.auto || {}, L = pubLast || {}, hm = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
-    pullShort(pubState === "error" ? "⚠ 실패" : !gh && !L.found ? "✅ " + hm + " · 파일 아직 없음" : "✅ " + hm + (L.changed ? " · 새 값" : " · 최신"));
+    const done = pubState === "error" ? "⚠ 실패" : !gh && !L.found ? "✅ " + hm + " · 파일 아직 없음" : "✅ " + hm + (L.changed ? " · 새 값" : " · 최신");
+    pullShort(done, box); document.querySelectorAll(".autobtns .pullshort").forEach((x) => { if (x.textContent === "받는 중…") x.textContent = done; });
     autoMsg(pubState === "error" ? "받아오지 못했어요 (" + (L.err || "인터넷") + "). 잠시 뒤 다시 눌러 주세요."
       : !gh && !L.found ? "받아왔어요 ✅ " + hm + " · " + mdw(DATE) + " 파일이 아직 없어요 (다음 자동 수집: " + nextRun("morning").txt + ")"
       : "받아왔어요 ✅ " + hm + (L.changed ? " · 새 값이 들어왔어요" : " · 새 값 없음 (이미 최신)") + (a["at.morning"] ? " · 아침 수집 " + a["at.morning"] + ((slotAuto(S, "morning") || {}).late ? " (늦게 받음)" : "") : " · 오늘 아침 수집은 아직 없어요") + (a["intra.at"] ? " · 장중 " + a["intra.at"] : "") + (a["at.close"] ? " · 오후 수집 " + recvAt(slotAuto(S, "close"), a["at.close"]) : " · 오후 수집은 아직 없어요"));
@@ -8386,7 +8392,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       else if (key === "signals.k200" && at && !v) t = "🤖 " + md + " " + at + " 야간 거래 값을 못 받음 (휴장 다음 날 등) · 손 입력";
       else if (v && cur !== "") t = "✏️ 손으로 고침 (자동 " + atT + " 값: " + v + ")";
       else if (v && cur === "") t = "🤖 " + md + " " + atT + " 자동 값 " + v + " (지움)";
-      else t = "🤖 다음 자동 수집: " + plan + " · 아직 안 들어옴";
+      else t = nr.ph === "지난 날" ? "🤖 이 날 받아온 값 없음" /* 225 지난 날짜 = 「아직」·예약 안내 빼고 그날 기록 없음만 */ : "🤖 다음 자동 수집: " + plan + " · 아직 안 들어옴";
       const sk = key.startsWith("signals.") && a["stale." + key.slice(8)];
       el.textContent = t + (sk ? " " + sk : "");
       el.classList.toggle("stale", !!sk);
