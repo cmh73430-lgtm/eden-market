@@ -262,7 +262,7 @@ if (when === "afterlive") {
   if (arg("afterout")) writeFileSync(arg("afterout"), JSON.stringify(out));
   /* 228 애프터 20:00↑ 회차 1회: 주도테마 TOP3(애프터 반영 값) → live-after.json top3 · 그 전 회차는 직전 값 그대로 */
   if (prevA && prevA.date === date && prevA.top3) out.top3 = prevA.top3;
-  if (hm >= "20:00" && !(out.top3 && out.top3.at >= "20:00") && !has("notop3")) { try { const t3 = await collectTop3({ get: nvGet, groups: TOP3_GROUPS(), now, at: hm, deadline: Date.now() + 40000 }); if (t3.themes.length) out.top3 = t3; console.log("TOP3(애프터):", top3Text(t3)); } catch (e) { console.log("TOP3(애프터) 실패:", e.message || e); } }
+  if ((!out.top3 || (hm >= "20:00" && !(out.top3.at >= "20:00"))) && !has("notop3")) { /* 228-6: 오늘 TOP3 가 아직 없으면(장중 수집이 옛 수집기였던 날 · 장중 TOP3 실패) 애프터 첫 회차에 바로 · 20:00↑ 1회 다시 */ try { const t3 = await collectTop3({ get: nvGet, groups: TOP3_GROUPS(), now, at: hm, deadline: Date.now() + 40000 }); if (t3.themes.length) out.top3 = t3; console.log("TOP3(애프터):", top3Text(t3)); } catch (e) { console.log("TOP3(애프터) 실패:", e.message || e); } }
   if (save) { await writeFile(AL, out, `애프터 실시간 ${date} ${hm}${out.ok ? "" : " (미완)"}`); console.log(`저장: ${AL} (${BRANCH})`); } else console.log(has("dry") ? "(--dry: 저장 안 함)" : "(GITHUB_TOKEN 없음: 저장 안 함)");
   await prepostStep("after", { hm, map: tm.map, closes: cap.closes, scan, rd });
   if (!has("nonight")) { try { await nightRun(); } catch (e) { console.log("야간 지표(애프터 회차 같이) 실패:", e.message || e); } } /* 228: 16:00~20:05 = 애프터 깨우기(5분)가 야간 지표도 같이 받음 · 실패해도 애프터 저장 그대로 */

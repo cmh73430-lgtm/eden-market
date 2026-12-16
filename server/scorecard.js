@@ -7,13 +7,13 @@
 //  크기 상한: 행 SC_MAX_ROWS · 날 SC_MAX_DAYS (오래된 것부터 버림) · 30일 지나도 봉이 없으면 done+miss (계속 요청 안 함)
 import { paced, prevCloseOf, AUTO_DIR } from "./auto.js";
 import { addDays } from "../shared/calendar.js";
-import { ldsLatestA, ldsKeepA } from "../shared/leaders-score.js";
+import { ldsLatestA, ldsKeepA, LDS_CODE } from "../shared/leaders-score.js";
 
 export const SC_FILE = AUTO_DIR + "/observe/leaders-scorecard.json";
 export const SC_V = 1, SC_UNITS = { a: "마감 확정(급등 묶음)", b: "장후 잠정(16:20)", c: "장중 마지막(live)", s: "옛 방식(T·L)" }, SC_HORIZONS = [1, 2, 3, 4];
 export const SC_THEMES = 3, SC_SLOTS = 5, SC_MAX_ROWS = 2400, SC_MAX_DAYS = 260, SC_CLOSE_MIN = "16:20", SC_REF_DAYS = 20, SC_KODEX = "069500", SC_BAR_N = 20, SC_EXPIRE_DAYS = 30;
 export const SC_CONC = 2, SC_GAP_MS = 150, SC_BUDGET_MS = 120000; // 요청 간격은 관찰 기록과 같음 · 전체 2분
-export const SC_RULE = "○ = 선정일 종가 → D+k 종가 수익률 > 0 · 기준율 = 평가일 전체 테마 종목 상승비율(close.themes) · 종가 = 정규장(15:30) 종가 · 마감 봉만(봉 날짜 < 오늘 또는 close.at ≥ 16:20) · 방식 a 마감 확정 · b 장후 잠정 · c live 마지막 · s shadow · 표본 20거래일 전 참고용 (원장 [1597] · 연구 R5)";
+export const SC_RULE = "○ = 선정일 종가 → D+k 종가 수익률 > 0 · 기준율 = D+1 평가일 하루 테마 종목 상승비율 · D+2~4 = 평가일 테마 종목의 선정일 종가 → 평가일 종가 k일 누적 상승비율(229 · 그 앞 칸 = 계산 불가) · 종가 = 정규장(15:30) 종가 · 마감 봉만(봉 날짜 < 오늘 또는 close.at ≥ 16:20) · 방식 a 마감 확정 · b 장후 잠정 · c live 마지막 · s shadow · 표본 20거래일 전 참고용 (원장 [1597] · 연구 R5)";
 export const SC_EVENING_FROM = "2026-09-14"; // 저녁장 시작일 — 이 날부터 저녁 종가 ≠ 정규장 종가 (그 앞은 두 값이 같음 · 실측 44,794줄 다름 0)
 export const scRegUrl = (code, n = SC_BAR_N) => "https://stock.naver.com/api/stockSecurity/investor-trend/v2/domestic/" + code + "?exchangeType=krx&size=" + n;
 const pos = (v) => { const x = Number(String(v ?? "").replace(/,/g, "")); return x > 0 ? x : null; };
@@ -62,25 +62,39 @@ export function blWeights(themes, map) {
 }
 // snap = { date, w: { 코드: [겹친 수, 그 전 거래일 정규장 종가] } } · now = { 코드: 기준가(= snap.date 정규장 종가) } → 오른 비율 %
 export function blSettle(snap, now) {
-  let rise = 0, n = 0, all = 0;
-  for (const [c, [m, b]] of Object.entries((snap && snap.w) || {})) { all += m; const x = now[c]; if (!(x > 0) || !(b > 0) || Math.abs(x / b - 1) * 100 > BL_MAX_MOVE) continue; n += m; if (x > b) rise += m; }
+  const w = {}, from = {}; for (const [c, [m, b]] of Object.entries((snap && snap.w) || {})) { w[c] = m; from[c] = b; }
+  return blRatio(w, from, now, 1);
+}
+// 오른 비율 % = 겹친 수 가중 · from → to (k 거래일) · 하루 ±30.5% 를 k일로 쌓은 폭을 넘는 값(권리락 등)은 뺌 · 받은 종목 90% 미만 = 모름(null)
+export function blRatio(w, from, to, k = 1) {
+  let rise = 0, n = 0, all = 0; const hi = Math.pow(1 + BL_MAX_MOVE / 100, k), lo = Math.pow(1 - BL_MAX_MOVE / 100, k);
+  for (const [c, m] of Object.entries(w || {})) { all += m; const x = (to || {})[c], b = (from || {})[c]; if (!(x > 0) || !(b > 0) || x / b > hi || x / b < lo) continue; n += m; if (x > b) rise += m; }
   return all > 0 && n >= all * BL_MIN_SHARE ? round2((rise / n) * 100) : null;
 }
+// 229: D+2~4 기준율 = 「k일 누적」 오른 비율 — 그 평가일(E) 테마 구성 종목이 고른 날(S) 종가보다 E 종가가 오른 비율. 날마다 받은 정규장 종가를 hx 에 최근 BL_HX 날만 둠
+export const BL_HX = 5;
+const mapCodes = (map) => ((map && map.themes) || []).flatMap((t) => (t && Array.isArray(t.codes) ? t.codes : []));
 export async function collectBaseline({ get, date, prevDay, themes, map, file = null, gapMs = SC_GAP_MS, sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), deadline = Infinity, clock = () => Date.now() }) {
   const errors = []; let requests = 0;
   if (file && file.date === date) return { file, bl: file.settled || null, requests, errors, same: true };
-  const w = blWeights(themes, map), old = file && file.date === prevDay ? file : null, codes = [...new Set([...Object.keys(w), ...Object.keys((old && old.w) || {})])].sort(), now = {};
+  // 229: 구성표 전체 종목을 받음(다음 날들의 평가일 테마가 바뀌어도 고른 날 종가가 남게) · 요청 약 8회
+  const w = blWeights(themes, map), old = file && file.date === prevDay ? file : null, codes = [...new Set([...Object.keys(w), ...Object.keys((old && old.w) || {}), ...mapCodes(map)])].sort(), now = {};
   if (!Object.keys(w).length) return { file, bl: null, requests, errors: ["테마 구성표 없음"] };
   for (let i = 0; i < codes.length; i += BL_BATCH) {
     if (clock() > deadline) { errors.push("시간 예산 넘음"); break; }
     try { requests++; const j = await get(blPollUrl(codes.slice(i, i + BL_BATCH))); for (const q of (j && j.datas) || []) { if (!q || String(q.localTradedAt || "").slice(0, 10) !== date) continue; const p = prevCloseOf(q); if (p > 0) now[String(q.itemCode)] = p; } } catch (e) { errors.push("폴링: " + (e.message || e)); }
     if (gapMs > 0) await sleep(gapMs);
   }
-  const value = old ? blSettle(old, now) : null, bl = value === null ? null : { date: old.date, value };
+  // hx = { 종가 날짜: { 코드: 정규장 종가 } } · now = prevDay 종가 · 그 앞 날(S)마다 누적 오른 비율 cum[S] (모르면 null = 계산 불가)
+  const hx0 = file && file.hx && typeof file.hx === "object" ? file.hx : {}, before = Object.keys(hx0).filter((d) => d < prevDay).sort().slice(-(BL_HX - 1));
+  const value = old ? blSettle(old, now) : null, cum = {};
+  if (old) { const wE = Object.fromEntries(Object.entries(old.w || {}).map(([c, [m]]) => [c, m])); before.forEach((s, i) => { cum[s] = blRatio(wE, hx0[s], now, before.length - i); }); }
+  const bl = value === null ? null : { date: old.date, value, cum };
   if (file && !old) errors.push(file.date + " 테마 평균 모름(거래일 끊김)"); else if (old && value === null) errors.push(old.date + " 테마 평균 모름(받은 종목 부족)");
   const keys = Object.keys(w), have = keys.filter((c) => now[c] > 0);
   if (have.length < keys.length * BL_MIN_SHARE) return { file, bl, requests, errors: [...errors, `기준가 ${have.length}/${keys.length} — 다음 run 에 다시`] };
-  return { file: { v: 1, kind: "sc-baseline", date, w: Object.fromEntries(have.map((c) => [c, [w[c], now[c]]])), settled: bl }, bl, requests, errors };
+  const px = Object.fromEntries(Object.keys(now).sort().map((c) => [c, now[c]])), hx = Object.fromEntries([...before.map((d) => [d, hx0[d]]), ...(/^\d{4}-\d\d-\d\d$/.test(String(prevDay)) ? [[prevDay, px]] : [])]);
+  return { file: { v: 1, kind: "sc-baseline", date, w: Object.fromEntries(have.map((c) => [c, [w[c], now[c]]])), settled: bl, hx }, bl, requests, errors };
 }
 const round2 = (x) => Number(x.toFixed(2));
 const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -96,11 +110,11 @@ export function baselineOf(themes) {
 // 마감 봉 규칙: 봉 날짜 d 가 오늘보다 이전이거나, 오늘이면서 이 run 의 close.at 이 16:20 이후
 export const isFinalized = (d, today, closeAt = null) => d < today || (d === today && typeof closeAt === "string" && closeAt >= SC_CLOSE_MIN);
 export const scKey = (r) => [r.date, r.unit, r.rank, r.slot, r.code].join("|");
-// 선정 결과(themes[].slots[]) → 행. 슬롯 코드 6자리만 · 테마 3개 · 슬롯 5개
+// 선정 결과(themes[].slots[]) → 행. 슬롯 코드 6글자(숫자·대문자 · 새 형식 포함 · 229) · 테마 3개 · 슬롯 5개
 export function scRowsFrom(date, unit, themes) {
   const out = [];
   (Array.isArray(themes) ? themes : []).slice(0, SC_THEMES).forEach((t, i) => (t && Array.isArray(t.slots) ? t.slots : []).slice(0, SC_SLOTS).forEach((s, j) => {
-    if (!s || !/^\d{6}$/.test(String(s.code || ""))) return;
+    if (!s || !LDS_CODE.test(String(s.code || ""))) return;
     out.push({ date, unit, rank: i + 1, theme: String(t.name || ""), slot: j + 1, code: String(s.code), name: String(s.name || ""), base: null, d1: null, d2: null, d3: null, d4: null, done: false });
   }));
   return out;
@@ -152,7 +166,8 @@ export function scRegularize(row, rows, today, closeAt = null) {
   return r;
 }
 // 한 행 채우기: rows = 그 종목 regRows(오래된 순 · 정규장 종가) · days = 거래일력 · baselines = { date: 기준율 } · 봉은 마감 봉 규칙 통과만 쓴다
-export function scFill(row, rows, days, baselines = {}, today, closeAt = null) {
+//  229: cums = { 평가일: { 고른 날: k일 누적 기준율 | null } } (cumBaselines) · D+2~4 칸은 bk "cum" 으로 만들고 그 값만 씀 (없으면 대기 · 평가일 값은 왔는데 고른 날이 없으면 「계산 불가」)
+export function scFill(row, rows, days, baselines = {}, today, closeAt = null, cums = {}) {
   const r = scRegularize(row, rows, today, closeAt), xs = (Array.isArray(rows) ? rows : []).filter((x) => x && x.date && x.close > 0 && isFinalized(x.date, today, closeAt));
   const at = (d) => xs.find((x) => x.date === d), nk = [];
   const expired = addDays(r.date, SC_EXPIRE_DAYS) < today;
@@ -165,11 +180,11 @@ export function scFill(row, rows, days, baselines = {}, today, closeAt = null) {
   if (i < 0) { if (expired && days.length && xs.length) r.done = true; return r; } // 거래일력에 선정일이 없음(KODEX 못 받음) → 다음 run · 기간 지났으면 끝(계속 요청 안 함)
   let all = true;
   for (const k of SC_HORIZONS) {
-    if (r["d" + k] && typeof r["d" + k].ret === "number") { if (typeof r["d" + k].bl !== "number" && typeof baselines[r["d" + k].date] === "number") r["d" + k].bl = baselines[r["d" + k].date]; continue; }
+    if (r["d" + k] && typeof r["d" + k].ret === "number") { if (k === 1) { if (typeof r.d1.bl !== "number" && typeof baselines[r.d1.date] === "number") r.d1.bl = baselines[r.d1.date]; } else r["d" + k] = scCumCell(r["d" + k], r.date, cums); continue; }
     const td = days[i + k]; if (!td) { all = false; continue; }
     const x = at(td); if (!x) { all = false; nk.push("d" + k); continue; }
     const ret = round2((x.close / r.base - 1) * 100);
-    r["d" + k] = { date: td, close: x.close, ret, up: ret > 0, bl: typeof baselines[td] === "number" ? baselines[td] : null };
+    r["d" + k] = k === 1 ? { date: td, close: x.close, ret, up: ret > 0, bl: typeof baselines[td] === "number" ? baselines[td] : null } : scCumCell({ date: td, close: x.close, ret, up: ret > 0, bl: null, bk: "cum" }, r.date, cums);
     if (td >= SC_EVENING_FROM) r.px = "reg";
   }
   if (nk.length) r.nk = nk;
@@ -177,13 +192,29 @@ export function scFill(row, rows, days, baselines = {}, today, closeAt = null) {
   if (settled || (expired && xs.length)) r.done = true;
   return r;
 }
+// 229: D+2~4 칸(bk "cum")에 k일 누적 기준율 넣기 · 평가일 값이 아직이면 그대로(대기) · 예전 칸(bk 없음)·이미 찬 칸·계산 불가 칸은 안 건드림
+export function scCumCell(c, from, cums) {
+  if (!c || c.bk !== "cum" || typeof c.bl === "number" || c.blna) return c;
+  const t = cums && cums[c.date]; if (!t || typeof t !== "object") return c;
+  const v = t[from]; return typeof v === "number" ? Object.assign({}, c, { bl: v }) : Object.assign({}, c, { bl: null, blna: "계산 불가" });
+}
+export const cumBaselines = (days) => Object.fromEntries((days || []).filter((d) => d && d.bpx === "reg" && d.cum && typeof d.cum === "object").map((d) => [d.date, d.cum]));
+// 229: 예전 D+2~4 칸의 기준율은 「그 날 하루」 오른 비율이라 k일 누적 수익과 견줄 수 없음 → bl 은 bl1 로 옮겨 남기고(무손실) 「계산 불가」 · 한 번만(두 번 해도 같음) → 바꾼 칸 수
+export function scCumFix(f) {
+  let n = 0;
+  f.rows = f.rows.map((r) => { let x = r; for (const k of SC_HORIZONS.slice(1)) { const c = r["d" + k]; if (!c || typeof c.ret !== "number" || c.bk === "cum" || c.blna) continue; const nc = Object.assign({}, c, { bl: null, blna: "계산 불가" }); if (typeof c.bl === "number") nc.bl1 = c.bl; x = Object.assign({}, x, { ["d" + k]: nc }); n++; } return x; });
+  return n;
+}
 // 쓸 수 있는 기준율 = 저녁장 앞 날짜이거나 정규장으로 확정한 날(bpx "reg")만
 export const regBaselines = (days) => Object.fromEntries((days || []).filter((d) => typeof d.baseline === "number" && (d.date < SC_EVENING_FROM || d.bpx === "reg")).map((d) => [d.date, d.baseline]));
 // 하루 뒤 확정된 기준율을 그날 줄과 이미 채운 칸(끝난 줄도)의 빈 bl 에 넣음 · 이미 있는 값은 안 덮음 → 바뀐 줄 수
 export function scSetBaseline(f, bl) {
   if (!bl || typeof bl.value !== "number") return 0; let n = 0;
-  f.days = f.days.map((d) => (d.date === bl.date && d.bpx !== "reg" ? (n++, Object.assign({}, d, typeof d.baseline === "number" && d.eve === undefined ? { eve: d.baseline } : {}, { baseline: bl.value, bpx: "reg" })) : d));
-  f.rows = f.rows.map((r) => { let x = r; for (const k of SC_HORIZONS) { const c = r["d" + k]; if (c && c.date === bl.date && typeof c.bl !== "number") x = Object.assign({}, x, { ["d" + k]: Object.assign({}, c, { bl: bl.value }) }); } if (x !== r) n++; return x; });
+  const cum = bl.cum && typeof bl.cum === "object" ? bl.cum : null; // 229: k일 누적(고른 날마다) — D+2~4 칸만 씀
+  f.days = f.days.map((d) => (d.date === bl.date && d.bpx !== "reg" ? (n++, Object.assign({}, d, typeof d.baseline === "number" && d.eve === undefined ? { eve: d.baseline } : {}, { baseline: bl.value, bpx: "reg" }, cum ? { cum } : {})) : d));
+  f.rows = f.rows.map((r) => { let x = r; const c1 = r.d1; if (c1 && c1.date === bl.date && typeof c1.bl !== "number") x = Object.assign({}, x, { d1: Object.assign({}, c1, { bl: bl.value }) });
+    if (cum) for (const k of SC_HORIZONS.slice(1)) { const c = r["d" + k]; if (c && c.date === bl.date) { const nc = scCumCell(c, r.date, { [bl.date]: cum }); if (nc !== c) x = Object.assign({}, x, { ["d" + k]: nc }); } }
+    if (x !== r) n++; return x; });
   return n;
 }
 // 마감 확정 run 한 번: ① 오늘 행 추가(a·b·c·s) + 오늘 기준율 ② 덜 찬 지난 행 채우기(KODEX 1회 + 종목마다 1회 · 시간 예산 안)
@@ -206,23 +237,23 @@ export async function collectScorecard({ fetchImpl = fetch, timeoutMs = 10000, g
   for (const u of Object.keys(SC_UNITS)) if (units[u]) { const rs = scRowsFrom(date, u, units[u]); n[u] = rs.length; rows.push(...rs); }
   const fx = fixA ? scFixDays(file, fixA) : { file, fixed: 0 };
   const { file: f, added } = scMerge(fx.file, rows, Object.assign({ date, closeAt, ...(date < SC_EVENING_FROM ? { baseline: baselineOf(allThemes) } : { eve: baselineOf(allThemes) }) /* eve = 저녁 값(참고만 · 안 씀) · 정규장 기준율은 다음 거래일 run 이 bl 로 채움 */, n }, units.a ? { a: ldsLatestA(units.a) } : {}), { replace: ["a"] });
-  let filled = scSetBaseline(f, bl);
+  const cumFixed = scCumFix(f); let filled = scSetBaseline(f, bl);
   const pending = scPending(f, date);
   if (pending.length) {
     let kodex = null;
     try { requests++; kodex = regRows(await g(scRegUrl(SC_KODEX))); } catch (e) { errors.push("KODEX200: " + (e.message || e)); }
-    const days = tradingDaysOf(kodex, date, closeAt), baselines = regBaselines(f.days);
+    const days = tradingDaysOf(kodex, date, closeAt), baselines = regBaselines(f.days), cums = cumBaselines(f.days);
     if (days.length) {
       const codes = [...new Set(pending.map((r) => r.code))], bars = {};
       const left = await paced(codes, async (code) => { try { requests++; bars[code] = regRows(await g(scRegUrl(code))); } catch (e) { bars[code] = null; errors.push(code + ": " + (e.message || e)); } }, { conc, gapMs, deadline, clock, sleep });
       if (left.length) errors.push(`시간 예산 넘음: ${left.length}종목 다음 run 으로`);
-      f.rows = f.rows.map((r) => { if (r.done || r.date > date || !bars[r.code]) return r; const x = scFill(r, bars[r.code], days, baselines, date, closeAt); if (JSON.stringify(x) !== JSON.stringify(r)) filled++; return x; });
+      f.rows = f.rows.map((r) => { if (r.done || r.date > date || !bars[r.code]) return r; const x = scFill(r, bars[r.code], days, baselines, date, closeAt, cums); if (JSON.stringify(x) !== JSON.stringify(r)) filled++; return x; });
     }
   }
-  return { file: f, added, filled, pending: pending.length, requests, errors, ms: clock() - t0, n, fixed: fx.fixed };
+  return { file: f, added, filled, pending: pending.length, requests, errors, ms: clock() - t0, n, fixed: fx.fixed, cumFixed };
 }
 export function scText(res) {
   if (res.skipped) return "성적표 건너뜀: " + res.skipped;
   const n = res.n || {};
-  return `성적표 ${Object.keys(n).map((u) => u + " " + n[u]).join(" · ") || "행 없음"} · 새 행 ${res.added}${res.fixed ? " · 지난 날 중복 정리 " + res.fixed + "행" : ""} · 채움 ${res.filled}/${res.pending || 0} · 요청 ${res.requests}회${typeof res.ms === "number" ? " " + (res.ms / 1000).toFixed(1) + "초" : ""}${res.errors && res.errors.length ? " · 실패 " + res.errors.slice(0, 5).join(" / ") : ""}`;
+  return `성적표 ${Object.keys(n).map((u) => u + " " + n[u]).join(" · ") || "행 없음"} · 새 행 ${res.added}${res.fixed ? " · 지난 날 중복 정리 " + res.fixed + "행" : ""}${res.cumFixed ? " · 2~4일 뒤 기준 계산 불가 " + res.cumFixed + "칸" : ""} · 채움 ${res.filled}/${res.pending || 0} · 요청 ${res.requests}회${typeof res.ms === "number" ? " " + (res.ms / 1000).toFixed(1) + "초" : ""}${res.errors && res.errors.length ? " · 실패 " + res.errors.slice(0, 5).join(" / ") : ""}`;
 }
