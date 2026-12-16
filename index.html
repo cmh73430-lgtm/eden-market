@@ -213,6 +213,40 @@ html.op-lock,html.op-lock body{overflow:hidden}
 :root[data-theme="dark"] .op-row.lim{background:#3a2229}
 .op-night{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:6px}
 .op-night .op-stat{border-color:#c9d9f2} .op-night .op-stat.pin{border-width:2px;border-color:#7da7e6}
+/* 228 맨 위: 경고 띠 · TOP3 · ①~⑤ 요약 · 시간대 지표 판 (390 세로 · 가로 스크롤 0 · 표 아님 = 줄마다 이름 | 값) */
+.op-alert{border-radius:10px;padding:8px 12px;background:#fdecec;color:#9b1c1c;font-weight:700;font-size:13px;border:1px solid #f5b5b5;overflow-wrap:anywhere}
+:root[data-theme="dark"] .op-alert{background:#3a1f22;color:#ffb4b4;border-color:#6b2a2f}
+.onepg [data-dup="hide"],[data-dup="hide"]{display:none!important} /* 228-4 「전체도」 중복 정리: 메인(TOP3·필수 지표·요약)과 같은 값 카드는 간단·전체 보기 모두 숨김 · 수집·판정 계산은 그대로 */
+.op-alert{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 10px}
+.op-top3{border:2px solid var(--up);padding:10px 12px} .op-top3 .op-h b{font-size:18px} .op-top3 .t3h b{font-size:17px} .op-top3 .t3h .rk{font-size:17px} .op-top3 .op-row{font-size:15px;padding:3px 2px;border-top:0} .op-top3 .t3m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .op-top3 .t3h{margin:6px 0 0} .op-top3 .op-row .nm b{font-weight:800}
+.op-top3 .op-h{flex-wrap:nowrap;margin-bottom:0} .op-top3 .op-h b{white-space:nowrap} .op-top3 .op-badge{margin-left:auto;white-space:nowrap} .op-top3 .op-row{line-height:1.25} .op-top3 .t3n{font-size:12px;color:#b7791f;font-weight:700}
+.op-hero{padding:8px 12px} .op-hero .v{font-size:18px}
+.op-ess .esg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
+.op-ess .es{border:1px solid var(--line);border-radius:8px;padding:4px 6px;display:flex;flex-direction:column;min-width:0;cursor:pointer;font-variant-numeric:tabular-nums;background:var(--surface)}
+.op-ess .es .en{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .op-ess .es .ev{font-size:15px;font-weight:800} .op-ess .es .ev.up{color:var(--up)} .op-ess .es .ev.dn{color:var(--down)}
+.op-ess .es .ex,.op-ess .es .ed,.op-ess .es .et{font-size:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.25} .op-ess .es .ed{color:var(--ink)} .op-ess .es .et.lt{color:#b7791f;font-weight:700} .op-ess .es .et.st{color:#c53030;font-weight:700}
+.op-ess .es.r{background:#fdecec} :root[data-theme="dark"] .op-ess .es.r{background:#3a1f22} .op-ess .es.a{border-color:#d69e2e} .op-ess .es.no .ev{color:var(--muted);font-weight:400;font-size:13px}
+.op-ess .esm summary{font-size:13px;color:var(--muted);padding:6px 2px;cursor:pointer}
+@media (min-width:700px){.op-ess .esg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.op-sum details.sumd > summary{cursor:pointer;list-style:none} .op-sum details.sumd > summary::-webkit-details-marker{display:none} .op-sum details.sumd > summary .op-h::after{content:"▾ 펼치기";font-size:12px;color:var(--muted);margin-left:auto} .op-sum details.sumd[open] > summary .op-h::after{content:"▴ 접기"}
+.op-top3 .t3h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:10px 0 2px} .op-top3 .t3h:first-of-type{margin-top:4px}
+.op-top3 .t3h .rk{font-weight:800;color:var(--up);min-width:1.1em} .op-top3 .t3h b{font-size:15px} .op-top3 .t3h .sc{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap} .op-top3 .t3h .sc b{font-size:13px;color:var(--ink)}
+.op-top3 .t3m{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-bottom:2px}
+.op-top3 .op-row{grid-template-columns:minmax(0,1fr) auto auto} .op-top3 .lead{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--up);border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.op-sum .sl{display:grid;grid-template-columns:5.2em minmax(0,1fr) 1.2em;gap:2px 6px;align-items:baseline;padding:6px 2px;border-top:1px solid var(--line);font-size:13px}
+.op-sum .sl:first-of-type{border-top:0} .op-sum .sl > b{font-size:12px;color:var(--muted);white-space:nowrap} .op-sum .sl .sv{min-width:0;overflow-wrap:anywhere;word-break:keep-all} .op-sum .sl .sv small{color:var(--muted)}
+.op-sum .sl .go{color:var(--muted);text-align:right} .op-sum .sl.now{border:2px solid var(--ink);border-radius:8px;padding:6px 6px} .op-sum .sl.wait .sv{color:var(--muted)}
+.op-sum .sl.pp{background:var(--note);border-radius:8px;border-top:0;margin-top:4px;padding:6px} .op-sum .sl.pp .sv div{margin-top:2px}
+.op-sum details{margin-top:6px;font-size:12px;color:var(--muted)} .op-sum details summary{cursor:pointer}
+.op-tbd .bdtabs{display:flex;gap:4px;margin:2px 0 6px;flex-wrap:wrap} .op-tbd .bdtabs button{flex:1 1 0;min-width:0;font-size:13px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+.op-tbd .bdtabs button[aria-selected="true"]{background:var(--ink);color:var(--bg,#fff);font-weight:700} .op-tbd .bdtabs button.now{outline:2px solid var(--up);outline-offset:1px}
+.op-tbd .bdr{display:grid;grid-template-columns:auto minmax(0,1fr) 1.2em;gap:0 8px;align-items:baseline;padding:6px 2px;border-top:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+.op-tbd .bdr .bdn{white-space:nowrap;font-weight:600} .op-tbd .bdr .bdv{min-width:0;text-align:right;font-weight:700;overflow-wrap:anywhere;word-break:keep-all} .op-tbd .bdr .bdv small{font-weight:400;color:var(--muted);margin-left:4px}
+.op-tbd .bdr .bdt{grid-column:1 / 3;font-size:12px;color:var(--muted);overflow-wrap:anywhere} .op-tbd .bdr .bdt.lt{color:#b7791f;font-weight:700} .op-tbd .bdr .bdt.st{color:#c53030;font-weight:700} .op-tbd .bdr .go{grid-row:1;grid-column:3;color:var(--muted);text-align:right}
+.op-tbd .bdr .bdc{grid-column:1 / 3;font-size:12px;color:var(--ink);overflow-wrap:anywhere;font-variant-numeric:tabular-nums} .op-tbd .bdr .bdj{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 3px;margin-left:4px;color:var(--muted);vertical-align:1px}
+.op-tbd .bdr.a .tv{color:#b7791f} .op-tbd .bdr.r{background:#fdecec;border-radius:6px} :root[data-theme="dark"] .op-tbd .bdr.r{background:#3a1f22} .op-tbd .bdr.wait .tv{color:var(--muted);font-weight:400}
+.op-tbd .bdr .bdv.up{color:var(--up)} .op-tbd .bdr .bdv.dn{color:var(--down)} .op-tbd .eve{font-size:12px;color:var(--muted);padding:4px 2px}
+.op-tbd .night3{border:1px dashed var(--line);border-radius:8px;padding:4px 8px;margin-bottom:6px}
 .op-badge{font-size:12px;background:#eaf1fc;color:#244f94;border-radius:99px;padding:2px 9px}
 .op-note{font-size:12px;color:var(--muted);margin-top:4px}
 
@@ -1472,6 +1506,19 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     </div>
     <div class="tools"><div class="row"><button class="btn" id="simpleBtn" type="button">🧹 간단 보기 ✓</button><button class="btn" id="reset" type="button">이 날 초기화</button><span id="resetAsk" class="row" hidden><button class="btn danger" id="resetYes" type="button">정말 지우기</button><button class="btn" id="resetNo" type="button">취소</button></span><button class="btn" id="undo" type="button" hidden>↩ 되돌리기</button></div><div class="sync" id="sync"></div></div>
   </header>
+  <!-- 228-4 메인 최우선(디렉터 「맨 위에 뜨는 메인이 최우선」): 머리 바로 아래 · 바로가기 버튼은 메인 아래 · 226 한 화면 요약: 오늘 결론 한 줄 · 핵심 숫자 카드 · 거래대금/상승률 상위 · 야간 지표 (표시만 · 자료 = live.json 그대로 · 판정·채점 무변) -->
+  <section class="onepg" id="onePage" aria-label="한눈에 보기" hidden>
+    <div class="op-alert" id="opAlert" role="alert" hidden></div> <!-- 228 핵심 경고 빨간 띠 한 줄(동시만기 · 야간선물 -1%↓ · 환율·유가 동반 · 지표 멈춤) -->
+    <div class="op-card op-top3" id="opTop3"></div> <!-- 228 주도테마 TOP3 · 테마당 5종목(접힘 없음 · 수집기 live.json top3 / live-after.json top3 그대로) -->
+    <div class="op-hero" id="opHero" data-go="verdict" tabindex="0" role="button"></div>
+    <div class="op-card op-blue op-tbd op-ess" id="opNight"></div> <!-- 228-4 필수 지표 판(메인 · TOP3 아래 · 버튼 4개 시간대 순서 · 칸 누르면 상세) -->
+    <div class="op-card op-sum" id="opSum"></div> <!-- 228 ①~⑤ 결과 한 줄씩 + 프리·애프터 결과 줄(카드 값 그대로 · ▸ = 그 묶음으로) -->
+    <div class="op-two op-dup228" data-simple="hide" data-dup="hide"><div class="op-card op-mint" id="opTheme"></div><div class="op-card op-violet" id="opLead"></div></div>
+    <div class="op-card op-flowc" id="opFlow" data-dup="hide"></div>
+    <div class="op-cards" id="opCards" data-dup="hide"></div>
+    <div class="op-two"><div class="op-card op-yel" id="opVol"></div><div class="op-card op-pink" id="opRise"></div></div>
+    <div class="op-card op-cal" id="opCal"></div>
+  </section>
   <div class="jumps"><button class="btn docbtn" id="docOpen" type="button">📘 내 매매기법</button><button class="btn docbtn" type="button" data-jump="marketCard">📰 시황일지</button><button class="btn docbtn" type="button" data-jump="journal">📓 매매일지</button><button class="btn docbtn pickbtn" id="pickBtn" type="button" aria-expanded="false" aria-controls="pickCard">🔎 검색기</button><a class="btn docbtn ppbtn" id="ppBtn" href="prepost.html">🌙 프리·애프터</a><button class="btn docbtn newsbtn" id="newsBtn" type="button" aria-expanded="false" aria-controls="newsRail">📰 뉴스</button></div>
   <!-- 9.29-144 원장 [집2511][집2575][집2576] 「화면 오른쪽 고정」 뉴스 칸: 넓은 화면(1100px↑) = 오른쪽에 늘 떠 있음(본문은 왼쪽으로 비켜 남 · 가림 0) · 휴대폰 = 맨 위 「📰 뉴스」 버튼으로 열고 닫기(이 자리에 펼침) -->
   <aside class="newsrail" id="newsRail" aria-label="실시간 뉴스">
@@ -1494,16 +1541,6 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
   </div>
   <div class="card holidaynote" id="holidayNote" hidden></div>
 
-  <!-- 226 한 화면 요약: 오늘 결론 한 줄 · 핵심 숫자 카드 · 거래대금/상승률 상위 · 야간 지표 (표시만 · 자료 = live.json 그대로 · 판정·채점 무변) -->
-  <section class="onepg" id="onePage" aria-label="한눈에 보기" hidden>
-    <div class="op-hero" id="opHero"></div>
-    <div class="op-two"><div class="op-card op-mint" id="opTheme"></div><div class="op-card op-violet" id="opLead"></div></div>
-    <div class="op-card op-flowc" id="opFlow"></div>
-    <div class="op-cards" id="opCards"></div>
-    <div class="op-two"><div class="op-card op-yel" id="opVol"></div><div class="op-card op-pink" id="opRise"></div></div>
-    <div class="op-card op-blue" id="opNight"></div>
-    <div class="op-card op-cal" id="opCal"></div>
-  </section>
 
   <nav class="secnav" id="secnav" aria-label="메뉴 바로 가기"></nav>
 
@@ -1518,7 +1555,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
   </section>
 
   <!-- 9.29-110 [2312] 다음 날로 넘어가면 전날 장중 주도 테마 최종·A/B·채점이 ⑤ 에서 여기로 — 같은 값이 두 구획에 동시에 0 -->
-  <section class="card" id="liveFinalPrev" data-nav="📌 전일 장중 주도 테마·A/B" hidden></section>
+  <section class="card" id="liveFinalPrev" data-nav="📌 전일 장중 주도 테마·A/B" hidden></section> <!-- 228-5 복원: A/B 채점·지난 기록 맞힘·대장주 다음 날 시가 = 이 카드에만 있음 -->
 
   <section class="card" data-nav="전일 주도 테마">
     <h2>전일 주도 테마 <small>🤖 아침 7시쯤 어제 마감 때 +10%↑ 급등주가 몰린 테마 + 외인·기관 + 어제 저녁 애프터마켓 · 8:20 오늘 아침 NXT 프리마켓(8:00~8:50) 자동 · 고치면 고친 값이 우선</small></h2>
@@ -1696,7 +1733,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     </details>
   </section>
 
-  <section class="card" data-nav="관심 테마">
+  <section class="card" data-nav="관심 테마" data-simple="hide"> <!-- 228 요청 2: TOP3·뉴욕 테마와 겹침 → 간단 보기 숨김(전체 보기 그대로) -->
     <h2>관심 테마 <small>미국 테마·프리마켓 결과로 자동 분류</small></h2>
     <div class="today" hidden> <!-- 9.29-108 원장 [2274]: 기준 거른 두 줄(우선 관심·후순위)은 숨김 · 계산·블로그 글은 그대로 · 화면은 아래 「전부」 -->
       <div class="row first"><b>우선 관심</b><div class="tags" id="tFirst"></div></div>
@@ -1762,24 +1799,24 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     <h2>✅ 지금 확인할 것 <small id="nowChkAt"></small></h2>
     <div id="nowChkBody"><div class="muted">기록 없음</div></div>
   </section>
-  <section class="card idxbox" id="intraMkt" data-nav="📈 장중 시장 (지수)" data-simple="hide"> <!-- 227 한눈에 보기 코스피·코스닥 카드와 같은 값 → 간단 보기에선 숨김(전체 보기에서 그대로) -->
+  <section class="card idxbox" id="intraMkt" data-nav="📈 장중 시장 (지수)" data-simple="hide" data-dup="hide"> <!-- 227 한눈에 보기 코스피·코스닥 카드와 같은 값 → 간단 보기에선 숨김(전체 보기에서 그대로) -->
     <h2>📈 시장 <small id="intraIdxAt"></small></h2>
     <div id="intraMktBody"><div class="muted">장중 값 없음</div></div>
     <details class="howto cfold" data-howto="c156mkt"><summary>자세히</summary><div class="cfin" id="intraMktMore"></div></details> <!-- 9.29-156 원장 [집2650][집2651] 갱신 주기·마감 뒤 잠정 설명 -->
   </section>
-  <section class="card idxbox" id="intraSup" data-nav="💰 장중 수급" data-simple="hide"> <!-- 227 한눈에 보기 수급 현황과 같은 값 → 간단 보기에선 숨김 -->
+  <section class="card idxbox" id="intraSup" data-nav="💰 장중 수급" data-simple="hide" data-dup="hide"> <!-- 227 한눈에 보기 수급 현황과 같은 값 → 간단 보기에선 숨김 -->
     <h2>💰 수급 (순매수)</h2>
     <div id="intraSupBody"><div class="muted">장중 값 없음</div></div>
     <details class="howto cfold" data-howto="c156sup"><summary>자세히</summary><div class="cfin" id="intraSupMore"></div><div class="muted supnote">− 는 판 쪽이 더 많다는 뜻(순매도)</div></details> <!-- 9.29-156 [집2651] 거래대금·도움말 = 자세히 · 9.29-149 원장 [집2606][집2608]: 값 = 네이버 순매수(매수−매도 · 다음 금융 대조 일치) · 값·원천 무변 -->
   </section>
   <!-- 9.29-144 원장 [집2510][집2577] 선물 카드 = 코스피200 선물 · 외국인 선물 순매수 · 미국 선물(나스닥·S&P·러셀) · 메뉴 이름(data-nav)은 intraSlot 이 붙임 · 136 뉴스 빈 자리(#intraNews)는 화면 오른쪽 뉴스 칸(#newsRail)으로 합침 -->
-  <section class="card idxbox" id="intraFut" data-simple="hide" hidden> <!-- 227 한눈에 보기 선물 카드와 같은 값 -->
+  <section class="card idxbox" id="intraFut" data-simple="hide" hidden data-dup="hide"> <!-- 227 한눈에 보기 선물 카드와 같은 값 -->
     <h2>📉 선물 <small id="intraFutAt"></small></h2>
     <div id="intraFutBody"></div>
     <details class="howto cfold" data-howto="c156fut"><summary>자세히</summary><div class="cfin" id="intraFutMore"></div></details> <!-- 9.29-156 [집2651] 원천·받은 시각·지연 설명 -->
   </section>
 
-  <section class="card topld" id="topLead" data-nav="🔥 장중 주도 테마" hidden>
+  <section class="card topld" id="topLead" data-nav="🔥 장중 주도 테마" data-simple="hide" hidden> <!-- 228 요청 2: 맨 위 TOP3 카드가 대신 · 간단 보기 숨김(전체 보기에서 A·B 그대로) -->
     <div class="tlh"><b id="topLeadTitle">🔥 오늘 주도 테마</b><span class="lvbadge" id="topLeadBadge" hidden></span><small id="topLeadSub"></small></div>
     <div id="topLeadSum" hidden></div> <!-- 9.29-198 맨 위 요약: A·B 둘 다 고른 테마 -->
     <div class="m3box" id="topLeadM3" hidden></div> <!-- 209 디렉터 객관식 「R3 합산 메인」: 오늘 주도 테마 3(A·B·C·D 무게 순위 합 · 시험 중) + 접힌 「날마다 기록」 -->
@@ -1812,7 +1849,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
   </div>
 
   <!-- 9.29-94 원장 [1712]: 「오후 4시 기준」 칸(#mv-snap · 내용·id 그대로)을 ③ 장중 확인으로 옮김 (② 장 마감 칸 안에서 빼냄) -->
-  <section class="card snapcard" id="snapCard" data-nav="🕓 오후 4시 해외 선물·환율">
+  <section class="card snapcard" id="snapCard" data-nav="🕓 오후 4시 해외 선물·환율" data-simple="hide"> <!-- 228 요청 4: 시간대 지표 판이 대신 -->
     <div class="wide mv" id="mv-snap"><div class="mvh"><b>오후 4시 해외 선물·환율</b></div><small class="mvsub" id="mvs-snap"></small><div class="mvbody" id="mvb-snap"></div></div>
     <details class="howto cfold" data-howto="c156snap"><summary>자세히</summary><div class="cfin">미국 선물·코스피200 선물·환율·WTI·비트코인 (🤖 16:00 자동)</div></details> <!-- 9.29-156 원장 [집2651] 항목·수집 방식 설명 = 자세히 -->
   </section>
@@ -1829,7 +1866,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
   </section>
 
   <!-- 9.29-110 [2311] 장중 주도 테마 최종 · A/B · 채점 · 저녁 애프터 실시간 = ⑤ 에서 (④ 는 그날 장중 09:00~15:40 에만) · 당일 마감 값이 들어오면 당일 것 · 그 전엔 직전 거래일 것 -->
-  <section class="card" id="liveFinal" data-nav="📌 장중 주도 테마 최종·A/B·애프터" hidden></section>
+  <section class="card" id="liveFinal" data-nav="📌 장중 주도 테마 최종·A/B·애프터" hidden></section> <!-- 228-5 복원: A/B 채점·지난 기록 맞힘·대장주 다음 날 시가 = 이 카드에만 있음 -->
 
   <section class="card journal" id="marketCard" data-nav="📰 마감 시황·수급">
     <h2>📰 마감 시황·수급 <small>장 끝나고 3분 · 지수·수급·주도 테마는 오후 4:20 자동 · 저녁 애프터장은 밤 8:20 자동 (종목 외인·기관은 저녁~다음 날 아침) · 매매 안 한 날도 시황일지로 남겨요</small></h2>
@@ -1956,7 +1993,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
   <div class="grphead"><button class="grptog" type="button" aria-expanded="true"><b>매매 성과·기록 · 매매수칙</b><small class="grpst"></small></button></div>
 
   <!-- 9.29-79 원장 [1537]·[1539]: 매매수칙 — 첫 화면 맨 위 · 메뉴 첫 항목 (디렉터 메모 「관심종목 고르는 법」 · 「종가배팅」 글자 그대로) -->
-  <section class="card rulecard" id="tradeRules" data-nav="📋 매매수칙">
+  <section class="card rulecard" id="tradeRules" data-nav="📋 매매수칙" data-simple="hide"> <!-- 228 요청 2 -->
     <h2>📋 매매수칙</h2>
     <h3>관심종목 고르는 법</h3>
     <ol id="pickRules">
@@ -2103,7 +2140,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
 
   </div>
 
-  <footer>규칙 한눈에: 나쁨이 하나라도 있으면 → 쉼(새로 사지 않기) · 주의가 2개 이상이면 → 절반(돈 반만, 그날 산 건 그날 팔기) · 그 외 → 정상. 환율·기름값은 참고로만 보고, 둘이 같은 날 함께 급등할 때만 주의 1개. 야간선물과 미국 선물 방향이 반대면 미국 선물은 빼고 계산. "먼저 볼 주식"은 날씨에 영향을 주지 않고 어디를 볼지만 알려줘요. 이 화면은 참고용이고, 투자 결정과 책임은 본인에게 있어요.</footer>
+  <footer id="ruleFoot" data-simple="hide">규칙 한눈에: 나쁨이 하나라도 있으면 → 쉼(새로 사지 않기) · 주의가 2개 이상이면 → 절반(돈 반만, 그날 산 건 그날 팔기) · 그 외 → 정상. 환율·기름값은 참고로만 보고, 둘이 같은 날 함께 급등할 때만 주의 1개. 야간선물과 미국 선물 방향이 반대면 미국 선물은 빼고 계산. "먼저 볼 주식"은 날씨에 영향을 주지 않고 어디를 볼지만 알려줘요. 이 화면은 참고용이고, 투자 결정과 책임은 본인에게 있어요.</footer>
 </div>
 
 <script>
@@ -4761,7 +4798,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   let simple = true; try { const v = localStorage.getItem("eden.simple"); if (v !== null) simple = v === "1"; } catch (e) {}
   let NAV = [];
   function buildNav() {
-    NAV = [...document.querySelectorAll("[data-nav]")].filter((el) => !el.hidden && !(simple && el.dataset.simple === "hide"));
+    NAV = [...document.querySelectorAll("[data-nav]")].filter((el) => !el.hidden && el.dataset.dup !== "hide" && !(simple && el.dataset.simple === "hide")); /* 228-5: 중복 숨김 카드는 바로가기에도 없음(죽은 단추 0) */
     // 9.29-94 원장 [1712][1713]: 묶음(.grp[data-grp])이 바뀌는 자리에 소제목 「① 전날 어땠나」 … (묶음 색 · 단추 아님) · 보이는 카드가 없는 묶음은 소제목도 없음
     let g0 = null;
     $("secnav").innerHTML = NAV.map((el, i) => { const g = el.closest("[data-grp]"), h = g && g !== g0 ? `<div class="navgrp ${esc((g.className.match(/\bgrp\d\b/) || [""])[0])}">${esc(g.dataset.grp)}</div>` : ""; g0 = g || g0; return h + `<button type="button" data-sec="${i}">${esc(el.dataset.nav)}</button>`; }).join("");
@@ -6970,7 +7007,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const pcA = (x) => (typeof x === "number" ? (x > 0 ? "+" : "") + x.toFixed(2) + "%" : "—"), cl = (x) => (typeof x === "number" && x > 0 ? "up" : typeof x === "number" && x < 0 ? "dn" : "");
     const ek = (v) => (typeof v === "number" ? (v >= 1 ? Math.round(v).toLocaleString("ko-KR") + "억" : "1억 미만") : "");
     const r2 = (l, rv, rc = "") => `<div class="afr"><span class="afn">${l}</span><span class="afv ${rc}">${rv}</span></div>`;
-    const out = [`<p class="afhead">🤖 ${esc(a.at || "")} 받음 · 20:00 마감 값${a.lastBar ? " (마지막 봉 " + esc(a.lastBar) + ")" : ""}${a.src && a.src !== "20:20" ? " · " + esc(a.src) : ""} · 거래대금 = KRX 저녁(약)</p>`];
+    const out = [`<p class="afhead">🤖 ${esc(a.at || "")} 받음 · 20:00 마감 값${a.lastBar ? " (마지막 봉 " + esc(a.lastBar) + ")" : ""}${a.src && a.src !== "20:20" ? " · " + esc(a.src) : ""} · 등락률 기준 = 그날 KRX 종가(15:30) · 거래대금 = KRX 저녁(약)</p>`]; /* 228 요청 0 후보 1: 기준가 표시 */
     if (!a.ok) out.push(`<p class="afmiss">⚠ ${/^자료 일부 실패/.test(a.reason || "") ? esc(a.reason) : "자료 미완 — " + esc(a.reason || "다음 날 아침 다시")}</p>`); // 게이트 [2231] ①: 「자료 일부 실패 · 다음 실행 때 다시 (폴링 n/6묶음 · 분봉 n/n건)」
     else if (a.fail && (a.fail.m || a.fail.p)) out.push(`<p class="afhead">분봉 실패 ${a.fail.m}건(2% 이하 · 그 종목만 빈 칸)</p>`);
     const L = (a.lead || []).map((t) => r2(esc(t.name), (t.state ? AF_WORD[t.state] + " " : "") + pcA(t.avg), cl(t.avg)) + `<div class="afs">${t.lead ? "대장 " + stk(t.lead.name, t.lead.code) + " " + pcA(t.lead.pct) + " · " : ""}저녁 대금 ${ek(t.v) || "—"} · ${t.n}/${t.of}종목 평균</div>`).join("");
@@ -8304,9 +8341,9 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       if (f && num(f.foreign)) cards.push(stat("외국인 선물", eok(f.foreign), "순매수", sg(f.foreign), mk("f", "외국인 선물 순매수", eok(f.foreign), "코스피200 선물 · 회차별 누적 순매수", ser("f"), "eok")));
       if (iv && num(iv.foreign)) cards.push(stat("외국인 현물", eok(iv.foreign), "기관 " + (num(iv.institution) ? eok(iv.institution) : "—"), sg(iv.foreign), mk("sf", "외국인 현물 순매수", eok(iv.foreign), "코스피 현물 · 회차별 누적 순매수", ser("sf"), "eok")));
       if (pg && num(pg.total)) cards.push(stat("프로그램", eok(pg.total), "순매수", sg(pg.total), mk("pg", "프로그램 순매수", eok(pg.total), "코스피 프로그램 매매 · 회차별 누적", ser("pg"), "eok")));
-      const t1 = (L.themes || [])[0]; if (t1 && t1.name) cards.push(stat("주도 테마 1위", t1.name, num(t1.rate) ? "평균 " + pc(t1.rate) : "", "", "", t1.name));
+      const t1 = null; /* 228-3 중복 정리: 「외국인 현물·기관」 = 수급 현황(opFlow) · 「주도 테마 1위」 = 맨 위 TOP3 → 여기서 뺌 */ if (t1 && t1.name) cards.push(stat("주도 테마 1위", t1.name, num(t1.rate) ? "평균 " + pc(t1.rate) : "", "", "", t1.name));
     }
-    $("opCards").innerHTML = cards.slice(0, 6).join("");
+    $("opCards").innerHTML = ""; /* 228-4: 지수·수급 카드 = 필수 지표 판이 대신(여기는 지표 상세 MT 등록만) */
     // 종목 이름·테마 꼬리표 사전 (live.json 안 code+name 쌍 · 테마 = 후보 테마 stocks)
     const nm = {}, tag = {};
     const scan = (o, d) => { if (!o || d > 5) return; if (Array.isArray(o)) { o.forEach((x) => scan(x, d + 1)); return; } if (typeof o !== "object") return; if (typeof o.code === "string" && typeof o.name === "string") nm[o.code] = o.name; for (const k in o) if (k !== "raw") scan(o[k], d + 1); };
@@ -8332,7 +8369,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     // 수급 현황 (live.json invest · investQ · program 그대로 · 색 막대 = 매수 빨강 / 매도 파랑)
     {
       const bars = (title, o) => { if (!o || !num(o.foreign)) return ""; const rs = [["외국인", o.foreign], ["기관", o.institution], ["개인", o.personal]].filter((x) => num(x[1])); const m = Math.max(1, ...rs.map((x) => Math.abs(x[1]))); return `<h4>${title}</h4>` + rs.map((x) => { const key = "fl:" + title + ":" + x[0], sr = title === "코스피" && x[0] === "외국인" ? ser("sf") : title === "코스피" && x[0] === "기관" ? ser("si") : []; mk(key, title + " " + x[0] + " 순매수", eok(x[1]), "오늘 수급 · 순매수(억)", sr, "eok"); return `<div class="op-fr" data-mt="${esc(key)}" tabindex="0" role="button"><span>${x[0]}</span><span class="tr"><i class="${x[1] >= 0 ? "b" : "s"}" style="width:${Math.round(Math.abs(x[1]) / m * 50)}%"></i></span><span class="vv ${sg(x[1])}">${eok(x[1])}</span></div>`; }).join(""); };
-      const f = bars("코스피", L && L.invest) + bars("코스닥", L && L.investQ) + (L && L.program && num(L.program.total) ? (mk("pg", "프로그램 순매수", eok(L.program.total), "코스피 프로그램 매매 · 회차별 누적", ser("pg"), "eok"), `<div class="op-note op-btn" data-mt="pg" tabindex="0" role="button">프로그램 ${eok(L.program.total)} ›</div>`) : "");
+      const f = bars("코스피", L && L.invest) + bars("코스닥", L && L.investQ) + (false && L && L.program && num(L.program.total) ? ( /* 228-3: 프로그램 = 카드(opCards) 한 곳 */mk("pg", "프로그램 순매수", eok(L.program.total), "코스피 프로그램 매매 · 회차별 누적", ser("pg"), "eok"), `<div class="op-note op-btn" data-mt="pg" tabindex="0" role="button">프로그램 ${eok(L.program.total)} ›</div>`) : "");
       $("opFlow").innerHTML = head("수급 현황", (L && L.intra && L.intra.at ? L.intra.at + " 기준 · " : "") + "순매수(억)", "") + (f ? `<div class="op-fl">${f}</div><div class="op-note">빨강 = 사는 쪽 · 파랑 = 파는 쪽</div>` : '<div class="op-note">기록 없음</div>');
     }
     // 종목 사전 (상세 창용)
@@ -8355,17 +8392,214 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
       const sel = box.dataset.cs, selEv = sel ? dayEv(sel) : [];
       $("opCal").innerHTML = `<div class="op-h"><button class="more" style="margin-left:0" data-cmv="-1" type="button" aria-label="이전 달">◀</button><b>${Y}년 ${M}월 증시 달력</b><button class="more" style="margin-left:0" data-cmv="1" type="button" aria-label="다음 달">▶</button></div><div class="op-cg">${WEEKDAYS.map((w) => `<div class="dw">${w}</div>`).join("")}${cells}</div><div class="op-cl">${list}</div>` + (sel ? `<div class="op-cd"><b>${sel}</b> ${selEv.map((e) => esc(e.full)).join(" · ") || "일정 없음"}</div>` : "") + '<div class="op-note">자동 일정(FOMC·CPI·고용·금통위·MSCI·옵션/동시만기·휴장) · 공모주 청약·상장·실적 IR은 수집된 자료만</div>';
     }
-    // 야간 지표
-    const F = (L && L.futs) || {}, items = [["k200", "코스피200 선물", true], ["nq", "나스닥100 선물"], ["es", "S&P500 선물"], ["rty", "러셀2000 선물"]].filter((x) => F[x[0]] && num(F[x[0]].pct));
-    const hm = Number(kstHM().replace(":", "")), night = hm >= 1800 || hm < 900;
-    const ex = []; try { const r0 = window.__opFut; [["sox", "SOX 반도체지수"], ["vix", "VIX"], ["ym", "다우 선물"], ["oil", "WTI 원유"], ["gc", "금 선물"], ["dx", "달러인덱스"], ["ust", "미 10년 금리"]].forEach((x) => { const o = futRowOf(S, r0, x[0]); if (o && o.raw !== null && (o.pct || o.price)) { const key = mk("n:" + x[0], x[1], String(o.pct || o.price) + (o.pct && o.price ? " · " + o.price : ""), "야간 · 참고 지표", [], "pc"); ex.push(`<div class="op-stat" data-mt="${esc(key)}" tabindex="0" role="button"><div class="n">${x[1]}</div><div class="x ${o.dir === "up" ? "op-up" : o.dir === "dn" ? "op-dn" : ""}">${esc(o.pct || o.price)}</div><div class="s">${esc(o.price || "")}</div></div>`); } }); } catch (e) {}
-    const nightCards = items.map((x) => { const v = F[x[0]]; const key = mk("n:" + x[0], x[1], pc(v.pct), "야간 · 전일 대비 등락률" + (F.at ? " · " + F.at + " 기준" : ""), [], "pc"); if (num(v.price)) MT[key].now += " · " + v.price.toLocaleString("ko-KR"); return `<div class="op-stat${x[2] ? " pin" : ""}" data-mt="${esc(key)}" tabindex="0" role="button"><div class="n">${x[1]}</div><div class="x ${sg(v.pct)}">${pc(v.pct)}</div><div class="s">${num(v.price) ? v.price.toLocaleString("ko-KR") : ""}</div></div>`; }).join("") + ex.join("");
-    const folded = box.dataset.nf === "1";
-    $("opNight").innerHTML = `<div class="op-h"><b>야간 주요지표</b>${F.at ? `<span class="op-badge">${esc(F.at)} 기준</span>` : ""}<button class="more" id="opNightTog" type="button" aria-expanded="${!folded}">${folded ? "펼치기 ▾" : "접기 ▴"}</button></div>` + (folded ? "" : `<div class="op-note">전일 대비 등락률 · 받는 데 몇 분 늦을 수 있어요</div>` + (nightCards ? `<div class="op-night">${nightCards}</div>` : '<div class="op-note">기록 없음</div>'));
-    const tg = $("opNightTog"); if (tg) tg.onclick = () => { box.dataset.nf = folded ? "0" : "1"; paintOnePage(); };
-    $("opNight").style.order = night ? "-1" : "9"; // 저녁 6시~다음날 아침 9시 = 야간 칸을 맨 위에 고정(코스피200 선물 칸이 맨 앞)
+    paint228(); /* 228 맨 위 TOP3 · ①~⑤ 요약 · 시간대 지표 판(옛 야간 주요지표 자리 #opNight) · 경고 띠 */
     box.hidden = false;
   }
+  /* ===== 228 인계서 2026-12-16 (요청 1·3·4): 맨 위 TOP3 · ①~⑤ 요약 · 프리/애프터 결과 줄 · 시간대 지표 판 · 경고 띠
+     값 = 수집 파일(live.json top3 · live-after.json · night.json · prepost.json)과 각 카드가 이미 쓰는 값(futRowOf · prevCloseRows · 재판정 글) 그대로 · 새 계산·지어낸 값 0 · 표시만 */
+  let NIGHT = null, PPJ = null, p228Busy = false, p228At = 0;
+  async function pull228(force) {
+    if (p228Busy) return; p228Busy = true;
+    const hm = kstHM(), ppOn = (hm >= "07:55" && hm <= "09:05") || (hm >= "15:35" && hm <= "20:15") || !PPJ || Date.now() - p228At > 10 * 60000;
+    try {
+      try { const j = await pubGet(PUB_RAW + "night.json"); if (j && j.items) NIGHT = j; } catch (e) {}
+      if (force || ppOn) { try { const j = await pubGet(PUB_RAW + "prepost.json"); if (j && (j.after || j.pre)) PPJ = j; } catch (e) {} p228At = Date.now(); }
+    } finally { p228Busy = false; }
+    try { paintOnePage(); } catch (e) {}
+  }
+  const T228 = { num: (x) => typeof x === "number" && isFinite(x), pc: (v, d = 2) => (v > 0 ? "+" : "") + v.toFixed(d) + "%", cl: (v) => (v > 0 ? "up" : v < 0 ? "dn" : ""), hmOf: (ts) => new Date(ts + 9 * 3600e3).toISOString().slice(11, 16) };
+  // 값이 움직이는 시간인가(주말 = 토 07:00 ~ 월 07:00 닫힘 · 미국 지수 = 22:30/23:30~05:00/06:00 · 야간선물 18:00~06:00 · 원달러 09:00~02:00 · 미국 선물 = 하루 1시간 쉼)
+  function open228(k) {
+    const hm = kstHM(), d = kstDate(), wd = weekday(d), dst = isUsDst(d), usC = dst ? "05:00" : "06:00";
+    if ((wd === 6 && hm >= "07:00") || wd === 0 || (wd === 1 && hm < "07:00")) return false;
+    if (["ixic", "spx", "sox", "vix"].includes(k)) return hm >= (dst ? "22:30" : "23:30") || hm < usC;
+    if (k === "k200") return hm >= "18:00" || hm < "06:00";
+    if (k === "fx") return hm >= "09:00" || hm < "02:00";
+    return !(hm >= usC && hm < (dst ? "06:00" : "07:00"));
+  }
+  // 갱신 표시: 장 열린 시간 = 「hh:mm 갱신」 · 수집 주기 5분 + 5분 넘게 안 바뀌면(10분↑) 「지연」 · 15분↑ 「멈춤」 · 닫힌 시간 = 「마감 hh:mm」
+  function fresh228(ts, open) {
+    if (!T228.num(ts) || !ts) return { t: "", c: "" };
+    const hm = T228.hmOf(ts), dd = new Date(ts + 9 * 3600e3).toISOString().slice(0, 10), day = dd === kstDate() ? "" : mdw(dd) + " ";
+    if (!open) return { t: "마감 " + day + hm, c: "" };
+    const a = (Date.now() - ts) / 60000;
+    return a > 15 ? { t: day + hm + " 멈춤", c: "st" } : a > 10 ? { t: day + hm + " 지연", c: "lt" } : { t: hm + " 갱신", c: "" };
+  }
+  const NIGHT_K = { k200: "코스피200 야간선물", fut: "나스닥100 선물", es: "S&P500 선물", fx: "원달러", oil: "WTI", ust: "미 10년물", ixic: "나스닥", spx: "S&P500", sox: "SOX", vix: "VIX", dx: "달러인덱스" };
+  // night.json 한 줄 → { v 글자, c 색, ts } (원달러 = 원 · 금리 = bp · VIX = 수준)
+  function nightVal(k) {
+    const x = NIGHT && NIGHT.items && NIGHT.items[k]; if (!x || !T228.num(x.price)) return null;
+    const ts = T228.num(x.ts) ? x.ts : NIGHT.ts, tm = x.time ? Date.parse(x.time) : NaN, lag = T228.num(x.delayMin) ? x.delayMin : isFinite(tm) && T228.num(ts) ? Math.round((ts - tm) / 60000) : null; /* 228-3 원천 시각(값에 찍힌 시각)과 받은 시각 차이 = 원천 자체 지연 */
+    if (k === "fx") return { v: T228.pc(x.pct), s: x.price.toLocaleString("ko-KR") + "원 · " + (x.change > 0 ? "+" : "") + x.change.toFixed(1) + "원", c: T228.cl(x.pct), ts, pct: x.pct, lag }; /* 탭마다 같은 표기(카드처럼 % 먼저) */
+    if (k === "ust") return { v: T228.pc(x.pct), s: x.price.toFixed(2) + "% · " + (x.change > 0 ? "+" : "") + Math.round(x.change * 100) + "bp", c: T228.cl(x.pct), ts, pct: x.pct, lag };
+    if (k === "vix") return { v: x.price.toFixed(2), s: T228.pc(x.pct), c: T228.cl(x.pct), ts, pct: x.pct, lag };
+    return { v: T228.pc(x.pct), s: x.price.toLocaleString("ko-KR"), c: T228.cl(x.pct), ts, pct: x.pct, lag };
+  }
+  const row228 = (o) => `<div class="bdr${o.st ? " " + o.st : ""}${o.wait ? " wait" : ""}"${o.go ? ` data-go="${esc(o.go)}" tabindex="0" role="button"` : ""}><span class="bdn">${esc(o.n)}${o.j ? '<i class="bdj">판정</i>' : ""}</span><span class="bdv ${o.c || ""}">${o.v}${o.s ? `<small>${esc(o.s)}</small>` : ""}</span><span class="go">${o.go ? "▸" : ""}</span>${o.cm ? `<small class="bdc">${esc(o.cm)}</small>` : ""}${o.t ? `<small class="bdt ${o.fc || ""}">${esc(o.t)}</small>` : ""}</div>`;
+  const wait228 = (n, when, go) => row228({ n, v: "—", t: when, wait: 1, go });
+  // 판정 지표 한 줄(아침 수집 값 = futRowOf 그대로 · 좋음/주의/나쁨 색 · 판정 배지) → 야간 값이 더 새로우면 야간 값과 그 시각
+  function sig228(r, k, name, preferNight, cmp) {
+    const x = futRowOf(S, r, k), nv = NIGHT_K[k] ? nightVal(k) : null;
+    const st = x && x.st && x.st !== "ref" && x.st !== "g" ? x.st : "", j = !!(x && x.lbl && x.st !== "ref");
+    if (nv && (preferNight || !x || x.raw === null)) { const f = fresh228(nv.ts, open228(k) && nightWindow228()); return row228({ n: name, v: esc(nv.v), s: nv.s, c: nv.c, t: f.t + (open228(k) && T228.num(nv.lag) && nv.lag >= 10 ? ` · 지연 원천(값 시각 ${nv.lag}분 전)` : ""), fc: f.c, st, j, cm: cmp ? cmp228(k, NIGHT.items[k].price, nv.ts) : "" }); }
+    if (x && x.raw !== null) return row228({ n: name, v: esc(x.pct || x.price || "—"), s: x.pct && x.price ? x.price : "", c: x.dir === "up" ? "up" : x.dir === "dn" ? "dn" : "", t: [x.time, x.lbl].filter(Boolean).join(" · "), st, j, cm: cmp ? cmp228(k, ((m) => (m ? Number(m[0].replace(/,/g, "")) : null))(/-?[\d,]+(?:\.\d+)?/.exec(String(x.price || ""))), NIGHT && NIGHT.day && NIGHT.day.date === kstDate() ? "am" : null) : "" });
+    return row228({ n: name, v: "—", t: "아직 없음 · 아침 수집(7시쯤)", wait: 1, cm: cmp ? cmp228(k, null) : "" });
+  }
+  // 낮 값 → 지금 값 · 차이 (night.json day = 그날 15:30 뒤 첫 회차 값 · 선물 3종 = live.json 15:3x · 없으면 「낮 값 없음」 · 지어낸 값 0)
+  function cmp228(k, now, nowTs) {
+    const D = NIGHT && NIGHT.day && NIGHT.day.items ? NIGHT.day : null, d = D && D.items[k];
+    if (!d || !T228.num(d.price)) return "낮 값 없음";
+    const f = (p) => (k === "ust" ? p.toFixed(2) + "%" : p.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + (k === "fx" ? "원" : ""));
+    const lab = D.date === kstDate() ? "낮 " + (d.at || D.at || "") : "낮(" + mdw(D.date) + " " + (d.at || D.at || "") + ")";
+    const dayTs = Date.parse(D.date + "T" + (d.at || D.at || "15:30") + ":00+09:00"); /* 228-4: 「지금」 값이 낮 값보다 이른 값(아침 수집)이면 「아침 값」 · 차이 안 셈 */
+    if (T228.num(now) && (nowTs === "am" || (T228.num(nowTs) && isFinite(dayTs) && nowTs < dayTs))) return `${lab} ${f(d.price)} · 지금 보이는 값 = 아침 값`;
+    if (!T228.num(now)) return `${lab} ${f(d.price)} → 지금 —`;
+    const df = now - d.price, sg = df > 0 ? "+" : "", dt = k === "fx" ? sg + df.toFixed(1) + "원" : k === "ust" ? sg + Math.round(df * 100) + "bp" : k === "vix" ? sg + df.toFixed(2) : T228.pc((now / d.price - 1) * 100);
+    return `${lab} ${f(d.price)} → 지금 ${f(now)} · 차이 ${dt}`;
+  }
+  const nightWindow228 = () => { const hm = kstHM(); return hm >= "15:45" || hm <= "07:55" || isBusinessDay(kstDate(), CAL.holidays); }; /* 228-3: 평일은 프리·장중·애프터 회차가 같이 받음 → 하루 종일 갱신 대상 */
+  // 228-4 코스피200 야간선물 진행 중 값(18:00~06:00) = TradingView 20분 지연(K200_NIGHT_LIVE · delayMin 있음)만 · 없으면 「원천 없음」(옛 값 = 아침 값 표기 · 멈춤 경보·빨간 띠 제외)
+  const k200Live228 = () => { const ni = NIGHT && NIGHT.items && NIGHT.items.k200; return !!(ni && ni.kept !== 1 && T228.num(ni.delayMin) && T228.num(ni.ts || NIGHT.ts) && Date.now() - (ni.ts || NIGHT.ts) <= 30 * 60000); }; /* night.json 줄(live.json futs 아님) */
+  function stale228() { // 야간 지표 멈춤(열린 시간 · 15분↑) 이름 목록
+    if (!NIGHT || !nightWindow228()) return [];
+    return Object.keys(NIGHT_K).filter((k) => { if (k === "k200" && !k200Live228()) return false; const nv = nightVal(k); return nv && open228(k) && fresh228(nv.ts, true).c === "st"; }).map((k) => NIGHT_K[k]);
+  }
+  function top3Src() {
+    const a = LIVE && LIVE.top3 && Array.isArray(LIVE.top3.themes) && LIVE.top3.themes.length ? Object.assign({ date: LIVE.date, src: "장중" }, LIVE.top3) : null;
+    const b = AFL && AFL.top3 && Array.isArray(AFL.top3.themes) && AFL.top3.themes.length ? Object.assign({ date: AFL.date, src: "애프터" }, AFL.top3) : null;
+    return !a ? b : !b ? a : (b.ts || 0) > (a.ts || 0) ? b : a;
+  }
+  function paintTop3() {
+    const el = $("opTop3"); if (!el) return; const T = top3Src();
+    const head = `<div class="op-h"><b>🔥 주도테마 TOP3</b>${T ? `<span class="op-badge">테마당 5종목 · ${T.date !== kstDate() ? "전일 · " + esc(mdw(T.date)) + " " : ""}${esc(T.at || "")} 기준${T.src === "애프터" ? " · 애프터" : ""}</span>` : ""}</div>`;
+    if (!T) { el.innerHTML = head + '<div class="op-note">기록 없음 · 장중 09:05부터 5분마다 · 15:40 마감 · 20:00 애프터</div>'; return; }
+    const money = (v) => (v >= 10000 ? (v / 10000).toFixed(2).replace(/\.?0+$/, "") + "조" : Math.round(v).toLocaleString("ko-KR") + "억");
+    el.innerHTML = head + T.themes.slice(0, 3).map((t, i) => `<div class="t3h" data-th="${esc((t.members || [])[0] || t.name)}" tabindex="0" role="button"><span class="rk">${i + 1}</span><b>${esc(t.name)}</b><span class="sc">상승주 대금 <b>${money(t.hot)}</b></span></div>${(t.members || []).length > 1 ? `<div class="t3m">${t.members.map(esc).join(" · ")}</div>` : ""}`
+      + (t.stocks || []).map((s) => `<div class="op-row${s.rate >= 29.5 ? " lim" : ""}" data-st="${esc(s.code)}" tabindex="0" role="button"><span class="nm"><b>${esc(s.name)}</b>${s.lead ? '<span class="lead">대장</span>' : ""}</span><span class="rt ${s.rate < 0 ? "dn" : ""}">${T228.pc(s.rate)}</span><span class="am">${money(s.value)}</span></div>`).join("") + (!(t.stocks || []).length ? '<div class="op-note">200억↑ +5%↑ 종목 없음</div>' : (t.stocks || []).length < 5 ? `<div class="t3n">${(t.stocks || []).length}개만 · 조건(+5%↑ · 200억↑ · 다른 테마에 안 쓴 종목) 맞는 종목이 ${(t.stocks || []).length}개뿐</div>` : "")).join("")
+      + `<div class="op-note">점수 = 테마 안 +5%↑ 종목 거래대금 합 · 종목 = +5%↑ · 200억↑ 등락률 순 · 한 종목은 한 테마만 · 네이버 테마 상위 ${esc(String(T.listN || 70))}개${T.partial ? " · ⚠ 일부 테마만 받음" : ""}</div>`;
+    (T.themes || []).forEach((t) => (t.stocks || []).forEach((s) => { if (!STK[s.code]) STK[s.code] = { name: s.name, code: s.code, rate: s.rate, value: s.value, themes: (t.members || [t.name]).slice() }; }));
+  }
+  // 프리·애프터 결과 줄 (prepost.json NXT · 거래대금 5억 미만 제외 — 수집기가 이미 10억↑ + 대금이 두 회차↑ 늘어난 종목만 순위에 올림 · 체결 건수는 자료 칸 없음)
+  function ppLine228(kind) {
+    const hm = kstHM(), P = PPJ && PPJ[kind], today = kstDate(), pd = prevBusinessDay(today, CAL.holidays);
+    const okDate = P && (P.date === today || (kind === "after" && P.date === pd && hm < "15:40"));
+    const M = okDate && P.markets ? P.markets.NXT || P.markets.KRX : null;
+    const lab = kind === "pre" ? "🌅 프리" : "🌙 애프터", span = kind === "pre" ? "08:00~08:50" : "15:40~20:00";
+    if (!M) return `<div class="sl pp${kind === "pre" ? (hm >= "08:00" && hm < "08:55" ? " now" : "") : (hm >= "15:40" && hm < "20:05" ? " now" : "")}" data-go="${kind === "pre" ? "grp3" : "after2000"}" tabindex="0" role="button"><b>${lab}</b><span class="sv"><small>${span} · ${kind === "pre" ? (hm < "08:00" ? "— (08:00 이후)" : "자료 없음") : hm < "15:40" ? "— (15:40 이후)" : hm < "16:00" ? "— 16:00 시작 전 공백(NXT 15:40 · KRX 16:00)" : "자료 없음"}</small></span><span class="go">▸</span></div>`;
+    const end = kind === "pre" ? "08:50" : "20:00", closed = P.date !== today || hm >= (kind === "pre" ? "08:50" : "20:00");
+    const thin = (x) => T228.num(x.v) && x.v >= 5, st = (x) => `${esc(x.n)} <span class="${T228.cl(x.pct)}">${T228.pc(x.pct)}</span> ${Math.round(x.v).toLocaleString("ko-KR")}억`;
+    const th = (M.themes || []).slice(0, 3).map((t) => `${esc(t.name)} <small>${t.n}종목</small>`).join(" · ") || "<small>조건 맞는 테마 없음</small>";
+    const up = (M.up || []).filter(thin).slice(0, 5).map(st).join(" · ") || "<small>없음</small>", dn = (M.down || []).filter(thin).slice(0, 3).map(st).join(" · ");
+    let cont = "";
+    if (kind === "pre") { const T = top3Src(), names = new Set(); (T && T.date !== today ? T.themes : []).forEach((t) => [t.name, ...(t.members || []), ...(t.also || [])].forEach((n) => names.add(n))); const hit = (M.themes || []).some((t) => [t.name, ...(t.alias || [])].some((n) => names.has(n))); cont = T && T.date !== today && (M.themes || []).length ? `<div>전일 TOP3 테마 ${hit ? "✓ 이어짐" : "✗ 안 보임"}</div>` : ""; }
+    else { const L = AFL && AFL.date === P.date ? AFL.lead || [] : []; cont = L.length ? `<div>오늘 주도 테마 저녁: ${L.slice(0, 3).map((t) => `${esc(t.name)} <span class="${T228.cl(t.avg)}">${{ up: "강함", flat: "보합", down: "밀림" }[t.state] || ""} ${T228.num(t.avg) ? T228.pc(t.avg) : ""}</span>`).join(" · ")}</div>` : ""; }
+    return `<div class="sl pp${!closed ? " now" : ""}" data-go="${kind === "pre" ? "grp3" : "after2000"}" tabindex="0" role="button"><b>${lab}</b><span class="sv"><small>${P.date !== today ? esc(mdw(P.date)) + " " : ""}${span} · ${closed ? "마감 " + end : esc(M.at || P.at || "") + " 갱신"} · 기준 ${kind === "pre" ? "전일 종가" : "오늘 KRX 종가"} · ${esc(M.market || "NXT")} · 대금 ${esc(String(M.floor || 10))}억↑</small><div>강한 테마 ${th}</div><div>상승 ${up}</div>${kind === "after" && dn ? `<div>하락 ${dn}</div>` : ""}${cont}</span><span class="go">▸</span></div>`;
+  }
+  function paintSum228(r) {
+    const el = $("opSum"); if (!el) return;
+    const hm = kstHM(), today = kstDate(), pd = prevBusinessDay(DATE, CAL.holidays), bz = isBusinessDay(today, CAL.holidays);
+    const line = (k, body, go, o = {}) => `<div class="sl${o.now ? " now" : ""}${o.wait ? " wait" : ""}"${go ? ` data-go="${esc(go)}" tabindex="0" role="button"` : ""}><b>${k}</b><span class="sv">${body}</span><span class="go">${go ? "▸" : ""}</span></div>`;
+    const pcOfQ = (q) => { const m = /\(([+-]?\d+(?:\.\d+)?)%\)/.exec(String(q || "")); return m ? Number(m[1]) : null; };
+    const pcs = (v) => (v === null ? "—" : `<span class="${T228.cl(v)}">${T228.pc(v)}</span>`), eo = (v) => (T228.num(v) ? `<span class="${T228.cl(v)}">${(v > 0 ? "+" : "") + Math.round(v).toLocaleString("ko-KR")}억</span>` : "—");
+    const idxSup = (R) => { const k = R.idx.find((x) => /코스피/.test(x[0])), q = R.idx.find((x) => /코스닥/.test(x[0])), s = R.sup.find((x) => /코스피/.test(x.mk)) || R.sup[0]; return (k || q) ? `코스피 ${pcs(k && T228.num(k[2]) ? k[2] : k ? pcOfQ(k[1]) : null)} · 코스닥 ${pcs(q && T228.num(q[2]) ? q[2] : q ? pcOfQ(q[1]) : null)}${s ? ` · 외인 ${eo(s.f)} · 기관 ${eo(s.i)}` : ""}` : ""; };
+    const out = [];
+    // ① 전일
+    { const R = prevCloseRows(loadDay(pd)), af = (() => { try { const v = JSON.parse(((loadDay(pd) || {}).auto || {})["after2000"] || "null"); return v && v.v ? v : null; } catch (e) { return null; } })();
+      const st = af && (af.strong || []).slice(0, 2).map((t) => esc(t.name) + " " + pcs(t.avg)).join(" · ");
+      out.push(line("① 전일", (idxSup(R) || "<small>전날 자료 없음</small>") + (st ? ` · 애프터 ${st}` : ""), "prevClose", { now: hm < "09:00" })); }
+    // ② 뉴욕
+    { const ux = String((S.auto || {}).usidx || ""), g = (nm) => { const m = new RegExp(nm.replace(/[&]/g, "\\$&") + " [^·]*?\\(([+-]?\\d+(?:\\.\\d+)?)%\\)").exec(ux); return m ? Number(m[1]) : null; };
+      const sx = futRowOf(S, r, "sox"), us = (typeof US !== "undefined" ? US : []).map((u) => [u.name.split(" (")[0], parseNum((S.us || {})[u.k])]).filter((x) => x[1] !== null);
+      const upT = us.filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 2), dnT = us.filter((x) => x[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 2);
+      const body = ux || (sx && sx.raw !== null) ? `나스닥 ${pcs(g("나스닥"))} · S&P ${pcs(g("S&P500"))}${upT.length ? " · 오른 " + upT.map((x) => esc(x[0]) + " " + pcs(x[1])).join(", ") : ""}${dnT.length ? " · 내린 " + dnT.map((x) => esc(x[0]) + " " + pcs(x[1])).join(", ") : ""}` : "<small>— (아침 수집 7시쯤)</small>";
+      out.push(line("② 뉴욕", body, "usIdx", { now: hm >= "06:00" && hm < "09:00" })); }
+    // ②-2 선물 → 228-3 중복 정리: 시간대별 지표 판(낮 → 지금 · 차이) 한 곳
+    // ③ 장전
+    { const P = PPJ && PPJ.pre && PPJ.pre.date === today ? (PPJ.pre.markets || {}).NXT : null, risk = (AUTO || []).filter((e) => e.lv === "r" || e.lv === "a").map((e) => e.k).slice(0, 2);
+      const th = P && (P.themes || []).length ? "프리 강한 " + P.themes.slice(0, 2).map((t) => esc(t.name)).join(" · ") : hm < "08:00" ? "프리 — (08:00 이후)" : "프리 강한 테마 없음";
+      out.push(line("③ 장전", th + (risk.length ? ` · <b class="op-dn">${esc(risk.join(" · "))}</b>` : " · 특별 일정 없음"), "grp3", { now: hm >= "08:00" && hm < "09:00" })); }
+    // ④ 장중
+    { const lv = LIVE && LIVE.date === today ? LIVE : null, iv = (($("intraInfo") || {}).querySelector ? $("intraInfo").querySelector(".ivd") : null), vt = iv ? iv.textContent.replace(/^지금:\s*/, "").trim() : "";
+      if (!bz || hm < "09:00") out.push(line("④ 장중", "<small>— (09:00 이후)</small>", "intraBox", { wait: 1 }));
+      else out.push(line("④ 장중", `${vt ? esc(vt.split(/\s{2,}|\(/)[0]) : "재판정 —"}${lv ? " · 지수·수급 = 아래 카드" : ""}${lv ? ` <small>(${esc(lv.at || "")})</small>` : ""}`, "intraBox", { now: hm >= "09:00" && hm < "15:40" })); }
+    // 애프터 줄 위치: 아침 = 프리 위 · 15:40 뒤 = ⑤ 바로 위
+    const afterL = ppLine228("after"), preL = ppLine228("pre");
+    if (hm < "15:40") { out.splice(1, 0, afterL, preL); } else out.push(afterL);
+    // ⑤ 마감
+    { const R = prevCloseRows(S), T = top3Src(), j = S.journal || {}, wrote = (Array.isArray(j.trades) && j.trades.length) || String(j.memo || "").trim() || String(j.result || "").trim();
+      if (DATE === today && bz && hm < "15:30") out.push(line("⑤ 마감", "<small>— (15:40 이후)</small>", "marketCard", { wait: 1 }));
+      else out.push(line("⑤ 마감", (idxSup(R) || "<small>마감 자료 없음 (16:20 자동)</small>") + (T && T.date === DATE && T.themes[0] ? " · 1위 " + esc(T.themes[0].name) : "") + ` · 일지 ${wrote ? "✓" : "미작성"}`, "marketCard", { now: hm >= "15:40" })); }
+    const ft = ($("ruleFoot") || {}).textContent || "";
+    el.innerHTML = `<details class="sumd"${el.dataset.open === "1" ? " open" : ""}><summary><div class="op-h"><b>📋 오늘 한눈에 (①~⑤)</b><small>전일·뉴욕·장전·장중·마감 · ▸ = 그 묶음으로</small></div></summary>` + out.join("") + (ft ? `<details><summary>판정 규칙</summary>${esc(ft.trim())}</details>` : "") + "</details>"; { const d = el.querySelector(".sumd"); if (d) d.ontoggle = () => { el.dataset.open = d.open ? "1" : ""; }; } /* 228-4 메인 최우선: 요약은 작게 접힘 */
+  }
+  // 228-4 필수 지표 판(메인 · TOP3 바로 아래 · 디렉터 「투자하는데 꼭 필요한 지표는 반드시 메인에」 「그 시간대별로」 「낮에는 어땠는데 지금은」 「모든 상세는 메인에서 누르면」)
+  //  버튼 4개 [아침][장중][마감 후][야간] = 지금 시각 자동 · 누르면 그 시간대 순서 · 앞 9칸 + 「나머지 더 보기」 · 칸 = 이름 | 값 | 수준 | 낮 → 지금 차이 | 갱신 시각·지연·지연 원천 · 누르면 지표 상세
+  //  값 = 수집 파일 그대로(live.json 장중 · night.json 지표 · 아침 판정 값 futRowOf · 마감 확정 prevCloseRows) · 없으면 「없음」 · 지어낸 값 0
+  const ESS_ORDER = {
+    am: ["k200", "fut", "es", "ixic", "spx", "sox", "vix", "fx", "ust", "dx", "oil", "rty", "kospi", "kosdaq", "frn", "inst", "pers", "prog", "futf", "amt"],
+    day: ["kospi", "kosdaq", "frn", "inst", "pers", "prog", "futf", "amt", "k200", "fx", "fut", "es", "rty", "ust", "dx", "oil", "sox", "vix", "ixic", "spx"],
+    aft: ["kospi", "kosdaq", "frn", "inst", "pers", "prog", "amt", "futf", "fut", "es", "fx", "k200", "oil", "ust", "dx", "rty", "ixic", "spx", "sox", "vix"],
+    night: ["fut", "es", "k200", "ixic", "spx", "sox", "vix", "fx", "ust", "dx", "oil", "rty", "kospi", "kosdaq", "frn", "inst", "pers", "prog", "amt", "futf"],
+  };
+  const ESS_NAME = { kospi: "코스피", kosdaq: "코스닥", frn: "외국인 현물", inst: "기관 현물", pers: "개인 현물", rty: "러셀2000 선물", prog: "프로그램", futf: "외국인 선물", amt: "거래대금", k200: "코스피200 선물", fut: "나스닥100 선물", es: "S&P500 선물", ixic: "나스닥", spx: "S&P500", sox: "SOX", vix: "VIX", fx: "원달러", ust: "미 10년물", dx: "달러인덱스", oil: "WTI" };
+  function essCell228(k, r) {
+    const hm = kstHM(), today = kstDate(), lv = LIVE && LIVE.date === today ? LIVE : null, bz = isBusinessDay(today, CAL.holidays), liveOpen = bz && hm >= "09:00" && hm <= "15:40";
+    const lf = lv ? fresh228(lv.ts, liveOpen) : { t: "", c: "" }, eo = (v) => (v > 0 ? "+" : "") + Math.round(v).toLocaleString("ko-KR") + "억", n = ESS_NAME[k];
+    const R = prevCloseRows(S), conf = (re) => { const x = R.idx.find((y) => re.test(y[0])); return x && T228.num(x[2]) ? x[2] : null; }, sup = R.sup.find((x) => /코스피/.test(x.mk)) || null, supQ = R.sup.find((x) => /코스닥/.test(x.mk)) || null;
+    const tag = liveOpen ? "잠정 · " : "";
+    if (k === "kospi" || k === "kosdaq") {
+      const cf = conf(k === "kospi" ? /코스피/ : /코스닥/), q = lv && lv[k];
+      if (cf !== null && !liveOpen && DATE === today) { const qq = lv && lv[k]; return { k, n, v: T228.pc(cf), c: T228.cl(cf), x: qq && T228.num(qq.close) ? qq.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (T228.num(qq.prev) ? " " + (qq.close >= qq.prev ? "▲" : "▼") + Math.abs(qq.close - qq.prev).toFixed(2) : "") : "", t: "확정", mt: k === "kospi" ? "k" : "q" }; }
+      const lvl = q && T228.num(q.close) ? q.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (T228.num(q.prev) ? " " + (q.close >= q.prev ? "▲" : "▼") + Math.abs(q.close - q.prev).toFixed(2) : "") : "";
+      if (q && T228.num(q.value)) return { k, n, v: T228.pc(q.value), c: T228.cl(q.value), x: lvl, t: tag + lf.t, fc: lf.c, mt: k === "kospi" ? "k" : "q" };
+      return { k, n, v: "없음", t: bz && hm < "09:00" ? "09:00 장 시작 뒤" : "오늘 값 없음" };
+    }
+    if (k === "frn" || k === "inst" || k === "pers") {
+      const f = { frn: "foreign", inst: "institution", pers: "personal" }[k], sk = { frn: "f", inst: "i", pers: "p" }[k];
+      if (!liveOpen && DATE === today && sup && T228.num(sup[sk])) return { k, n, v: eo(sup[sk]), c: T228.cl(sup[sk]), x: supQ && T228.num(supQ[sk]) ? "코스닥 " + eo(supQ[sk]) : "", t: "코스피 · 확정", mt: k === "frn" ? "sf" : "" };
+      const iv = lv && lv.invest, iq = lv && lv.investQ;
+      if (iv && T228.num(iv[f])) return { k, n, v: eo(iv[f]), c: T228.cl(iv[f]), x: iq && T228.num(iq[f]) ? "코스닥 " + eo(iq[f]) : "", t: "코스피 · " + tag + lf.t, fc: lf.c, mt: k === "frn" ? "sf" : "" };
+      return { k, n, v: "없음", t: "장중 값 없음" };
+    }
+    if (k === "prog" && !liveOpen && DATE === today && sup && T228.num(sup.g)) { const p = lv && lv.program; return { k, n, v: eo(sup.g), c: T228.cl(sup.g), x: (supQ && T228.num(supQ.g) ? "코스닥 " + eo(supQ.g) : "") + (p && T228.num(p.total) ? " · 잠정 " + eo(p.total) + " → 확정" : ""), t: "코스피 · 확정", mt: "pg" }; } /* 228-5 프로그램 잠정 → 확정 */
+    if (k === "rty") { const q = lv && lv.futs && lv.futs.rty; return q && T228.num(q.pct) ? { k, n, v: T228.pc(q.pct), c: T228.cl(q.pct), x: T228.num(q.price) ? q.price.toLocaleString("ko-KR") : "", t: "장중 수집 · " + (lv.futs.at || "") + (liveOpen ? " 갱신" : " 마지막") } : { k, n, v: "없음", t: "장중 수집 값만(야간 수집 항목 아님)" }; }
+    if (k === "prog") { const p = lv && lv.program, pq = lv && lv.programQ; return p && T228.num(p.total) ? { k, n, v: eo(p.total), c: T228.cl(p.total), x: pq && T228.num(pq.total) ? "코스닥 " + eo(pq.total) : "", t: "코스피 · " + tag + lf.t, fc: lf.c, mt: "pg" } : { k, n, v: "없음", t: "장중 값 없음" }; }
+    if (k === "futf") { const f = lv && lv.fut; return f && T228.num(f.foreign) ? { k, n, v: eo(f.foreign), c: T228.cl(f.foreign), x: T228.num(f.institution) ? "기관 " + eo(f.institution) : "", t: "코스피200 · " + tag + lf.t, fc: lf.c, mt: "f" } : { k, n, v: "없음", t: "장중 값 없음" }; }
+    if (k === "amt") { const a = lv && lv.kospi && lv.kospi.amount, b = lv && lv.kosdaq && lv.kosdaq.amount, m = (v) => (v >= 10000 ? (v / 10000).toFixed(1) + "조" : Math.round(v).toLocaleString("ko-KR") + "억"); return T228.num(a) ? { k, n, v: m(a), x: T228.num(b) ? "코스닥 " + m(b) : "", t: "코스피 · " + tag + lf.t, fc: lf.c } : { k, n, v: "없음", t: "장중 값 없음" }; }
+    // 지표(night.json · 장중엔 live.json 선물 · 아침 판정 값)
+    const nv = nightVal(k), x = futRowOf(S, r, k), xm = x && x.raw !== null, lfu = lv && lv.futs && { k200: lv.futs.k200, fut: lv.futs.nq, es: lv.futs.es }[k];
+    const NIx = NIGHT && NIGHT.items && NIGHT.items[k], st = xm && x.st && x.st !== "ref" && x.st !== "g" ? x.st : "";
+    if (k === "k200" && liveOpen && lfu && T228.num(lfu.pct)) return { k, n, v: T228.pc(lfu.pct), c: T228.cl(lfu.pct), x: T228.num(lfu.price) ? lfu.price.toLocaleString("ko-KR") : "", t: "주간 · " + (lv.futs.at || "") + " 갱신", st, d: cmp228(k, lfu.price) };
+    if (k === "k200" && !open228("k200") && xm && hm >= "06:00" && hm < "18:00") return { k, n: "코스피200 야간선물", v: esc(x.pct || x.price), c: x.dir, x: x.price, t: x.time + (x.lbl ? " · " + x.lbl : ""), st, d: cmp228(k, ((m) => (m ? Number(m[0].replace(/,/g, "")) : null))(/-?[\d,]+(?:\.\d+)?/.exec(String(x.price || ""))), NIGHT && NIGHT.day && NIGHT.day.date === kstDate() ? "am" : null) };
+    if (k === "k200" && open228("k200") && !k200Live228()) { const lastT = nv ? fresh228(nv.ts, false).t.replace(/^마감 /, "") : ""; return xm ? { k, n: "코스피200 야간선물", v: esc(x.pct || x.price), c: x.dir, x: x.price, t: "진행 중 값 원천 없음 · 보이는 값 = 아침 " + (x.time || "") + " 값", d: "" } : nv ? { k, n: "코스피200 야간선물", v: nv.v, c: nv.c, x: nv.s, t: "진행 중 값 원천 없음 · 보이는 값 = " + lastT + " 값" } : { k, n: "코스피200 야간선물", v: "없음", t: "진행 중 값 원천 없음(무료 원천 18:20쯤부터 20분 지연)" }; }
+    if (nv) { const f = fresh228(nv.ts, open228(k) && nightWindow228()); return { k, n: k === "k200" ? "코스피200 야간선물" : n, v: nv.v, c: nv.c, x: nv.s, t: (open228(k) ? f.t : "마감 · " + fresh228(nv.ts, false).t.replace(/^마감 /, "")) + (open228(k) && T228.num(nv.lag) && nv.lag >= 10 ? ` · 지연 원천 ${nv.lag}분` : ""), fc: open228(k) ? f.c : "", st, d: cmp228(k, NIx.price, nv.ts) }; }
+    if (xm) return { k, n, v: esc(x.pct || x.price), c: x.dir, x: x.pct ? x.price : "", t: x.time + (x.lbl ? " · " + x.lbl : ""), st };
+    return { k, n, v: "없음", t: "아직 못 받음" };
+  }
+  function paintBoard228(r) {
+    const el = $("opNight"); if (!el) return;
+    const hm = kstHM(), auto = hm >= "06:00" && hm < "09:00" ? "am" : hm >= "09:00" && hm < "15:40" ? "day" : hm >= "15:40" && hm < "20:00" ? "aft" : "night";
+    const tab = el.dataset.tab && el.dataset.tabFor === auto ? el.dataset.tab : auto, more = el.dataset.more === "1";
+    const cells = ESS_ORDER[tab].map((k) => { try { return essCell228(k, r); } catch (e) { return { k, n: ESS_NAME[k], v: "없음", t: "" }; } });
+    cells.forEach((c) => { if (!c.mt) { c.mt = "ess-" + c.k; MT[c.mt] = { t: c.n, now: String(c.v).replace(/<[^>]+>/g, "") + (c.x ? " · " + String(c.x).replace(/<[^>]+>/g, "") : ""), sub: [c.t, c.d].filter(Boolean).join(" · "), ser: [], fmt: "pc", src: "출처 = 수집 파일(night.json 지표 · live.json 장중 · 아침 판정 값) 그대로" }; } });
+    const cell = (c) => `<div class="es${c.st ? " " + c.st : ""}${c.v === "없음" ? " no" : ""}" data-mt="${esc(c.mt)}" tabindex="0" role="button"><span class="en">${esc(c.n)}</span><b class="ev ${c.c || ""}">${c.v === "없음" ? "없음" : esc(String(c.v).replace(/<[^>]+>/g, ""))}</b>${c.x ? `<span class="ex">${esc(String(c.x).replace(/<[^>]+>/g, ""))}</span>` : ""}${c.d && c.d !== "낮 값 없음" ? `<small class="ed">${esc(c.d.replace(/ → 지금 [^·]*· 차이 /, " 대비 "))}</small>` : ""}<small class="et ${c.fc || ""}">${esc(c.t || "")}</small></div>`;
+    const TB = [["am", "🌅 아침"], ["day", "☀️ 장중"], ["aft", "🌆 마감 후"], ["night", "🌙 야간"]];
+    el.innerHTML = `<div class="op-h"><b>📌 필수 지표</b><small>지금 시간 자동 · 눌러 바꾸기 · 칸 누르면 상세 · 10분↑ 지연 · 15분↑ 멈춤</small></div><div class="bdtabs" role="tablist">${TB.map(([k, n]) => `<button type="button" role="tab" data-tb="${k}" aria-selected="${k === tab}" class="${k === auto ? "now" : ""}">${n}</button>`).join("")}</div><div class="esg">${cells.slice(0, 9).map(cell).join("")}</div>`
+      + `<details class="esm"${more ? " open" : ""}><summary>나머지 ${cells.length - 9}칸 더 보기</summary><div class="esg">${cells.slice(9).map(cell).join("")}</div></details>`;
+    el.querySelectorAll("[data-tb]").forEach((b) => (b.onclick = () => { el.dataset.tab = b.dataset.tb; el.dataset.tabFor = auto; paintBoard228(r); }));
+    const dm = el.querySelector(".esm"); if (dm) dm.ontoggle = () => { el.dataset.more = dm.open ? "1" : ""; };
+  }
+  // 핵심 경고 빨간 띠 한 줄
+  function paintAlert228(r) {
+    const el = $("opAlert"); if (!el) return; const w = [];
+    (AUTO || []).forEach((e) => { if (/만기/.test(e.k) && /동시|선물/.test(e.k)) w.push(e.k.split(" (")[0]); });
+    const k2 = nightVal("k200"), x2 = futRowOf(S, r, "k200"), hm2 = kstHM(); if (x2 && x2.raw !== null && hm2 >= "06:00" && hm2 < "18:00") { if (x2.raw <= -1) w.push("야간선물 " + x2.pct); } else if (k2 && k200Live228() && T228.num(k2.pct) && k2.pct <= -1) w.push("야간선물 " + k2.v); /* 아침~저녁 6시 = 판정에 쓴 야간 종가 · 밤 = 야간 수집 값 */
+    if (r && r.combo) w.push("환율·유가 동반 급등");
+    const sl = stale228(); if (sl.length) w.push("야간지표 멈춤(" + sl.slice(0, 3).join("·") + ")");
+    if (LIVE && LIVE.date === kstDate() && isBusinessDay(kstDate(), CAL.holidays) && kstHM() >= "09:15" && kstHM() <= "15:40" && fresh228(LIVE.ts, true).c === "st") w.push("장중 값 멈춤");
+    el.hidden = !w.length; el.textContent = w.length ? "⚠ " + [...new Set(w)].join(" · ") : "";
+  }
+  function paint228() { const r = window.__opFut || null; try { paintTop3(); } catch (e) {} try { paintSum228(r); } catch (e) {} try { paintBoard228(r); } catch (e) {} try { paintAlert228(r); } catch (e) {} }
   /* 227 상세 창 공통(종목·테마·지표): 머리 고정 · 아래 「닫기」 · 뒤 화면 잠금 · 뒤로가기 = 맨 위 창 닫기 · 창 위에 창 쌓기 가능 */
   var OPM = [], opSeq = 0, opSelf = 0;
   function opClose(o, byUi) { const i = OPM.indexOf(o); if (i < 0) return; OPM.splice(i, 1); o.m.remove(); if (!OPM.length) document.documentElement.classList.remove("op-lock"); if (byUi && history.state && history.state.opm === o.id) { opSelf++; try { history.back(); } catch (e) { opSelf--; } } }
@@ -8405,6 +8639,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const th = ((L && L.themes) || []).find((t) => t && (t.name === name || (Array.isArray(t.alias) && t.alias.includes(name)))), cand = ((L && L.candidates) || []).find((c) => c && (c.name === name || (Array.isArray(c.alias) && c.alias.includes(name))));
     const rows = {}, add = (code, nm2, rate, value) => { if (!code) return; const o = rows[code] || (rows[code] = { code, name: nm2 || NM[code] || code }); if (nm2) o.name = nm2; if (num(rate)) o.rate = rate; if (num(value)) o.value = value; };
     ((th && th.slots) || []).forEach((x) => add(x.code, x.name, x.rate, x.value)); ((cand && cand.stocks) || []).forEach((cd) => typeof cd === "string" && add(cd, NM[cd]));
+    { const T3 = typeof top3Src === "function" ? top3Src() : null; ((T3 && T3.themes) || []).filter((t) => t.name === name || (t.members || []).includes(name) || (t.also || []).includes(name)).forEach((t) => (t.stocks || []).forEach((x) => add(x.code, x.name, x.rate, x.value))); } /* 228-4 TOP3 테마면 그 5종목도 같이 */
     ((L && L.rankB && L.rankB.top) || []).forEach((r) => { if ((r.themes || []).includes(name) || (th && (th.alias || []).some((a) => (r.themes || []).includes(a)))) add(r.code, r.name, r.rate, r.value); });
     const list = Object.values(rows).sort((a, b) => (num(b.rate) ? b.rate : -999) - (num(a.rate) ? a.rate : -999));
     list.forEach((r) => { if (!STK[r.code]) STK[r.code] = { name: r.name, code: r.code, rate: r.rate, value: r.value, themes: [name] }; });
@@ -8529,7 +8764,7 @@ let STK = {};
   // 9.29-110 [2309] 저녁 애프터 실시간 (16:00~20:00): 수집기(--when=afterlive · 중계 서버가 5분마다 깨움)가 쓰는 auto/live-after.json 을 1분마다 · 그날 · 16:00 뒤에만 보임 · 값은 파일 그대로(지어내기 0)
   let AFL = null, afBusy = false;
   const afWindow = () => DATE === kstDate() && isBusinessDay(DATE, CAL.holidays) && kstHM() >= "16:00" && kstHM() <= "20:10";
-  async function afPull(first) { if (afBusy || (!first && !afWindow())) return; afBusy = true; try { const j = await pubGet(PUB_RAW + "live-after.json"); if (j && j.date) AFL = j; } catch (e) {} finally { afBusy = false; } paintLiveFinal(); }
+  async function afPull(first) { if (afBusy || (!first && !afWindow())) return; afBusy = true; try { const j = await pubGet(PUB_RAW + "live-after.json"); if (j && j.date) AFL = j; } catch (e) {} finally { afBusy = false; } paintLiveFinal(); try { paint228(); } catch (e) {} } /* 228 애프터 TOP3·결과 줄 */
   /* 9.29-203 지시 [화면]: 옛 애프터 상자 = 한 줄 요약 + 연결 · 옛 상자 내용 전부는 프리·애프터 페이지 ⑩ 에 같은 글자로(강한 테마·슈팅·급락·주의 글·기준 시각) */
   function afHtml() {
     const A = AFL; if (!(A && A.date === DATE && DATE === kstDate() && kstHM() >= "16:00" && Array.isArray(A.lead))) return "";
@@ -8585,10 +8820,12 @@ let STK = {};
   }
   function pubStart() {
     livePull(true); ldsPull(); fwdPull(); abPull(); afPull(true); clearInterval(liveTimer);
-    liveTimer = setInterval(() => { if (document.visibilityState === "visible") { livePull(); afPull(); } }, 60000); // 실시간 주도 테마: 1분마다 (9.29-83 원장 [1583] · 장중 창에서만 실제로 받음)
+    pull228(true); /* 228 야간 지표(night.json)·프리/애프터(prepost.json): 1분마다 · 화면 복귀 즉시 */
+    liveTimer = setInterval(() => { if (document.visibilityState === "visible") { livePull(); afPull(); } }, 60000);
+    clearInterval(pull228.t); pull228.t = setInterval(() => { if (document.visibilityState === "visible") pull228(); }, 60000); // 실시간 주도 테마: 1분마다 (9.29-83 원장 [1583] · 장중 창에서만 실제로 받음)
     if (!liveHooked) { // 폰에서 화면이 꺼지거나 다른 앱에 갔다 오면 타이머가 멈춰 있으므로, 돌아오는 즉시 한 번 받는다 · ↻ 버튼 (9.29-69)
       liveHooked = true;
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") livePull(true); });
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { livePull(true); afPull(true); pull228(true); } });
       window.addEventListener("focus", () => livePull(true)); window.addEventListener("pageshow", () => livePull(true));
       document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-live-refresh]"); if (b) { b.textContent = "확인 중…"; livePull(true); } });
     }

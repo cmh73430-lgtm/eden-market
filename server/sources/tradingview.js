@@ -57,7 +57,25 @@ export function inNightWindow(now = new Date()) {
   return m >= 6 * 60 && m < 8 * 60 + 45;
 }
 
+// 228-4 야간장 진행 중 값(K200_NIGHT_LIVE · 18:00~06:00 KST · 화면 「야간」 칸 전용 · 아침 판정은 K200_NIGHT 확정값 그대로)
+//  TradingView 공개 스캐너 update_mode = delayed_streaming_1200(20분 지연) · 기준가 = 네이버 FUT 오늘 낮 마감가 · 같은 값이면(야간 체결 아직 없음) 실패로 던짐 · ±8.5% 밖 실패
+export function inNightSession(now = new Date()) { const k = new Date(now.getTime() + 9 * 3600 * 1000), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m >= 18 * 60 || m < 6 * 60; }
+async function quoteLive({ fetchImpl, timeoutMs, now }) {
+  if (!inNightSession(now)) throw new Error("야간장 시간 아님(18:00~06:00)");
+  const nh = { headers: { Referer: M + "/" } };
+  const [basic, integ] = await Promise.all([getJson(M + "/api/index/FUT/basic", nh, fetchImpl, timeoutMs), getJson(M + "/api/index/FUT/integration", nh, fetchImpl, timeoutMs)]);
+  const dayClose = num(basic.closePrice); if (dayClose === null) throw new Error("네이버 선물 마감가 없음");
+  const kst = new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10), ticker = "KRX:" + tvContract(rollMonth(integ.month, kst).month);
+  const tv = await getJson("https://scanner.tradingview.com/futures/scan", { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://www.tradingview.com", Referer: "https://www.tradingview.com/" }, body: JSON.stringify({ symbols: { tickers: [ticker] }, columns: ["close", "update_mode", "change_abs"] }) }, fetchImpl, timeoutMs);
+  const night = pickClose(tv, ticker), row = tv.data.find((d) => d.s === ticker), mode = row && row.d ? String(row.d[1] || "") : "";
+  if (Math.abs(night - dayClose) < 1e-9) throw new Error("야간 체결 값 아직 없음 (" + ticker + " = 낮 마감가 " + dayClose + ")");
+  const pct = (night / dayClose - 1) * 100; if (Math.abs(pct) > 8.5) throw new Error("가격제한(±8%) 밖 값 " + pct.toFixed(2) + "%");
+  const dl = /_(\d+)$/.exec(mode), delayMin = dl ? Math.round(Number(dl[1]) / 60) : null;
+  return { price: night, prevClose: dayClose, time: null, detail: { ticker, night, dayClose, live: 1, delayMin, mode } };
+}
+
 export async function quote(symbol, { fetchImpl = fetch, timeoutMs = 10000, now = new Date() } = {}) {
+  if (symbol === "K200_NIGHT_LIVE") return quoteLive({ fetchImpl, timeoutMs, now });
   if (symbol !== "K200_NIGHT") throw new Error("tradingview: 지원하지 않는 심볼 " + symbol);
   if (!inNightWindow(now)) throw new Error("야간선물은 아침 06:00~08:45 사이에만 확정값 — 손 입력");
   const nh = { headers: { Referer: M + "/" } };
