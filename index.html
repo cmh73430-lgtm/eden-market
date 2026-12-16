@@ -168,8 +168,11 @@ input.autov { box-shadow: inset 0 0 0 2px var(--down-bg); border-color: var(--do
 @media (max-width:720px){.op-cg{display:none}.op-cl{display:block}}
 .op-row .nm b[data-st]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .op-modal{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
-.op-md{background:var(--surface);color:var(--ink);width:min(640px,94vw);max-height:90vh;overflow:auto;border-radius:16px;padding:16px 18px}
-@media (max-width:720px){.op-md{width:100vw;height:100vh;max-height:100vh;border-radius:0}}
+.op-md{background:var(--surface);color:var(--ink);width:min(640px,94vw);max-height:90vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:16px;padding:0 18px 16px}
+.op-md .mh{position:sticky;top:0;z-index:2;background:var(--surface);padding:14px 0 8px;border-bottom:1px solid var(--line)} .op-md .op-x{min-width:44px;min-height:44px}
+.op-md .op-bot{position:sticky;bottom:0;background:var(--surface);padding:8px 0 10px;border-top:1px solid var(--line);margin-top:14px} .op-md .op-bot button{width:100%;min-height:44px;font-size:15px;font-weight:700;border:1px solid var(--line);border-radius:10px;background:var(--note);color:var(--ink);cursor:pointer}
+html.op-lock,html.op-lock body{overflow:hidden}
+@media (max-width:720px){.op-md{width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0}}
 .op-md .mh{display:flex;justify-content:space-between;align-items:flex-start} .op-md .mh h3{margin:0;font-size:20px} .op-md .mh small{color:var(--muted);font-size:12px}
 .op-md .px{font-size:28px;font-weight:700;color:var(--up);margin:6px 0} .op-md .px.dn{color:var(--down)}
 .op-md .sec{margin:14px 0 6px;padding:7px 10px;background:var(--note);border-left:4px solid var(--ink);border-radius:4px;font-weight:700;font-size:14px}
@@ -182,6 +185,8 @@ input.autov { box-shadow: inset 0 0 0 2px var(--down-bg); border-color: var(--do
 .op-md .pxr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap} .op-md .pxr .px{margin:6px 0} .op-md .pc{font-size:15px;font-weight:600;color:var(--up)} .op-md .pc.dn{color:var(--down)}
 .op-md .rng{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)} .op-md .rng i{position:relative;flex:1;height:6px;background:var(--note);border-radius:3px} .op-md .rng u{position:absolute;top:-3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--up)}
 .op-md .ft{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums} .op-md .ft th,.op-md .ft td{padding:5px 4px;text-align:right;border-bottom:1px solid var(--line)} .op-md .ft td:first-child{text-align:left} .op-md .ft .dn{color:var(--down)}
+.op-row[data-st],.op-row[data-th],.op-stat[data-mt],.op-stat[data-th],.op-fr[data-mt],.op-btn,[data-th],[data-cd],[data-go]{cursor:pointer} .op-stat[data-mt]:hover,.op-stat[data-th]:hover,.op-row[data-st]:hover,.op-row[data-th]:hover,.op-fr[data-mt]:hover{background:var(--note)} .op-btn{text-decoration:underline dotted} [data-st]:focus-visible,[data-th]:focus-visible,[data-mt]:focus-visible,[data-go]:focus-visible,[data-cd]:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.op-md .opch{width:100%;min-height:40px} .op-md .opch svg,.op-md .opl{width:100%;height:auto;display:block} .op-md .opl{max-height:150px} .op-md .tags span[data-th]{cursor:pointer} .op-md .src a{color:inherit;text-decoration:underline}
 .op-x{background:none;border:0;font-size:22px;cursor:pointer;color:var(--ink)}
 
 /* 226 한 화면 요약 */
@@ -1460,7 +1465,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
 <div class="wrap">
   <header>
     <div>
-      <span class="eyebrow">매일 아침 7:30 · 주식 날씨 예보</span>
+      <span class="eyebrow">매일 아침 7:30 · 자료실 날씨 예보</span>
       <h1>Eden Cockpit <small id="appVer" style="font-size:12px;font-weight:400;color:var(--muted)"></small></h1>
       <div class="date" id="today"></div>
 
@@ -1757,18 +1762,18 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     <h2>✅ 지금 확인할 것 <small id="nowChkAt"></small></h2>
     <div id="nowChkBody"><div class="muted">기록 없음</div></div>
   </section>
-  <section class="card idxbox" id="intraMkt" data-nav="📈 장중 시장 (지수)">
+  <section class="card idxbox" id="intraMkt" data-nav="📈 장중 시장 (지수)" data-simple="hide"> <!-- 227 한눈에 보기 코스피·코스닥 카드와 같은 값 → 간단 보기에선 숨김(전체 보기에서 그대로) -->
     <h2>📈 시장 <small id="intraIdxAt"></small></h2>
     <div id="intraMktBody"><div class="muted">장중 값 없음</div></div>
     <details class="howto cfold" data-howto="c156mkt"><summary>자세히</summary><div class="cfin" id="intraMktMore"></div></details> <!-- 9.29-156 원장 [집2650][집2651] 갱신 주기·마감 뒤 잠정 설명 -->
   </section>
-  <section class="card idxbox" id="intraSup" data-nav="💰 장중 수급">
+  <section class="card idxbox" id="intraSup" data-nav="💰 장중 수급" data-simple="hide"> <!-- 227 한눈에 보기 수급 현황과 같은 값 → 간단 보기에선 숨김 -->
     <h2>💰 수급 (순매수)</h2>
     <div id="intraSupBody"><div class="muted">장중 값 없음</div></div>
     <details class="howto cfold" data-howto="c156sup"><summary>자세히</summary><div class="cfin" id="intraSupMore"></div><div class="muted supnote">− 는 판 쪽이 더 많다는 뜻(순매도)</div></details> <!-- 9.29-156 [집2651] 거래대금·도움말 = 자세히 · 9.29-149 원장 [집2606][집2608]: 값 = 네이버 순매수(매수−매도 · 다음 금융 대조 일치) · 값·원천 무변 -->
   </section>
   <!-- 9.29-144 원장 [집2510][집2577] 선물 카드 = 코스피200 선물 · 외국인 선물 순매수 · 미국 선물(나스닥·S&P·러셀) · 메뉴 이름(data-nav)은 intraSlot 이 붙임 · 136 뉴스 빈 자리(#intraNews)는 화면 오른쪽 뉴스 칸(#newsRail)으로 합침 -->
-  <section class="card idxbox" id="intraFut" hidden>
+  <section class="card idxbox" id="intraFut" data-simple="hide" hidden> <!-- 227 한눈에 보기 선물 카드와 같은 값 -->
     <h2>📉 선물 <small id="intraFutAt"></small></h2>
     <div id="intraFutBody"></div>
     <details class="howto cfold" data-howto="c156fut"><summary>자세히</summary><div class="cfin" id="intraFutMore"></div></details> <!-- 9.29-156 [집2651] 원천·받은 시각·지연 설명 -->
@@ -4745,6 +4750,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   $("docClose").addEventListener("click", () => showDoc(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && docOpen) showDoc(false); });
   window.addEventListener("popstate", () => {
+    if (opGuard()) return; // 227 상세 창이 열려 있으면 뒤로가기 = 그 창 닫기
     if (docOpen) return showDoc(false, true); // 뒤로 가기는 먼저 매매기법 화면을 닫는다
     if (BACK.length) return goBack();
     const h = location.hash.slice(1); if (isValidDate(h) && h !== DATE) goto(h, { back: true });
@@ -8284,28 +8290,29 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const txt = (id) => (($(id) || {}).textContent || "").trim();
     const mode = txt("modeText"), why = txt("modeWhy");
     const mdEl = $("modeText"), cls = mdEl && mdEl.closest(".verdict") ? (mdEl.closest(".verdict").className.match(/\b(g|a|r)\b/) || [])[1] || "" : "";
-    $("opHero").className = "op-hero " + cls;
+    $("opHero").className = "op-hero " + cls; $("opHero").setAttribute("data-go", "verdict"); $("opHero").setAttribute("tabindex", "0"); $("opHero").setAttribute("role", "button"); $("opHero").title = "누르면 판정 근거로 이동";
     $("opHero").innerHTML = `<div class="k">오늘 결론</div><div class="v">${esc(mode && mode !== "—" ? mode : "숫자를 넣으면 오늘 결론이 나와요")}</div>${why && !/^아래 칸/.test(why) ? `<div class="w">${esc(why)}</div>` : ""}`;
     const sg = (v) => (v > 0 ? "op-up" : v < 0 ? "op-dn" : ""), pc = (v) => (v > 0 ? "+" : "") + v.toFixed(2) + "%";
     const eok = (v) => (v > 0 ? "+" : "") + v.toLocaleString("ko-KR") + "억";
-    const stat = (n, x, s, c) => `<div class="op-stat"><div class="n">${esc(n)}</div><div class="x ${c || ""}">${esc(x)}</div><div class="s">${esc(s || "")}</div></div>`;
+    MT = {}; const runs = (L && L.intraRuns) || [], ser = (k) => runs.filter((r) => r && num(r[k])).map((r) => [r.at, r[k]]), mk = (key, t, now, sub, sr, fmt) => { MT[key] = { t, now, sub, ser: sr, fmt, src: "출처 live.json 회차 기록(네이버 증권 · 코스피200 선물은 장중 5분마다)" }; return key; };
+    const stat = (n, x, s, c, key, th) => `<div class="op-stat"${key ? ` data-mt="${esc(key)}"` : th ? ` data-th="${esc(th)}"` : ""} tabindex="0" role="button"><div class="n">${esc(n)}</div><div class="x ${c || ""}">${esc(x)}</div><div class="s">${esc(s || "")}</div></div>`;
     const cards = [];
     if (L) {
       const k = L.kospi, q = L.kosdaq, f = L.fut || (L.intra && L.intra.fut), iv = L.invest, pg = L.program;
-      if (k && num(k.close)) cards.push(stat("코스피", k.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), num(k.value) ? pc(k.value) : "", sg(k.value)));
-      if (q && num(q.close)) cards.push(stat("코스닥", q.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), num(q.value) ? pc(q.value) : "", sg(q.value)));
-      if (f && num(f.foreign)) cards.push(stat("외국인 선물", eok(f.foreign), "순매수", sg(f.foreign)));
-      if (iv && num(iv.foreign)) cards.push(stat("외국인 현물", eok(iv.foreign), "기관 " + (num(iv.institution) ? eok(iv.institution) : "—"), sg(iv.foreign)));
-      if (pg && num(pg.total)) cards.push(stat("프로그램", eok(pg.total), "순매수", sg(pg.total)));
-      const t1 = (L.themes || [])[0]; if (t1 && t1.name) cards.push(stat("주도 테마 1위", t1.name, num(t1.rate) ? "평균 " + pc(t1.rate) : "", ""));
+      if (k && num(k.close)) cards.push(stat("코스피", k.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), num(k.value) ? pc(k.value) : "", sg(k.value), mk("k", "코스피", k.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (num(k.value) ? " (" + pc(k.value) + ")" : ""), "지수 · 오늘 등락률 흐름", ser("k"), "pc")));
+      if (q && num(q.close)) cards.push(stat("코스닥", q.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), num(q.value) ? pc(q.value) : "", sg(q.value), mk("q", "코스닥", q.close.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (num(q.value) ? " (" + pc(q.value) + ")" : ""), "지수 · 오늘 등락률 흐름", ser("q"), "pc")));
+      if (f && num(f.foreign)) cards.push(stat("외국인 선물", eok(f.foreign), "순매수", sg(f.foreign), mk("f", "외국인 선물 순매수", eok(f.foreign), "코스피200 선물 · 회차별 누적 순매수", ser("f"), "eok")));
+      if (iv && num(iv.foreign)) cards.push(stat("외국인 현물", eok(iv.foreign), "기관 " + (num(iv.institution) ? eok(iv.institution) : "—"), sg(iv.foreign), mk("sf", "외국인 현물 순매수", eok(iv.foreign), "코스피 현물 · 회차별 누적 순매수", ser("sf"), "eok")));
+      if (pg && num(pg.total)) cards.push(stat("프로그램", eok(pg.total), "순매수", sg(pg.total), mk("pg", "프로그램 순매수", eok(pg.total), "코스피 프로그램 매매 · 회차별 누적", ser("pg"), "eok")));
+      const t1 = (L.themes || [])[0]; if (t1 && t1.name) cards.push(stat("주도 테마 1위", t1.name, num(t1.rate) ? "평균 " + pc(t1.rate) : "", "", "", t1.name));
     }
     $("opCards").innerHTML = cards.slice(0, 6).join("");
     // 종목 이름·테마 꼬리표 사전 (live.json 안 code+name 쌍 · 테마 = 후보 테마 stocks)
     const nm = {}, tag = {};
     const scan = (o, d) => { if (!o || d > 5) return; if (Array.isArray(o)) { o.forEach((x) => scan(x, d + 1)); return; } if (typeof o !== "object") return; if (typeof o.code === "string" && typeof o.name === "string") nm[o.code] = o.name; for (const k in o) if (k !== "raw") scan(o[k], d + 1); };
-    if (L) { scan(L, 0); (L.candidates || []).forEach((c) => (c.stocks || []).forEach((cd) => { if (typeof cd === "string" && !tag[cd]) tag[cd] = c.name; })); ((L.rankB || {}).top || []).forEach((r) => { if (r.themes && r.themes[0]) tag[r.code] = r.themes[0]; }); }
+    if (L) { scan(L, 0); NM = nm; (L.candidates || []).forEach((c) => (c.stocks || []).forEach((cd) => { if (typeof cd === "string" && !tag[cd]) tag[cd] = c.name; })); ((L.rankB || {}).top || []).forEach((r) => { if (r.themes && r.themes[0]) tag[r.code] = r.themes[0]; }); }
     const money = (v) => (v >= 10000 ? (v / 10000).toFixed(2).replace(/\.?0+$/, "") + "조" : Math.round(v).toLocaleString("ko-KR") + "억");
-    const rows = (list) => `<div class="op-row hd"><span>#</span><span>종목</span><span>등락률</span><span class="am">거래대금</span></div>` + list.map((r, i) => `<div class="op-row${r.rate >= 29.5 ? " lim" : ""}"><span>${i + 1}</span><span class="nm"><b${r.code ? ` data-st="${esc(r.code)}" tabindex="0" role="button"` : ""}>${esc(r.name)}</b>${r.rate >= 29.5 ? '<span class="bd">상한가</span>' : ""}${r.tag ? `<span class="op-tg">${esc(r.tag)}</span>` : ""}</span><span class="rt ${r.rate < 0 ? "dn" : ""}">${r.rate > 0 ? "+" : ""}${r.rate.toFixed(2)}%${(((L && L.stk) || {})[r.code] || {}).p ? `<small class="px">${L.stk[r.code].p.toLocaleString("ko-KR")}</small>` : ""}</span><span class="am">${money(r.value)}</span></div>`).join("");
+    const rows = (list) => `<div class="op-row hd"><span>#</span><span>종목</span><span>등락률</span><span class="am">거래대금</span></div>` + list.map((r, i) => `<div class="op-row${r.rate >= 29.5 ? " lim" : ""}"${r.code ? ` data-st="${esc(r.code)}" tabindex="0" role="button"` : ""}><span>${i + 1}</span><span class="nm"><b>${esc(r.name)}</b>${r.rate >= 29.5 ? '<span class="bd">상한가</span>' : ""}${r.tag ? `<span class="op-tg" data-th="${esc(r.tag)}" tabindex="0" role="button">${esc(r.tag)}</span>` : ""}</span><span class="rt ${r.rate < 0 ? "dn" : ""}">${r.rate > 0 ? "+" : ""}${r.rate.toFixed(2)}%${(((L && L.stk) || {})[r.code] || {}).p ? `<small class="px">${L.stk[r.code].p.toLocaleString("ko-KR")}</small>` : ""}</span><span class="am">${money(r.value)}</span></div>`).join("");
     const head = (t, sub, extra) => `<div class="op-h"><b>${t}</b><small>${sub}</small>${extra || ""}</div>`;
     const at = L && L.rankB && L.rankB.at ? L.rankB.at + " 기준 · " : "";
     const top = ((L && L.rankB && L.rankB.top) || []).filter((r) => num(r.rate) && num(r.value));
@@ -8319,13 +8326,13 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     $("opRise").innerHTML = head("상승률 상위", at + "거래대금 상위·상승률 목록 합침", "") + (rise.length ? rows(rise.slice(0, 10)) : '<div class="op-note">기록 없음</div>') + '<div class="op-note">상한가 도달 시각은 자료 없음</div>';
     // 주도 테마 · 주도주 카드 (live.json themes 그대로 · 선정·채점 무변)
     const ths = ((L && L.themes) || []).filter((t) => t && t.name && num(t.rate)).slice(0, 5), mx = Math.max(1, ...ths.map((t) => Math.abs(t.rate)));
-    $("opTheme").innerHTML = head("주도 테마", at + "지금 강한 순", "") + (ths.length ? `<div class="op-row hd"><span>#</span><span>테마 · 대장주</span><span>등락률</span><span class="am">종목</span></div>` + ths.map((t, i) => `<div class="op-row th"><span>${i + 1}</span><span class="nm"><b>${esc(t.name)}</b>${t.lead && t.lead.name ? `<span class="ld">대장 ${esc(t.lead.name)}${num(t.lead.rate) && t.lead.rate >= 29.5 ? " · 상한가" : ""}</span>` : ""}<span class="op-bar"><i style="width:${Math.max(4, Math.round(Math.abs(t.rate) / mx * 100))}%"></i></span></span><span class="rt ${t.rate < 0 ? "dn" : ""}">${t.rate > 0 ? "+" : ""}${t.rate.toFixed(2)}%</span><span class="am">${num(t.count) ? t.count + "개" : "—"}</span></div>`).join("") : '<div class="op-note">기록 없음</div>');
+    $("opTheme").innerHTML = head("주도 테마", at + "지금 강한 순", "") + (ths.length ? `<div class="op-row hd"><span>#</span><span>테마 · 대장주</span><span>등락률</span><span class="am">종목</span></div>` + ths.map((t, i) => `<div class="op-row th" data-th="${esc(t.name)}" tabindex="0" role="button"><span>${i + 1}</span><span class="nm"><b>${esc(t.name)}</b>${t.lead && t.lead.name ? `<span class="ld">대장 <u${t.lead.code ? ` data-st="${esc(t.lead.code)}" tabindex="0" role="button"` : ""}>${esc(t.lead.name)}</u>${num(t.lead.rate) && t.lead.rate >= 29.5 ? " · 상한가" : ""}</span>` : ""}<span class="op-bar"><i style="width:${Math.max(4, Math.round(Math.abs(t.rate) / mx * 100))}%"></i></span></span><span class="rt ${t.rate < 0 ? "dn" : ""}">${t.rate > 0 ? "+" : ""}${t.rate.toFixed(2)}%</span><span class="am">${num(t.count) ? t.count + "개" : "—"}</span></div>`).join("") : '<div class="op-note">기록 없음</div>');
     const lds = ths.filter((t) => t.lead && t.lead.name && num(t.lead.rate)).map((t) => ({ code: t.lead.code, name: t.lead.name, rate: t.lead.rate, value: num(t.lead.value) ? t.lead.value : 0, tag: t.name }));
     $("opLead").innerHTML = head("주도주", at + "테마별 대장주", "") + (lds.length ? rows(lds) : '<div class="op-note">기록 없음</div>') + (lds.some((x) => (((L && L.stk) || {})[x.code] || {}).p) ? "" : '<div class="op-note">현재가는 자료 없음</div>');
     // 수급 현황 (live.json invest · investQ · program 그대로 · 색 막대 = 매수 빨강 / 매도 파랑)
     {
-      const bars = (title, o) => { if (!o || !num(o.foreign)) return ""; const rs = [["외국인", o.foreign], ["기관", o.institution], ["개인", o.personal]].filter((x) => num(x[1])); const m = Math.max(1, ...rs.map((x) => Math.abs(x[1]))); return `<h4>${title}</h4>` + rs.map((x) => `<div class="op-fr"><span>${x[0]}</span><span class="tr"><i class="${x[1] >= 0 ? "b" : "s"}" style="width:${Math.round(Math.abs(x[1]) / m * 50)}%"></i></span><span class="vv ${sg(x[1])}">${eok(x[1])}</span></div>`).join(""); };
-      const f = bars("코스피", L && L.invest) + bars("코스닥", L && L.investQ) + (L && L.program && num(L.program.total) ? `<div class="op-note">프로그램 ${eok(L.program.total)}</div>` : "");
+      const bars = (title, o) => { if (!o || !num(o.foreign)) return ""; const rs = [["외국인", o.foreign], ["기관", o.institution], ["개인", o.personal]].filter((x) => num(x[1])); const m = Math.max(1, ...rs.map((x) => Math.abs(x[1]))); return `<h4>${title}</h4>` + rs.map((x) => { const key = "fl:" + title + ":" + x[0], sr = title === "코스피" && x[0] === "외국인" ? ser("sf") : title === "코스피" && x[0] === "기관" ? ser("si") : []; mk(key, title + " " + x[0] + " 순매수", eok(x[1]), "오늘 수급 · 순매수(억)", sr, "eok"); return `<div class="op-fr" data-mt="${esc(key)}" tabindex="0" role="button"><span>${x[0]}</span><span class="tr"><i class="${x[1] >= 0 ? "b" : "s"}" style="width:${Math.round(Math.abs(x[1]) / m * 50)}%"></i></span><span class="vv ${sg(x[1])}">${eok(x[1])}</span></div>`; }).join(""); };
+      const f = bars("코스피", L && L.invest) + bars("코스닥", L && L.investQ) + (L && L.program && num(L.program.total) ? (mk("pg", "프로그램 순매수", eok(L.program.total), "코스피 프로그램 매매 · 회차별 누적", ser("pg"), "eok"), `<div class="op-note op-btn" data-mt="pg" tabindex="0" role="button">프로그램 ${eok(L.program.total)} ›</div>`) : "");
       $("opFlow").innerHTML = head("수급 현황", (L && L.intra && L.intra.at ? L.intra.at + " 기준 · " : "") + "순매수(억)", "") + (f ? `<div class="op-fl">${f}</div><div class="op-note">빨강 = 사는 쪽 · 파랑 = 파는 쪽</div>` : '<div class="op-note">기록 없음</div>');
     }
     // 종목 사전 (상세 창용)
@@ -8343,7 +8350,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
         const ds = `${Y}-${String(M).padStart(2, "0")}-${String(d).padStart(2, "0")}`, off = !isBusinessDay(ds, CAL.holidays), wk = weekday(ds) % 6 === 0;
         const shown = dayEv(ds).filter((e) => !(off && wk && e.t === "휴장"));
         cells += `<button type="button" class="dd${off ? " off" : ""}${ds === today ? " today" : ""}${box.dataset.cs === ds ? " sel" : ""}" data-cd="${ds}"><b>${d}</b>${shown.slice(0, 2).map((e) => `<span class="ev">${esc(e.t)}</span>`).join("")}</button>`;
-        if (shown.length || ds === today) list += `<div><b>${M}/${d}(${WEEKDAYS[weekday(ds)]})</b> ${ds === today ? "· 오늘 " : ""}${shown.map((e) => esc(e.full)).join(" · ") || "일정 없음"}</div>`;
+        if (shown.length || ds === today) list += `<div data-cd="${ds}" tabindex="0" role="button"><b>${M}/${d}(${WEEKDAYS[weekday(ds)]})</b> ${ds === today ? "· 오늘 " : ""}${shown.map((e) => esc(e.full)).join(" · ") || "일정 없음"}</div>`;
       }
       const sel = box.dataset.cs, selEv = sel ? dayEv(sel) : [];
       $("opCal").innerHTML = `<div class="op-h"><button class="more" style="margin-left:0" data-cmv="-1" type="button" aria-label="이전 달">◀</button><b>${Y}년 ${M}월 증시 달력</b><button class="more" style="margin-left:0" data-cmv="1" type="button" aria-label="다음 달">▶</button></div><div class="op-cg">${WEEKDAYS.map((w) => `<div class="dw">${w}</div>`).join("")}${cells}</div><div class="op-cl">${list}</div>` + (sel ? `<div class="op-cd"><b>${sel}</b> ${selEv.map((e) => esc(e.full)).join(" · ") || "일정 없음"}</div>` : "") + '<div class="op-note">자동 일정(FOMC·CPI·고용·금통위·MSCI·옵션/동시만기·휴장) · 공모주 청약·상장·실적 IR은 수집된 자료만</div>';
@@ -8351,16 +8358,66 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     // 야간 지표
     const F = (L && L.futs) || {}, items = [["k200", "코스피200 선물", true], ["nq", "나스닥100 선물"], ["es", "S&P500 선물"], ["rty", "러셀2000 선물"]].filter((x) => F[x[0]] && num(F[x[0]].pct));
     const hm = Number(kstHM().replace(":", "")), night = hm >= 1800 || hm < 900;
-    const ex = []; try { const r0 = window.__opFut; [["sox", "SOX 반도체지수"], ["vix", "VIX"], ["ym", "다우 선물"], ["oil", "WTI 원유"], ["gc", "금 선물"], ["dx", "달러인덱스"], ["ust", "미 10년 금리"]].forEach((x) => { const o = futRowOf(S, r0, x[0]); if (o && o.raw !== null && (o.pct || o.price)) ex.push(`<div class="op-stat"><div class="n">${x[1]}</div><div class="x ${o.dir === "up" ? "op-up" : o.dir === "dn" ? "op-dn" : ""}">${esc(o.pct || o.price)}</div><div class="s">${esc(o.price || "")}</div></div>`); }); } catch (e) {}
-    const nightCards = items.map((x) => { const v = F[x[0]]; return `<div class="op-stat${x[2] ? " pin" : ""}"><div class="n">${x[1]}</div><div class="x ${sg(v.pct)}">${pc(v.pct)}</div><div class="s">${num(v.price) ? v.price.toLocaleString("ko-KR") : ""}</div></div>`; }).join("") + ex.join("");
+    const ex = []; try { const r0 = window.__opFut; [["sox", "SOX 반도체지수"], ["vix", "VIX"], ["ym", "다우 선물"], ["oil", "WTI 원유"], ["gc", "금 선물"], ["dx", "달러인덱스"], ["ust", "미 10년 금리"]].forEach((x) => { const o = futRowOf(S, r0, x[0]); if (o && o.raw !== null && (o.pct || o.price)) { const key = mk("n:" + x[0], x[1], String(o.pct || o.price) + (o.pct && o.price ? " · " + o.price : ""), "야간 · 참고 지표", [], "pc"); ex.push(`<div class="op-stat" data-mt="${esc(key)}" tabindex="0" role="button"><div class="n">${x[1]}</div><div class="x ${o.dir === "up" ? "op-up" : o.dir === "dn" ? "op-dn" : ""}">${esc(o.pct || o.price)}</div><div class="s">${esc(o.price || "")}</div></div>`); } }); } catch (e) {}
+    const nightCards = items.map((x) => { const v = F[x[0]]; const key = mk("n:" + x[0], x[1], pc(v.pct), "야간 · 전일 대비 등락률" + (F.at ? " · " + F.at + " 기준" : ""), [], "pc"); if (num(v.price)) MT[key].now += " · " + v.price.toLocaleString("ko-KR"); return `<div class="op-stat${x[2] ? " pin" : ""}" data-mt="${esc(key)}" tabindex="0" role="button"><div class="n">${x[1]}</div><div class="x ${sg(v.pct)}">${pc(v.pct)}</div><div class="s">${num(v.price) ? v.price.toLocaleString("ko-KR") : ""}</div></div>`; }).join("") + ex.join("");
     const folded = box.dataset.nf === "1";
     $("opNight").innerHTML = `<div class="op-h"><b>야간 주요지표</b>${F.at ? `<span class="op-badge">${esc(F.at)} 기준</span>` : ""}<button class="more" id="opNightTog" type="button" aria-expanded="${!folded}">${folded ? "펼치기 ▾" : "접기 ▴"}</button></div>` + (folded ? "" : `<div class="op-note">전일 대비 등락률 · 받는 데 몇 분 늦을 수 있어요</div>` + (nightCards ? `<div class="op-night">${nightCards}</div>` : '<div class="op-note">기록 없음</div>'));
     const tg = $("opNightTog"); if (tg) tg.onclick = () => { box.dataset.nf = folded ? "0" : "1"; paintOnePage(); };
     $("opNight").style.order = night ? "-1" : "9"; // 저녁 6시~다음날 아침 9시 = 야간 칸을 맨 위에 고정(코스피200 선물 칸이 맨 앞)
     box.hidden = false;
   }
-  let STK = {};
-  function openStock(code) {
+  /* 227 상세 창 공통(종목·테마·지표): 머리 고정 · 아래 「닫기」 · 뒤 화면 잠금 · 뒤로가기 = 맨 위 창 닫기 · 창 위에 창 쌓기 가능 */
+  var OPM = [], opSeq = 0, opSelf = 0;
+  function opClose(o, byUi) { const i = OPM.indexOf(o); if (i < 0) return; OPM.splice(i, 1); o.m.remove(); if (!OPM.length) document.documentElement.classList.remove("op-lock"); if (byUi && history.state && history.state.opm === o.id) { opSelf++; try { history.back(); } catch (e) { opSelf--; } } }
+  function opGuard() { if (opSelf > 0) { opSelf--; return true; } if (OPM.length) { opClose(OPM[OPM.length - 1], false); return true; } return false; }
+  function opWire(m) { const o = { m, id: ++opSeq }; OPM.push(o); m.addEventListener("click", (e) => { if (e.target === m || e.target.closest(".op-x")) opClose(o, true); }); try { history.pushState({ opm: o.id }, ""); } catch (e) {} document.documentElement.classList.add("op-lock"); document.body.appendChild(m); return o; }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && OPM.length) opClose(OPM[OPM.length - 1], true); });
+  function opModal(title, sub, body) { const m = document.createElement("div"); m.className = "op-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.innerHTML = `<div class="op-md"><div class="mh"><div><h3>${esc(title)}</h3><small>${sub}</small></div><button class="op-x" type="button" aria-label="닫기">×</button></div>${body}<div class="op-bot"><button type="button" class="op-x">닫기</button></div></div>`; return m; }
+  /* 일봉 차트(종목·테마 대장주 공통): 이미 있는 loadCandles(중계 → 수집 파일) + candleGeom/candleSvg(매매일지 그림과 같은 것 · 캔들 · 이동평균 · 거래량) · 외부 라이브러리 0 · 열 때만 1회 받음 */
+  function opChart(box, code) {
+    if (!box) return; box.innerHTML = '<div class="src">일봉 차트 불러오는 중…</div>';
+    const link = `<a href="https://m.stock.naver.com/fchart/domestic/stock/${encodeURIComponent(code)}" target="_blank" rel="noopener">네이버 차트 ↗</a>`;
+    const done = (c) => { if (!box.isConnected) return; let g = null; try { if (c && Array.isArray(c.bars) && c.bars.length) g = candleGeom(c.bars, c.bars[c.bars.length - 1].date, null, null, candleFit(box) || {}); } catch (e) { g = null; }
+      box.innerHTML = g ? candleSvg(g) + `<div class="src">일봉 ${c.bars.length}개 · 이동평균 5·20·60·120 · 거래량 · ${link}</div>` : `<div class="src">차트 자료 없음 (받지 못했어요) · ${link}</div>`; };
+    const c0 = CANDLES[code]; if (c0 && c0 !== "…") return done(c0);
+    let base; try { base = PUB_RAW; } catch (e) { return done(null); }
+    loadCandles(code, base).then((j) => { CANDLES[code] = j; done(j); }, () => done(null));
+  }
+  /* 흐름 선 그림(인라인 SVG): pts = [[시각, 값]…] 2개 이상 · fmt = 값 글자 */
+  function opLine(pts, fmt) {
+    if (!pts || pts.length < 2) return '<div class="src">흐름 그림은 회차가 2개 이상 쌓이면 나와요 (지금 ' + (pts ? pts.length : 0) + '개)</div>';
+    const W = 320, H = 120, P = 6, vs = pts.map((p) => p[1]), a = Math.min(...vs), b = Math.max(...vs, a + 1e-9), X = (i) => P + (W - 2 * P) * i / (pts.length - 1), Y = (v) => P + (H - 2 * P) * (1 - (v - a) / (b - a)), up = vs[vs.length - 1] >= vs[0], col = "var(" + (up ? "--up" : "--down") + ")";
+    const d = pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" "), z = a < 0 && b > 0 ? `<line x1="${P}" x2="${W - P}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="var(--line)" stroke-dasharray="3 3"/>` : "";
+    return `<svg class="opl" viewBox="0 0 ${W} ${H}" role="img" aria-label="흐름 ${pts.length}회차">${z}<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>${pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.5" fill="${col}"/>`).join("")}</svg><div class="rng"><span>${esc(pts[0][0])} ${esc(fmt(pts[0][1]))}</span><i></i><span>${esc(pts[pts.length - 1][0])} ${esc(fmt(pts[pts.length - 1][1]))}</span></div><div class="src">고 ${esc(fmt(b))} · 저 ${esc(fmt(a))}</div>`;
+  }
+  var MT = {}, NM = {};
+  const opEok = (v) => (v > 0 ? "+" : "") + v.toLocaleString("ko-KR") + "억", opPc = (v) => (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+  /* 지표 상세: MT[키] = { t 제목 · now 지금 값 글자 · sub 설명 · ser [[시각,값]…] · fmt "eok"|"pc" } (한눈에 보기가 그릴 때 채움 · live.json 값 그대로) */
+  function openMetric(key) {
+    const q = MT[key]; if (!q) return; const f = q.fmt === "pc" ? opPc : opEok, ser = q.ser || [];
+    const tb = ser.length ? `<div class="sec">회차별 값</div><div class="tb">${ser.map((p) => `<span>${esc(p[0])}</span><span>${esc(f(p[1]))}</span>`).join("")}</div>` : "";
+    const m = opModal(q.t, esc(q.sub || ""), `<div class="pxr"><div class="px">${esc(q.now)}</div></div><div class="sec">${ser.length ? "오늘 흐름" : "지금 값"}</div>${ser.length ? opLine(ser, f) : '<div class="src">이 지표는 회차별 기록이 없어요 — 지금 값만 보여 드려요</div>'}${tb}<div class="src">${esc(q.src || "")}</div>`);
+    opWire(m);
+  }
+  /* 테마 상세: 오늘 등락 · 소속 종목(누르면 종목 상세) · 대장주 일봉 · 오늘 회차별 순위권 등락 흐름(상위 3위 안 든 회차만 기록) */
+  function openTheme(name) {
+    const L = LIVE, num = (x) => typeof x === "number" && isFinite(x); if (!name) return;
+    const th = ((L && L.themes) || []).find((t) => t && (t.name === name || (Array.isArray(t.alias) && t.alias.includes(name)))), cand = ((L && L.candidates) || []).find((c) => c && (c.name === name || (Array.isArray(c.alias) && c.alias.includes(name))));
+    const rows = {}, add = (code, nm2, rate, value) => { if (!code) return; const o = rows[code] || (rows[code] = { code, name: nm2 || NM[code] || code }); if (nm2) o.name = nm2; if (num(rate)) o.rate = rate; if (num(value)) o.value = value; };
+    ((th && th.slots) || []).forEach((x) => add(x.code, x.name, x.rate, x.value)); ((cand && cand.stocks) || []).forEach((cd) => typeof cd === "string" && add(cd, NM[cd]));
+    ((L && L.rankB && L.rankB.top) || []).forEach((r) => { if ((r.themes || []).includes(name) || (th && (th.alias || []).some((a) => (r.themes || []).includes(a)))) add(r.code, r.name, r.rate, r.value); });
+    const list = Object.values(rows).sort((a, b) => (num(b.rate) ? b.rate : -999) - (num(a.rate) ? a.rate : -999));
+    list.forEach((r) => { if (!STK[r.code]) STK[r.code] = { name: r.name, code: r.code, rate: r.rate, value: r.value, themes: [name] }; });
+    const ser = ((L && L.intraRuns) || []).map((r) => { const t = (r.t || []).find((x) => x && x[0] === name); return t && num(t[1]) ? [r.at, t[1]] : null; }).filter(Boolean);
+    const lead = (th && th.lead && th.lead.code) || (list[0] && list[0].code) || "", money = (v) => (v >= 10000 ? (v / 10000).toFixed(2).replace(/\.?0+$/, "") + "조" : Math.round(v).toLocaleString("ko-KR") + "억");
+    const head = th ? `<div class="pxr"><div class="px ${th.rate < 0 ? "dn" : ""}">${num(th.rate) ? opPc(th.rate) : "—"}</div><div class="pc">${num(th.count) ? "소속 " + th.count + "개" : ""}${num(th.value) ? " · 거래대금 " + money(th.value) : ""}${num(th.n10) && th.n10 ? " · +10%↑ " + th.n10 + "개" : ""}</div></div>` : '<div class="src">오늘 주도 테마 목록 밖 테마예요 — 소속 종목만 보여 드려요</div>';
+    const at = (L && L.rankB && L.rankB.at) || (L && L.intra && L.intra.at) || "";
+    const body = head + `<div class="src">${at ? at + " 기준 · " : ""}출처 네이버 증권 테마</div><div class="sec">테마 흐름 (오늘 회차별 등락)</div>${opLine(ser, opPc)}${ser.length >= 2 ? '<div class="src">상위 3위 안에 든 회차만 기록돼 있어요</div>' : ""}<div class="sec">대장주 일봉${lead && NM[lead] ? " · " + esc(NM[lead]) : ""}</div>${lead ? '<div class="opch"></div>' : '<div class="src">대장주 자료 없음</div>'}<div class="sec">소속 종목 (누르면 상세)</div>${list.length ? `<div class="op-row hd"><span>#</span><span>종목</span><span>등락률</span><span class="am">거래대금</span></div>` + list.map((r, i) => `<div class="op-row"><span>${i + 1}</span><span class="nm"><b data-st="${esc(r.code)}" tabindex="0" role="button">${esc(r.name)}</b></span><span class="rt ${num(r.rate) && r.rate < 0 ? "dn" : ""}">${num(r.rate) ? opPc(r.rate) : "—"}</span><span class="am">${num(r.value) ? money(r.value) : "—"}</span></div>`).join("") : '<div class="src">소속 종목 자료 없음</div>'}`;
+    const m = opModal(name, "테마 상세", body); opWire(m); if (lead) opChart(m.querySelector(".opch"), lead);
+  }
+let STK = {};
+  function openStock(code, nm0) {
+    if (!STK[code] && nm0) STK[code] = { name: nm0, code, themes: [] };
     const s = STK[code]; if (!s) return; const L = LIVE, num = (x) => typeof x === "number" && isFinite(x), dash = "—";
     const d = (L && L.stk && L.stk[code]) || null, I = (d && d.i) || {}, at = d && d.at ? d.at : (L && L.rankB && L.rankB.at) || "";
     const rate = d && num(d.r) ? d.r : s.rate, pr = d && num(d.p) && d.p ? d.p : null, chg = d && num(d.c) ? d.c : null;
@@ -8370,19 +8427,20 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const bar = pr && lo && hi && hi > lo ? `<div class="rng"><span>저 ${lo.toLocaleString("ko-KR")}</span><i><u style="left:${Math.max(0, Math.min(100, Math.round((pr - lo) / (hi - lo) * 100)))}%"></u></i><span>고 ${hi.toLocaleString("ko-KR")}</span></div>` : "";
     const rows = ["전일", "시가", "고가", "저가", "거래량", "대금", "시총", "외인소진율", "52주 최고", "52주 최저", "PER", "EPS", "PBR", "BPS", "배당수익률", "주당배당금"].map((k) => [k === "외인소진율" ? "외국인 보유율" : k, I[k] || (k === "대금" && num(s.value) ? (s.value >= 10000 ? (s.value / 10000).toFixed(2) + "조" : Math.round(s.value).toLocaleString("ko-KR") + "억") : dash)]);
     const F = d && d.f, fy = (F && F.y) || [], cell = (c) => (c ? `<span class="${c.m ? "dn" : ""}">${esc(c.v)}</span>` : "<span>—</span>");
-    const fin = F && fy.length ? `<table class="ft"><tr><th></th>${fy.map((y) => `<th>${esc(y.replace(/\.$/, ""))}</th>`).join("")}</tr>${[["매출액", F.rev], ["영업이익", F.op], ["순이익", F.ni]].map((r) => `<tr><td>${r[0]}</td>${fy.map((_, i) => `<td>${cell((r[1] || [])[i])}</td>`).join("")}</tr>`).join("")}</table><div class="src">ROE <b>${esc(F.roe || dash)}%</b> · 부채비율 <b>${esc(F.debt || dash)}%</b> · 단위 억원 · 네이버 증권 연간 실적</div>` : `<div class="src">${dash} (이 종목은 상세 수집 대상 밖 — 상위 종목만 받아요)</div>`;
+    const fin = F && fy.length ? `<table class="ft"><tr><th></th>${fy.map((y) => `<th>${esc(y.replace(/\.$/, ""))}</th>`).join("")}</tr>${[["매출액", F.rev], ["영업이익", F.op], ["순이익", F.ni]].map((r) => `<tr><td>${r[0]}</td>${fy.map((_, i) => `<td>${cell((r[1] || [])[i])}</td>`).join("")}</tr>`).join("")}</table><div class="src">ROE <b>${esc(F.roe || dash)}%</b> · 부채비율 <b>${esc(F.debt || dash)}%</b> · 단위 억원 · 네이버 증권 연간 실적</div>` : `<div class="src">${dash} (${L && L.stk && Object.keys(L.stk).length ? "이 종목은 상세 수집 대상 밖 — 상위 종목만 받아요" : "장중 수집 전 — 09:30 첫 회차부터"})</div>`;
     const m = document.createElement("div"); m.className = "op-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
-    m.innerHTML = `<div class="op-md"><div class="mh"><div><h3>${esc(s.name)}</h3><small>${esc(s.code)} · ${esc(mk)} · ${esc((s.themes || [])[0] || dash)}</small></div><button class="op-x" type="button" aria-label="닫기">×</button></div><div class="pxr"><div class="px ${rate < 0 ? "dn" : ""}">${pr ? pr.toLocaleString("ko-KR") : dash}</div><div class="pc ${rate < 0 ? "dn" : ""}">${num(rate) ? (rate > 0 ? "▲ " : rate < 0 ? "▼ " : "") + (chg !== null ? Math.abs(chg).toLocaleString("ko-KR") + " " : "") + "(" + (rate > 0 ? "+" : "") + rate.toFixed(2) + "%)" : dash}</div></div>${bar}<div class="src">${at ? at + " 기준 · " : ""}출처 네이버 증권${d ? "" : " 거래대금·상승률 상위"}</div><div class="sec">정보</div><div class="tb">${rows.map((r) => `<span>${r[0]}</span><span>${esc(r[1])}</span>`).join("")}</div><div class="sec">관련 테마</div><div class="tags">${(s.themes || []).map((t) => `<span>${esc(t)}</span>`).join("") || dash}</div><div class="sec">기업 정보</div><div class="src">대표자·설립일·결산월·전화·주소·홈페이지 ${dash} (네이버 증권 휴대폰 API에 기업 개요 경로 없음)</div><div class="sec">최근 실적</div>${fin}<div class="sec">최근 뉴스</div><div class="nw">${news.slice(0, 5).map((n) => `<div><a href="https://n.news.naver.com/article/${esc(n.oid)}/${esc(n.aid)}" target="_blank" rel="noopener">${esc(n.t)}</a> <small>${esc(n.o || "")}${n.dt ? " · " + esc(String(n.dt).slice(8, 10) + ":" + String(n.dt).slice(10, 12)) : ""}</small></div>`).join("") || `<div class="src">${d ? "이 종목 기사 없음 (네이버 종목 뉴스 0건)" : dash + " (상세 수집 대상 밖)"}</div>`}</div></div>`;
-    const kd = (e) => { if (e.key === "Escape") close(); }, close = () => { m.remove(); document.removeEventListener("keydown", kd); };
-    m.addEventListener("click", (e) => { if (e.target === m || e.target.closest(".op-x")) close(); }); document.addEventListener("keydown", kd); document.body.appendChild(m);
+    m.innerHTML = `<div class="op-md"><div class="mh"><div><h3>${esc(s.name)}</h3><small>${esc(s.code)} · ${esc(mk)} · ${esc((s.themes || [])[0] || dash)}</small></div><button class="op-x" type="button" aria-label="닫기">×</button></div><div class="pxr"><div class="px ${rate < 0 ? "dn" : ""}">${pr ? pr.toLocaleString("ko-KR") : dash}</div><div class="pc ${rate < 0 ? "dn" : ""}">${num(rate) ? (rate > 0 ? "▲ " : rate < 0 ? "▼ " : "") + (chg !== null ? Math.abs(chg).toLocaleString("ko-KR") + " " : "") + "(" + (rate > 0 ? "+" : "") + rate.toFixed(2) + "%)" : dash}</div></div>${bar}<div class="src">${at ? at + " 기준 · " : ""}출처 네이버 증권${d ? "" : " 거래대금·상승률 상위"}${d || (L && L.stk && Object.keys(L.stk).length) ? "" : " · 상세 값은 장중 수집 전 (09:30 첫 회차부터)"} · <a href="https://stock.naver.com/domestic/stock/${esc(s.code)}/price" target="_blank" rel="noopener">네이버 증권 ↗</a></div><div class="sec">일봉 차트</div><div class="opch"></div><div class="sec">정보</div><div class="tb">${rows.map((r) => `<span>${r[0]}</span><span>${esc(r[1])}</span>`).join("")}</div><div class="sec">관련 테마</div><div class="tags">${(s.themes || []).map((t) => `<span data-th="${esc(t)}" tabindex="0" role="button">${esc(t)}</span>`).join("") || dash}</div><div class="sec">기업 정보</div><div class="src">대표자·설립일·결산월·전화·주소·홈페이지 ${dash} (네이버 증권 휴대폰 API에 기업 개요 경로 없음)</div><div class="sec">최근 실적</div>${fin}<div class="sec">최근 뉴스</div><div class="nw">${news.slice(0, 5).map((n) => `<div><a href="https://n.news.naver.com/article/${esc(n.oid)}/${esc(n.aid)}" target="_blank" rel="noopener">${esc(n.t)}</a> <small>${esc(n.o || "")}${n.dt ? " · " + esc(String(n.dt).slice(8, 10) + ":" + String(n.dt).slice(10, 12)) : ""}</small></div>`).join("") || `<div class="src">${d ? "이 종목 기사 없음 (네이버 종목 뉴스 0건)" : dash + " (상세 수집 대상 밖)"}</div>`}</div><div class="op-bot"><button type="button" class="op-x">닫기</button></div></div>`;
+    opWire(m); opChart(m.querySelector(".opch"), code);
   }
   document.addEventListener("click", (e) => {
-    const t = e.target.closest && e.target.closest("[data-st]"); if (t) { openStock(t.dataset.st); return; }
+    const nr = e.target.closest && e.target.closest("[data-st],[data-th],[data-mt],[data-go]"); if (nr) { const d = nr.dataset; if (d.st) { openStock(d.st); return; } if (d.th) { openTheme(d.th); return; } if (d.mt) { openMetric(d.mt); return; } if (d.go) { const el = $(d.go); if (el) { openGrpOf(el); try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (x) { el.scrollIntoView(); } } return; } } /* 227 가장 가까운 눌림 칸 먼저 */
+    const sk = e.target.closest && e.target.closest("a.sk"); if (sk && !(e.ctrlKey || e.metaKey || e.shiftKey || e.button)) { const mm = /\/stock\/([0-9A-Z]{6})\//.exec(sk.getAttribute("href") || ""); if (mm) { e.preventDefault(); openStock(mm[1], sk.textContent.trim()); return; } } /* 227 예전 카드의 종목 이름 = 상세 창(네이버 링크는 창 안에) */
+    const ln = e.target.closest && e.target.closest(".tl2 .tn, .m3n, .t4b b"); if (ln && !e.target.closest("a, button, summary")) { const tn = [...ln.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); const nm1 = (tn ? tn.textContent : ln.textContent).trim(); if (nm1) { openTheme(nm1); return; } } /* 227 예전 카드의 테마 이름 = 테마 상세 */
     const box = $("onePage"); if (!box) return;
     const mv = e.target.closest("[data-cmv]"); if (mv) { const [y, m] = (box.dataset.cm || kstDate().slice(0, 7)).split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + Number(mv.dataset.cmv), 1)); box.dataset.cm = d.toISOString().slice(0, 7); box.dataset.cs = ""; paintOnePage(); return; }
     const cd = e.target.closest("[data-cd]"); if (cd) { box.dataset.cs = box.dataset.cs === cd.dataset.cd ? "" : cd.dataset.cd; paintOnePage(); }
   });
-  document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.st) { e.preventDefault(); openStock(e.target.dataset.st); } });
+  document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && (e.target.dataset.st || e.target.dataset.th || e.target.dataset.mt || e.target.dataset.go || e.target.dataset.cd)) { e.preventDefault(); e.target.click(); } });
   try { const mo = new MutationObserver(() => { clearTimeout(paintOnePage._t); paintOnePage._t = setTimeout(paintOnePage, 150); }); const m1 = document.getElementById("modeText"), m2 = document.getElementById("modeWhy"); [m1, m2].forEach((e) => e && mo.observe(e, { childList: true, characterData: true, subtree: true })); } catch (e) {}
   async function livePull(first) {
     if (liveBusy || (!first && !liveWindow())) return; liveBusy = true; // 처음 열 때는 장 밖에서도 한 번 (마지막 값 보여 주기), 그 뒤엔 장중에만
