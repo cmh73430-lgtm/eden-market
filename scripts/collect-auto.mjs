@@ -37,7 +37,7 @@ import { CAUTION_FILE, CAUTION_KEEP, loadCautions, tagAvoidAll, avoidText } from
 import { collectForward, fwdText, fwdShouldSave, FWD_FILE, FWD_BUDGET_MS } from "../server/usforward.js"; /* 9.29-105 원장 [2132] ③ 미국장 테마 전진 기록 */
 import { collectAfter, afterText, afterDue, afterLeadMap, AFTER_KEY, AFTER_BUDGET_MS, AFTER_MORNING_FROM, AFTERLIVE_FILE, AFTERLIVE_BUDGET_MS, afterLiveWindow, afterLiveScan, afterLiveRecord, savedRecently } from "../server/after.js"; /* 9.29-107 저녁 애프터장 줄 */ import { collectPrePost, ppGet, barsCap, ppText, ppWindow, ppOn, PP_SWITCH_FILE, PP_FILE, PP_BASE_FILE, PP_WINDOW } from "../server/prepost.js"; /* 9.29-203 프리·애프터 페이지(prepost.html) 자료 */
 import { regularsOf, fcText } from "../server/forecast.js"; /* 9.29-102 원장 [1905] 단골 참고 줄 · 9.29-103 원장 [2003] 그림자 기록은 뺌(세기만 남김) */ /* 9.29-101 원장 [1884] S4 종배 피함 (거래소 공시 지난 거래일 목록 · 하루 1번) */
-import naver from "../server/sources/naver.js";
+import naver from "../server/sources/naver.js"; import { collectTop3, top3Text } from "../server/top3.js"; /* 228 주도테마 TOP3 · 5종목(인계서 12-16 요청 1) */ import { collectNight, NIGHT_FILE, nightWindow, NIGHT_ITEMS } from "../server/auto.js"; /* 228 야간 지표(요청 3) */
 import yahoo from "../server/sources/yahoo.js";
 import upbit from "../server/sources/upbit.js";
 import kis from "../server/sources/kis.js";
@@ -63,7 +63,7 @@ const slotMeta = SLOT && SLOT.slot && arg("date") === undefined && when === SLOT
 if (SLOT) console.log(slotText(SLOT));
 
 const skip = skipReason(date, cfg.holidays, cfg.holidayNames);
-if (skip && !has("force")) { console.log(`${date} ${skip} — 건너뜀`); process.exit(0); }
+if (skip && !has("force") && when !== "night") { console.log(`${date} ${skip} — 건너뜀`); process.exit(0); } /* 228 야간 지표는 금요일 밤 → 토요일 새벽(미국장)도 받음 */
 
 // ---- GitHub 저장 (contents API) ----
 const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY;
@@ -134,7 +134,7 @@ async function keepRuns(d, runs, lf = null) { /* 9.29-192 lf = 그 날 15:40~16:
 // ---- 그림자 V2 · 뉴스 v2 입력 (9.29-84) ----
 // RVOL 20일 평균용 일봉: 중계 /day(종가×거래량 근사 · 앱과 같은 길) → 못 받으면 네이버 일봉(C 등급 계산과 같은 주소). server/shadow.js barRows 가 두 모양 다 읽는다
 const RELAY = "https://eden-chart.cmh-eden.workers.dev", NV_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
-const nvGet = async (u) => { const r = await fetch(u, { headers: { Accept: "application/json", Referer: "https://m.stock.naver.com/", "User-Agent": NV_UA }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+let top3G = null; const TOP3_GROUPS = () => { if (top3G) return top3G; try { top3G = JSON.parse(readFileSync(new URL("../config/top3-groups.json", import.meta.url), "utf8")).groups || []; } catch (e) { top3G = []; } return top3G; }; /* 228 같은 뜻 테마 묶음 */ const nvGet = async (u) => { const r = await fetch(u, { headers: { Accept: "application/json", Referer: "https://m.stock.naver.com/", "User-Agent": NV_UA }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 /* 9.29-101 종배 피함(S4) 자료: 지난 10거래일 거래소 공시 목록에서 단기과열 예고·지정 · 투자주의(원장 [1937] ④ 전 종류 · 「[투자주의]」 머리표)만 뽑아 auto/observe/kind-cautions.json 에 보관 — 파일에 없는 날만 받음(한 run 최대 3일 · 평소 하루 1번 · 실패하면 그날은 표시 없음) */
 const kindPost = async (u, body) => { const r = await fetch(u, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html", "User-Agent": NV_UA }, body, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); };
 function prevTradingDays(n = CAUTION_KEEP) { const out = []; let d = date; for (let i = 0; i < n; i++) { d = prevBusinessDay(d, cfg.holidays); out.push(d); } return out; }
@@ -229,6 +229,8 @@ if (when === "live") {
     console.log(`C 방식(v7 테마수급 ∩ 수익률): ${live.rankC ? (live.rankC.themesC.length ? live.rankC.themesC.map((t) => `${t.name} 외인 ${t.foreign}억 · 기관 ${t.inst}억 · ${t.rate}%${t.tags.length ? "(" + t.tags.join("·") + ")" : ""}`).join(" / ") : "C " + live.rankC.none) : "없음"} · A 테마 중 키움 수급 붙음 ${kwT}/${(live.themes || []).length} · 선정 수급 키움 종목 ${live.kiwoom ? live.kiwoom.flowN : 0} · ④ 테마 수급 ${(live.themes || []).filter((t) => t.tflow).map((t) => `${t.name} 외인 ${t.tflow.foreign}억·기관 ${t.tflow.inst}억(${t.tflow.n}/${t.tflow.of}종목)`).join(" / ") || "없음"} · 주도주 수급 키움 ${(live.themes || []).flatMap((t) => t.slots || []).filter((x) => x.flow && x.flow.src === "kiwoom").length}종목`); } // 선정 실패(구성표·순위 못 받음)면 저장 안 함 · 09:30 전(wait)·완화 끝까지 0개(short)는 그대로 저장
   /* 226 종목 상세 창용 값(표시만 · 선정·채점 무관): 상위 종목만 받음 · 실패해도 live.json 은 그대로 저장 */
   if (!live.wait && !has("nostk")) { try { const k = await collectStk(live, pl, { date, now: Date.now() }); if (Object.keys(k.stk).length) { live.stk = k.stk; console.log(`종목 상세 ${Object.keys(k.stk).length}개 · 요청 ${k.req}회`); } } catch (e) { console.log("종목 상세 건너뜀:", e.message || e); } }
+  /* 228 주도테마 TOP3 · 5종목(server/top3.js · 목록 2 + 상세 ≤70 · 40초 한도 · 실패·빈 결과면 직전 오늘 값 유지) · 선정·채점 무관 · 표시만 */
+  if (!has("notop3")) { try { const t3 = await collectTop3({ get: nvGet, groups: TOP3_GROUPS(), now, at: live.at, deadline: Date.now() + 40000 }); if (t3.themes.length) live.top3 = t3; else if (pl && pl.date === date && pl.top3) live.top3 = pl.top3; console.log("TOP3:", top3Text(t3), t3.errors.length ? "· 실패 " + t3.errors.length : ""); } catch (e) { if (pl && pl.date === date && pl.top3) live.top3 = pl.top3; console.log("TOP3 실패(이 칸만 · 직전 값):", e.message || e); } }
   if (save) { await writeFile(AUTO_DIR + "/live.json", live, `실시간 ${date} ${live.at}`); console.log(`저장: ${AUTO_DIR}/live.json (${BRANCH})`); } else console.log(has("dry") ? "(--dry: 저장 안 함)" : "(GITHUB_TOKEN/GITHUB_REPOSITORY 없음: 저장 안 함)");
   /* 9.29-162 원장 [집2668] 장 초반 식별 시험 기록(server/trial162.js · 사전 등록 docs/trial-162.md): 09:05~10:30 회차만 auto/trial/ 에 따로(live.json 무접촉 · 앱 안 읽음) · live.json 저장 「뒤」 · 실패해도 위 저장 그대로(로그만 · 종료 코드 0)
      --dry 는 --trial 줄 때만(창 무시 · 공개 저장소 읽기 · --trialout=폴더 면 그 폴더에 「경로의 / → _」 이름으로 씀 · 다음 --dry 가 그 폴더를 먼저 읽음) */
@@ -242,6 +244,7 @@ if (when === "live") {
       console.log(trialText(tr));
     } catch (e) { console.log("시험 162 기록 실패(본 수집 무관 · live.json 은 그대로):", String((e && e.message) || e).slice(0, 200)); }
   }
+  if (!has("nonight")) { try { await nightRun(); } catch (e) { console.log("지표 실시간(장중 회차 같이) 실패:", e.message || e); } } /* 228-3 「모든 지표 항상 실시간」: 장중 깨우기(5분)가 원달러·유가·금리·미국 선물도 같이 받음 → night.json */
   process.exit(0);
 }
 // ---- 애프터 실시간 (afterlive): 16:00~20:05 평일 · auto/live-after.json 한 파일에만 저장 (날짜 파일·live.json·latest 무접촉) ----
@@ -257,9 +260,44 @@ if (when === "afterlive") {
   const out = afterLiveRecord(r, prevA, { date, hm, ts: Date.now(), scan });
   console.log(afterText(out) + ` · 스캔 ${scan ? "함" : "건너뜀(이전 " + (out.scanAt || "없음") + " 값 유지)"}`);
   if (arg("afterout")) writeFileSync(arg("afterout"), JSON.stringify(out));
+  /* 228 애프터 20:00↑ 회차 1회: 주도테마 TOP3(애프터 반영 값) → live-after.json top3 · 그 전 회차는 직전 값 그대로 */
+  if (prevA && prevA.date === date && prevA.top3) out.top3 = prevA.top3;
+  if (hm >= "20:00" && !(out.top3 && out.top3.at >= "20:00") && !has("notop3")) { try { const t3 = await collectTop3({ get: nvGet, groups: TOP3_GROUPS(), now, at: hm, deadline: Date.now() + 40000 }); if (t3.themes.length) out.top3 = t3; console.log("TOP3(애프터):", top3Text(t3)); } catch (e) { console.log("TOP3(애프터) 실패:", e.message || e); } }
   if (save) { await writeFile(AL, out, `애프터 실시간 ${date} ${hm}${out.ok ? "" : " (미완)"}`); console.log(`저장: ${AL} (${BRANCH})`); } else console.log(has("dry") ? "(--dry: 저장 안 함)" : "(GITHUB_TOKEN 없음: 저장 안 함)");
   await prepostStep("after", { hm, map: tm.map, closes: cap.closes, scan, rd });
+  if (!has("nonight")) { try { await nightRun(); } catch (e) { console.log("야간 지표(애프터 회차 같이) 실패:", e.message || e); } } /* 228: 16:00~20:05 = 애프터 깨우기(5분)가 야간 지표도 같이 받음 · 실패해도 애프터 저장 그대로 */
   process.exit(0);
+}
+// ---- 228 야간 지표 (night): 15:45~07:55 5분마다 · auto/night.json 한 파일(날짜 파일·live.json 무접촉) · 못 받은 줄은 직전 값을 그 값의 받은 시각 그대로(화면이 지연·멈춤 표시) ----
+if (when === "night") {
+  const hm = kstTime(now).slice(0, 5);
+  if (!has("force") && !nightWindow(hm)) { console.log(`${hm} 야간 지표 시간 아님(15:45~07:55) — 건너뜀`); process.exit(0); }
+  const ok = await nightRun({ recentMs: has("force") ? 0 : 3 * 60000 });
+  process.exit(ok === false ? 1 : 0);
+}
+/* 야간 지표 한 번 받기(night 칸 · afterlive 깨우기 회차가 같이 부름) · 반환 false = 받은 값 0 */
+async function nightRun({ recentMs = 3 * 60000 } = {}) {
+  const NF = AUTO_DIR + "/" + NIGHT_FILE, nowN = new Date();
+  const prevN = await (async () => { try { return save ? (await readFile(NF)).json : await readPublic(NF); } catch (e) { return null; } })();
+  if (recentMs && savedRecently(prevN, Date.now(), recentMs)) { console.log("야간 지표: 방금 받음 — 건너뜀"); return null; }
+  const r = await collectNight({ sources: cfg.sources, adapters: { naver, yahoo, upbit, tradingview, kis }, now: nowN });
+  for (const [k] of NIGHT_ITEMS) { const o = prevN && prevN.items && prevN.items[k]; if (!r.items[k] && o) r.items[k] = Object.assign({}, o, { kept: 1, at: o.at || prevN.at }); else if (r.items[k]) { r.items[k].at = r.at; r.items[k].ts = r.ts; } }
+  /* 15:40 마감 스냅샷(비교용 한 줄): 오늘 live.json futs(15:40) 그대로 · 없으면 직전 값 */
+  try { const lv = save ? (await readFile(AUTO_DIR + "/live.json")).json : await readPublic(AUTO_DIR + "/live.json"); if (lv && lv.futs && lv.futs.at) r.snap = { date: lv.date, at: lv.futs.at, k200: lv.futs.k200 || null, nq: lv.futs.nq || null, es: lv.futs.es || null }; } catch (e) {}
+  if (!r.snap && prevN && prevN.snap) r.snap = prevN.snap;
+  /* 228-3 낮 값(비교 기준 · 디렉터 「낮에는 어땠는데 지금은 이렇다」): 그날 15:30 뒤 첫 회차에 받은 값을 한 번 저장 · 선물 3종은 live.json 15:3x 값 우선 · 다음 날 15:30 전까지 그대로(아침 = 어제 낮 값 대비) · 지어낸 값 0 */
+  { const hmN = kstTime(nowN).slice(0, 5), dayKeep = prevN && prevN.day && prevN.day.items ? prevN.day : null;
+    if (dayKeep && (dayKeep.date === r.date || hmN < "15:30")) r.day = dayKeep;
+    else if (hmN >= "15:30") { const it = {}; for (const [k] of NIGHT_ITEMS) { const x = r.items[k]; if (x && !x.kept) it[k] = { price: x.price, pct: x.pct, at: r.at }; }
+      if (r.snap && r.snap.date === r.date) for (const [k, s] of [["k200", "k200"], ["fut", "nq"], ["es", "es"]]) { const v = r.snap[s]; if (v && typeof v.price === "number") it[k] = { price: v.price, pct: v.pct, at: r.snap.at }; }
+      if (Object.keys(it).length) r.day = { date: r.date, at: r.at, items: it }; else if (dayKeep) r.day = dayKeep; }
+    else if (dayKeep) r.day = dayKeep; }
+  console.log(`야간 ${r.at} · ` + NIGHT_ITEMS.map(([k, n]) => { const x = r.items[k]; return x ? `${n} ${x.price} (${x.pct > 0 ? "+" : ""}${x.pct}%${x.kept ? " · 직전" : ""})` : `${n} 없음`; }).join(" · "));
+  console.log(r.day ? `낮 기준 ${r.day.date} ${r.day.at} · ${Object.keys(r.day.items).length}개` : "낮 기준 없음(15:30 전 · 첫 회차 전)");
+  if (r.errors.length) console.log("일부 실패:", r.errors.join(" / "));
+  if (!Object.keys(r.items).length) { console.error("야간 지표: 받은 값이 하나도 없음"); return false; }
+  if (save) { await writeFile(NF, r, `야간 지표 ${r.date} ${r.at}`); console.log(`저장: ${NF} (${BRANCH})`); } else console.log(has("dry") ? "(--dry: 저장 안 함)" : "(GITHUB_TOKEN 없음: 저장 안 함)");
+  return true;
 }
 // ---- 9.29-203 프리·애프터 페이지 자료(auto/prepost.json · 시작 값·15:30 종가 = prepost-base.json): 애프터 실시간 저장이 끝난 뒤 · 전체 25초·80회 한도(9.29-203c) · 실패·거절이면 옛 파일 그대로(종료 코드 0) ----
 async function prepostStep(mode, { hm, map, closes = null, scan = true, rd }) {
@@ -283,6 +321,7 @@ if (when === "prelive") {
   if (!has("force") && !ppWindow("pre", hm)) { console.log(`${hm} 프리장 시간 아님(${PP_WINDOW.pre[0]}~${PP_WINDOW.pre[1]}) — 건너뜀`); process.exit(0); }
   const tm = await loadThemeMap();
   await prepostStep("pre", { hm, map: tm.map, rd: async (p) => { try { return await readPublic(p); } catch (e) { return null; } } });
+  if (!has("nonight")) { try { await nightRun(); } catch (e) { console.log("지표 실시간(프리 회차 같이) 실패:", e.message || e); } } /* 228-3: 프리 깨우기(08:00~08:55)도 같이 */
   process.exit(0);
 }
 

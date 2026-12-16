@@ -13,6 +13,7 @@ export const SLOTS = [
   { cron: "5 22 * * 0-4", name: "아침 07:05", when: "morning", at: "07:05", lateAt: "09:00", until: "15:30" },
   { cron: "5 23 * * 0-4", name: "아침 08:05", when: "morning", at: "08:05", lateAt: "09:00", until: "15:30" },
   { cron: "7-52/5 23 * * 0-4", name: "프리 5분", when: "prelive", live: true }, // 207 프리장 예비 예약(08:07~08:52 KST) · 날짜·시각 = 지금 · 창(08:05~08:55) 밖·같은 5분 칸은 수집기·워크플로가 건너뜀
+  { cron: "*/5 7-22 * * 1-5", name: "야간 5분", when: "night", live: true }, // 228 야간 지표(16:00~07:55 KST) · 날짜·시각 = 지금 · 창(15:45~07:55) 밖은 수집기가 건너뜀
   { cron: "32 0 * * 1-5", name: "장중 09:32", when: "intraday", at: "09:32", lateAt: "10:02", until: "15:30" },
   { cron: "*/5 0-6 * * 1-5", name: "실시간 5분", when: "live", live: true }, // 날짜·시각 = 지금(받는 값이 지금 값 · liveSlot 이 09:05~16:00 밖 건너뜀) — 예전과 같음
   { cron: "0 7 * * 1-5", name: "오후 4시 기준 16:00", when: "close1600", at: "16:00", lateAt: "16:30", until: "18:00" },

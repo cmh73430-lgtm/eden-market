@@ -15,10 +15,11 @@ on:
     - cron: "45 10 * * 1-5"  # 19:45 KST 월~금 (종목별 외국인·기관 수급이 네이버에 올라온 뒤 주도 테마 확정 — 18:53 에는 아직 없었고 20:19 에 있었음, 2026-09-30 확인)
     - cron: "20 11 * * 1-5"  # 20:20 KST 월~금 (19:45 에도 수급이 비었을 때 대비한 한 번 더)
     - cron: "7-52/5 23 * * 0-4" # 207 프리장 예비(08:07~08:52 KST 월~금 · 주 길 = 집 PC 깨우기 prelive) · server/slot.js SLOTS 에 같은 글자(when=prelive · live:true) 가 있어야 돎(없으면 「모르는 예약 칸」으로 저장 0) · 08:55 뒤 늦게 오면 수집기가 건너뜀
+    - cron: "*/5 7-22 * * 1-5" # 228 야간 지표 5분마다(16:00~07:55 KST · --when=night → auto/night.json 만 · 15:45~07:55 밖이면 수집기가 건너뜀 · 금요일 밤~토요일 새벽 미국장 포함)
   workflow_dispatch:
     inputs:
       when:
-        description: "morning(아침) · intraday(장중) · close(오후) · themes(미국장 테마만 아침 기록에 보충) · live(장중 실시간 주도 테마 → live.json) · afterlive(16:00~20:05 애프터 실시간 → live-after.json) · prelive(08:05~08:55 프리장 → prepost.json · 깨우기 08:00~08:55 5분마다 + 예비 예약) — 비우면 지금 시각으로"
+        description: "morning(아침) · intraday(장중) · close(오후) · themes(미국장 테마만 아침 기록에 보충) · live(장중 실시간 주도 테마 → live.json) · afterlive(16:00~20:05 애프터 실시간 → live-after.json) · prelive(08:05~08:55 프리장 → prepost.json · 깨우기 08:00~08:55 5분마다 + 예비 예약) · night(15:45~07:55 야간 지표 → night.json · 228) — 비우면 지금 시각으로"
         required: false
         default: ""
       force:
@@ -31,9 +32,10 @@ on:
         default: ""
 permissions:
   contents: write
+# 228: 야간 지표(when=night · 5분 칸)도 따로 묶음(collect-night) — afterlive·마감 칸 대기를 취소하지 않게
 # 207: 프리(깨우기 when=prelive · 예비 예약)는 따로 묶음 — 같은 묶음이면 대기 1개 규칙으로 늦게 온 아침 예약(08:05 칸 등)을 취소할 수 있음 · 프리끼리는 새 것이 대기 중 옛 것을 바꿔도 손해 0
 concurrency:
-  group: ${{ (github.event.inputs.when == 'prelive' || github.event.schedule == '7-52/5 23 * * 0-4') && 'collect-pre' || 'collect' }}
+  group: ${{ (github.event.inputs.when == 'night' || github.event.inputs.cron == '*/5 7-22 * * 1-5' || github.event.schedule == '*/5 7-22 * * 1-5') && 'collect-night' || (github.event.inputs.when == 'prelive' || github.event.schedule == '7-52/5 23 * * 0-4') && 'collect-pre' || 'collect' }}
   cancel-in-progress: false
 jobs:
   collect:

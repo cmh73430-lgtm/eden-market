@@ -796,18 +796,28 @@ export async function collectThemesOnly({ themes, sources, adapters, now = new D
 export const CLOSE_SNAP_KEY = "장마감_1600";
 export const CLOSE_SNAP_ITEMS = [["fut", "나스닥100 선물"], ["es", "S&P500 선물"], ["ym", "다우 선물"], ["rty", "러셀2000 선물"], ["k200d", "코스피200 선물"], ["fx", "원달러 환율"], ["oil", "WTI 유가"], ["btc", "비트코인"]];
 export const CLOSE_SNAP_EXTRA = { k200d: [{ source: "naver", symbol: "domestic:FUT", kind: "pct" }], btc: [{ source: "upbit", symbol: "KRW-BTC", kind: "pct" }] };
-export async function collectCloseSnap({ sources, adapters, now = new Date() }) {
+export async function collectCloseSnap({ sources, adapters, now = new Date(), items = CLOSE_SNAP_ITEMS, extra = CLOSE_SNAP_EXTRA }) {
   const signals = {};
-  for (const [k] of CLOSE_SNAP_ITEMS) { const c = CLOSE_SNAP_EXTRA[k] || ((sources && sources.signals) || {})[k]; if (c) signals[k] = c; }
+  for (const [k] of items) { const c = extra[k] || ((sources && sources.signals) || {})[k]; if (c) signals[k] = c; }
   const got = await collectAll({ sources: { signals, themeSource: [] }, themes: { themes: [] }, adapters, now });
   const out = { at: kstTime(now).slice(0, 5), ts: now.getTime(), items: {}, errors: got.errors.map((e) => e.key + ": " + e.error) };
   for (const [k, v] of Object.entries(got.signals)) {
     const d = v.detail || {};
     if (typeof d.price !== "number" || typeof d.prev !== "number" || d.prev === 0) { out.errors.push(k + ": 수준값 없음"); continue; }
-    out.items[k] = { price: d.price, prev: d.prev, change: Number((d.price - d.prev).toFixed(4)), pct: Number(((d.price / d.prev - 1) * 100).toFixed(2)), src: v.src, time: v.time || undefined };
+    out.items[k] = { price: d.price, prev: d.prev, change: Number((d.price - d.prev).toFixed(4)), pct: Number(((d.price / d.prev - 1) * 100).toFixed(2)), src: v.src, time: v.time || undefined, ...(typeof d.delayMin === "number" ? { delayMin: d.delayMin } : {}) };
   }
-  for (const [k] of CLOSE_SNAP_ITEMS) if (!signals[k]) out.errors.push(k + ": 원천 없음");
+  for (const [k] of items) if (!signals[k]) out.errors.push(k + ": 원천 없음");
   return out;
+}
+// 228 야간 지표(인계서 요청 3 · auto/night.json): 오후 4시 기준 묶음과 같은 받기(collectAll · 원천 순서 = config/sources.json) · 15:45~07:55 5분마다(야간 칸) + 프리·장중·애프터 깨우기 회차가 같이 받음(228-3 「모든 지표 항상 실시간」) · 화면은 줄마다 받은 시각 + 10분↑ 지연 · 15분↑ 멈춤
+//  k200 = 코스피200 야간선물(아침 판정과 같은 원천) · 정규장 15:40 값은 snap(live.json futs) 한 줄
+export const NIGHT_ITEMS = [["k200", "코스피200 야간선물"], ["fut", "나스닥100 선물"], ["es", "S&P500 선물"], ["fx", "원달러"], ["oil", "WTI"], ["ust", "미 10년물"], ["ixic", "나스닥"], ["spx", "S&P500"], ["sox", "SOX"], ["vix", "VIX"], ["dx", "달러인덱스"]];
+export const NIGHT_FILE = "night.json", NIGHT_WINDOW = ["15:45", "07:55"];
+export const nightWindow = (hm) => typeof hm === "string" && (hm >= NIGHT_WINDOW[0] || hm <= NIGHT_WINDOW[1]);
+export async function collectNight({ sources, adapters, now = new Date() }) {
+  const k2 = ((sources && sources.signals) || {}).k200; /* 228-4 야간장(18:00~06:00) = 진행 중 값(20분 지연) 먼저 · 06:00~08:45 = 확정값 */
+  const r = await collectCloseSnap({ sources, adapters, now, items: NIGHT_ITEMS, extra: k2 ? { k200: [{ source: "tradingview", symbol: "K200_NIGHT_LIVE", kind: "pct" }].concat(k2) } : {} });
+  return Object.assign({ v: 1, date: kstDate(now) }, r);
 }
 
 // 9.29-158 gate [집2672] ①: 받은 값의 날짜(지수 시각 · 수급·프로그램 bizdate)가 그 거래일과 다르면 그 칸은 저장 안 함 — 늦은 실행·지난 날 --date 가 다른 날 값을 넣는 길 차단
