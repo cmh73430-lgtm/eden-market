@@ -223,8 +223,9 @@ html.op-lock,html.op-lock body{overflow:hidden}
 .op-hero{padding:8px 12px} .op-hero .v{font-size:16px;font-weight:600} .op-hero .k small{font-size:12px;margin-left:4px} .op-h b{font-size:14px;font-weight:700} .op-row .nm b{font-weight:500} .op-row .rt{font-weight:500}
 .op-ess .esg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:4px}
 .op-ess .es{border:1px solid var(--line);border-radius:6px;padding:2px 5px;display:flex;flex-direction:column;min-width:0;cursor:pointer;font-variant-numeric:tabular-nums;background:var(--surface);line-height:1.2}
-.op-ess .es .en{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .op-ess .es .evl{display:flex;align-items:baseline;gap:4px;min-width:0;white-space:nowrap;overflow:hidden} .op-ess .es .ev{font-size:13px;font-weight:600;flex:0 0 auto} .op-ess .es .evl .ex{min-width:0;overflow:hidden;text-overflow:ellipsis} .op-ess .es .ev.up{color:var(--up)} .op-ess .es .ev.dn{color:var(--down)}
-.op-ess .es .ex,.op-ess .es .ed,.op-ess .es .et{font-size:12px;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .op-ess .es .ed{color:var(--ink)} .op-ess .es .et.lt{color:#b7791f;font-weight:600} .op-ess .es .et.st{color:#c53030;font-weight:600} .op-ess .es.pv .ev{opacity:.8} .op-ess .es .et{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.op-ess .es .en{font-size:12px;color:var(--muted);overflow-wrap:anywhere} .op-ess .es .evl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 4px;min-width:0} .op-ess .es .ev{font-size:13px;font-weight:600;flex:0 0 auto} .op-ess .es .evl .ex{min-width:0} .op-ess .es .ev.up{color:var(--up)} .op-ess .es .ev.dn{color:var(--down)}
+.op-ess .es .ex,.op-ess .es .ed{font-size:12px;color:var(--muted);line-height:1.2;overflow-wrap:anywhere} .op-ess .es .ed{color:var(--ink)} .op-ess .es.pv .ev{opacity:.8} /* 232 디렉터 390 3열 「…」 잘림: 말줄임 없앰 · 줄바꿈 허용 */
+.op-ess .estm{font-size:12px;color:var(--muted);line-height:1.3;margin:4px 0 0;overflow-wrap:anywhere} .op-ess .estm.lt{color:#b7791f;font-weight:600} .op-ess .estm.st{color:#c53030;font-weight:600} /* 232 「날짜 시간 잠정 이건 하나로」: 판 위 한 줄 */
 .op-ess .es.r{background:#fdecec} :root[data-theme="dark"] .op-ess .es.r{background:#3a1f22} .op-ess .es.a{border-color:#d69e2e} .op-ess .es.no .ev{color:var(--muted);font-weight:400;font-size:12px} .op-ess .es.no{opacity:.75}
 @media (min-width:700px){.op-ess .esg{grid-template-columns:repeat(5,minmax(0,1fr))}} /* 231 「한번에 다 보이게」: PC 5열 · 폰 3열 · 20칸 펼침 */
 .op-sum details.sumd > summary{cursor:pointer;list-style:none} .op-sum details.sumd > summary::-webkit-details-marker{display:none} .op-sum details.sumd > summary .op-h::after{content:"▾ 펼치기";font-size:12px;color:var(--muted);margin-left:auto} .op-sum details.sumd[open] > summary .op-h::after{content:"▴ 접기"}
@@ -8652,6 +8653,25 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   }
   /* 231 좁은 칸(폰 3열): 시점(M/D HH:MM …)을 맨 앞으로 · 나머지(코스피 · 잠정 등)는 뒤 */
   const stampFirst231 = (t) => { const s = String(t || ""), m = /\d{1,2}\/\d{1,2}(?: \d\d:\d\d)?[^·]*/.exec(s); if (!m || m.index === 0) return s; const rest = (s.slice(0, m.index) + s.slice(m.index + m[0].length)).split("·").map((x) => x.trim()).filter(Boolean).join(" · "); return m[0].trim() + (rest ? " · " + rest : ""); };
+  /* 232 디렉터 「필수지표 수치만 표시하고 나머지 날짜 시간 잠정 이건 하나로 표시해」: 칸 = 값+등락만 · 칸들의 시점·실시간/지연/마감/전일/잠정 = 판 위 한 줄로 합침
+     = 가장 새 시점 + 그 칸들 공통 표기 · 시점이 다르면 가장 오래된 값 시점 · 나머지 표기는 「일부 …」 · 칸별 시점 = 칸 누르면 상세(MT sub = c.t 그대로) · 값·판정 계산 변경 0 */
+  const TAG232 = ["실시간", "잠정", "지연", "멈춤", "전일", "마감 확정", "마감", "애프터", "아침 수집", "종가", "손 입력"];
+  const sum232 = (cells) => {
+    const RX = /(\d{1,2})\/(\d{1,2})(?: (\d\d):(\d\d))?/, has = cells.map((c) => ({ c, m: c.v === "없음" ? null : RX.exec(String(c.t || "")) })), ms = has.filter((h) => h.m).map((h) => +h.m[1]), wrap = ms.includes(12) && ms.includes(1);
+    const key = (m) => ((wrap && +m[1] <= 2 ? 12 : 0) + +m[1]) * 50000 + +m[2] * 1500 + (m[3] ? +m[3] * 60 + +m[4] : -1);
+    const tags = (t) => TAG232.filter((g) => String(t).includes(g) && !(g === "마감" && String(t).includes("마감 확정")));
+    const st = has.filter((h) => h.m), none = has.filter((h) => !h.m && h.c.v === "없음").length, unk = has.filter((h) => !h.m && h.c.v !== "없음").length;
+    if (!st.length) return { t: "시점 있는 값 없음" + (none ? " · 없음 " + none + "칸" : ""), c: "" };
+    st.sort((a, b) => key(b.m) - key(a.m));
+    const nw = st.filter((h) => key(h.m) === key(st[0].m)), cnt = {}; st.forEach((h) => tags(h.c.t).forEach((g) => (cnt[g] = (cnt[g] || 0) + 1)));
+    let hd = TAG232.filter((g) => nw.every((h) => tags(h.c.t).includes(g))); if (!hd.length) { const f = {}; nw.forEach((h) => tags(h.c.t).forEach((g) => (f[g] = (f[g] || 0) + 1))); const b = Object.keys(f).sort((x, y) => f[y] - f[x])[0]; hd = b ? [b] : []; }
+    const old = st[st.length - 1], diff = key(old.m) !== key(st[0].m), ot = diff ? tags(old.c.t).filter((g) => !hd.includes(g)) : [];
+    const rest = TAG232.filter((g) => cnt[g] && !hd.includes(g) && !ot.includes(g)).map((g) => (g === "지연" || g === "멈춤" ? g + " " + cnt[g] + "칸" : g));
+    const out = [st[0].m[0] + (hd.length ? " " + hd.join("·") : "")];
+    if (diff) out.push("가장 오래된 값 " + old.m[0] + (ot.length ? " " + ot.join("·") : ""));
+    if (rest.length) out.push("일부 " + rest.join("·")); if (unk) out.push("시점 확인 안 됨 " + unk + "칸"); if (none) out.push("없음 " + none + "칸");
+    return { t: out.join(" · "), c: cells.some((c) => c.fc === "st") ? "st" : cells.some((c) => c.fc === "lt") ? "lt" : "" };
+  };
   function paintBoard228(r) {
     const el = $("opNight"); if (!el) return;
     const hm = kstHM(), auto = hm >= "06:00" && hm < "09:00" ? "am" : hm >= "09:00" && hm < "15:40" ? "day" : hm >= "15:40" && hm < "20:00" ? "aft" : "night";
@@ -8659,9 +8679,9 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const cells = ESS_ORDER[tab].map((k) => { try { return essCell228(k, r); } catch (e) { return { k, n: ESS_NAME[k], v: "없음", t: "시점 확인 안 됨" }; } });
     cells.forEach((c) => { if (!c.mt || c.pv) { c.mt = "ess-" + c.k; MT[c.mt] = { t: c.n, now: String(c.v).replace(/<[^>]+>/g, "") + (c.x ? " · " + String(c.x).replace(/<[^>]+>/g, "") : ""), sub: [c.t, c.d].filter(Boolean).join(" · "), ser: [], fmt: "pc", src: "출처 = 수집 파일(night.json 지표 · live.json 장중 · 아침 판정 값 · 전일 마감 날짜 파일) 그대로" }; } });
     /* 231 디렉터 「이거 한번에 다 보이게」: 접힘(나머지 n칸) 없이 20칸 전부 · 칸 = 이름 / 값+수준 한 줄 / 낮 대비 한 줄 / 시점(값 자체 시각) 작게 · 값 없는 칸은 작게(.no) · PC 5열 · 폰 3열 */
-    const cell = (c) => `<div class="es${c.st ? " " + c.st : ""}${c.v === "없음" ? " no" : ""}${c.pv ? " pv" : ""}" data-mt="${esc(c.mt)}" tabindex="0" role="button"><span class="en">${esc(c.n)}</span><span class="evl"><b class="ev ${c.c || ""}">${c.v === "없음" ? "없음" : esc(String(c.v).replace(/<[^>]+>/g, ""))}</b>${c.x ? `<span class="ex">${esc(String(c.x).replace(/<[^>]+>/g, ""))}</span>` : ""}</span>${c.d && c.d !== "낮 값 없음" ? `<small class="ed">${esc(c.d.replace(/ → 지금 [^·]*· 차이 /, " 대비 "))}</small>` : ""}<small class="et ${c.fc || ""}">${esc(stampFirst231(c.t) || "시점 확인 안 됨")}</small></div>`;
-    const TB = [["am", "🌅 아침"], ["day", "☀️ 장중"], ["aft", "🌆 마감 후"], ["night", "🌙 야간"]];
-    el.innerHTML = `<div class="op-h"><b>📌 필수 지표</b><small>지금 시간 자동 · 칸 누르면 상세 · 시각 = 값의 시점 · 10분↑ 지연 · 15분↑ 멈춤</small></div><div class="bdtabs" role="tablist">${TB.map(([k, n]) => `<button type="button" role="tab" data-tb="${k}" aria-selected="${k === tab}" class="${k === auto ? "now" : ""}">${n}</button>`).join("")}</div><div class="esg">${cells.map(cell).join("")}</div>`;
+    const cell = (c) => `<div class="es${c.st ? " " + c.st : ""}${c.v === "없음" ? " no" : ""}${c.pv ? " pv" : ""}" data-mt="${esc(c.mt)}" data-tm="${esc(stampFirst231(c.t) || "시점 확인 안 됨")}" tabindex="0" role="button"><span class="en">${esc(c.n)}</span><span class="evl"><b class="ev ${c.c || ""}">${c.v === "없음" ? "없음" : esc(String(c.v).replace(/<[^>]+>/g, ""))}</b>${c.x ? `<span class="ex">${esc(String(c.x).replace(/<[^>]+>/g, ""))}</span>` : ""}</span>${c.d && c.d !== "낮 값 없음" ? `<small class="ed">${esc(c.d.replace(/ → 지금 [^·]*· 차이 /, " 대비 ").replace(/^낮(?:\(.*?\d\d:\d\d\)| \d\d:\d\d)/, "낮"))}</small>` : ""}</div>`; /* 232 칸 = 수치만(값·등락·낮 대비 수치) · 시점 글 = 판 위 한 줄(sum232) · 칸별 시점 = 상세 */
+    const TB = [["am", "🌅 아침"], ["day", "☀️ 장중"], ["aft", "🌆 마감 후"], ["night", "🌙 야간"]], sm = sum232(cells);
+    el.innerHTML = `<div class="op-h"><b>📌 필수 지표</b><small>지금 시간 자동 · 칸 누르면 상세(칸별 시점) · 10분↑ 지연 · 15분↑ 멈춤</small></div><div class="bdtabs" role="tablist">${TB.map(([k, n]) => `<button type="button" role="tab" data-tb="${k}" aria-selected="${k === tab}" class="${k === auto ? "now" : ""}">${n}</button>`).join("")}</div><div class="estm ${sm.c}">${esc(sm.t)}</div><div class="esg">${cells.map(cell).join("")}</div>`;
     el.querySelectorAll("[data-tb]").forEach((b) => (b.onclick = () => { el.dataset.tab = b.dataset.tb; el.dataset.tabFor = auto; paintBoard228(r); }));
   }
   // 핵심 경고 빨간 띠 한 줄
@@ -8702,10 +8722,10 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   var MT = {}, NM = {};
   const opEok = (v) => (v > 0 ? "+" : "") + v.toLocaleString("ko-KR") + "억", opPc = (v) => (v > 0 ? "+" : "") + v.toFixed(2) + "%";
   /* 지표 상세: MT[키] = { t 제목 · now 지금 값 글자 · sub 설명 · ser [[시각,값]…] · fmt "eok"|"pc" } (한눈에 보기가 그릴 때 채움 · live.json 값 그대로) */
-  function openMetric(key) {
-    const q = MT[key]; if (!q) return; const f = q.fmt === "pc" ? opPc : opEok, ser = q.ser || [];
+  function openMetric(key, tm) {
+    const q = MT[key]; if (!q) return; const f = q.fmt === "pc" ? opPc : opEok, ser = q.ser || [], sub = String(q.sub || "") + (tm && !String(q.sub || "").includes(tm) ? (q.sub ? " · " : "") + "값 시점 " + tm : ""); /* 232 필수 지표 칸 = 시점 글 뺌 → 상세에 칸별 시점(data-tm) */
     const tb = ser.length ? `<div class="sec">회차별 값</div><div class="tb">${ser.map((p) => `<span>${esc(p[0])}</span><span>${esc(f(p[1]))}</span>`).join("")}</div>` : "";
-    const m = opModal(q.t, esc(q.sub || ""), `<div class="pxr"><div class="px">${esc(q.now)}</div></div><div class="sec">${ser.length ? "오늘 흐름" : "지금 값"}</div>${ser.length ? opLine(ser, f) : '<div class="src">이 지표는 회차별 기록이 없어요 — 지금 값만 보여 드려요</div>'}${tb}<div class="src">${esc(q.src || "")}</div>`);
+    const m = opModal(q.t, esc(sub), `<div class="pxr"><div class="px">${esc(q.now)}</div></div><div class="sec">${ser.length ? "오늘 흐름" : "지금 값"}</div>${ser.length ? opLine(ser, f) : '<div class="src">이 지표는 회차별 기록이 없어요 — 지금 값만 보여 드려요</div>'}${tb}<div class="src">${esc(q.src || "")}</div>`);
     opWire(m);
   }
   /* 테마 상세: 오늘 등락 · 소속 종목(누르면 종목 상세) · 대장주 일봉 · 오늘 회차별 순위권 등락 흐름(상위 3위 안 든 회차만 기록) */
@@ -8743,7 +8763,7 @@ let STK = {};
     opWire(m); opChart(m.querySelector(".opch"), code);
   }
   document.addEventListener("click", (e) => {
-    const nr = e.target.closest && e.target.closest("[data-st],[data-th],[data-mt],[data-go]"); if (nr) { const d = nr.dataset; if (d.st) { openStock(d.st); return; } if (d.th) { openTheme(d.th); return; } if (d.mt) { openMetric(d.mt); return; } if (d.go) { const el = $(d.go); if (el) { openGrpOf(el); try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (x) { el.scrollIntoView(); } } return; } } /* 227 가장 가까운 눌림 칸 먼저 */
+    const nr = e.target.closest && e.target.closest("[data-st],[data-th],[data-mt],[data-go]"); if (nr) { const d = nr.dataset; if (d.st) { openStock(d.st); return; } if (d.th) { openTheme(d.th); return; } if (d.mt) { openMetric(d.mt, d.tm); return; } if (d.go) { const el = $(d.go); if (el) { openGrpOf(el); try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (x) { el.scrollIntoView(); } } return; } } /* 227 가장 가까운 눌림 칸 먼저 */
     const sk = e.target.closest && e.target.closest("a.sk"); if (sk && !(e.ctrlKey || e.metaKey || e.shiftKey || e.button)) { const mm = /\/stock\/([0-9A-Z]{6})\//.exec(sk.getAttribute("href") || ""); if (mm) { e.preventDefault(); openStock(mm[1], sk.textContent.trim()); return; } } /* 227 예전 카드의 종목 이름 = 상세 창(네이버 링크는 창 안에) */
     const ln = e.target.closest && e.target.closest(".tl2 .tn, .m3n, .t4b b"); if (ln && !e.target.closest("a, button, summary")) { const tn = [...ln.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); const nm1 = (tn ? tn.textContent : ln.textContent).trim(); if (nm1) { openTheme(nm1); return; } } /* 227 예전 카드의 테마 이름 = 테마 상세 */
     const box = $("onePage"); if (!box) return;
