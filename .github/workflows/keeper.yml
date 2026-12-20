@@ -1,0 +1,28 @@
+# 235 클라우드 정시 깨우기 — 집 PC 가 꺼져도 수집이 제 시각에 돌게 한다(무료 · 열쇠 없음).
+# 원본 = 앱 저장소 eden/keeper.yml → scripts/sync-eden-market.sh 가 eden-market/.github/workflows/keeper.yml 로 복사
+# GitHub 예약은 3~10시간 늦게 돌 수 있어서, 이 작업 하나가 5시간 45분 동안 1분마다 시계를 보고 예약표(scripts/keeper.mjs JOBS) 시각에 collect·picker·usmap 을 바로 부른다.
+# 끝나기 전에 자기 자신을 다시 불러 이어 가고(끊김 0), 혹시 끊기면 매시 예약이 다시 살린다. 집 PC 깨우기가 먼저 부른 칸은 이름으로 확인해 건너뛴다(두 번 0).
+name: keeper
+on:
+  schedule:
+    - cron: "41 * * * *"   # 매시 41분 — 이어 부르기가 끊겼을 때 되살림(이미 돌고 있으면 기다렸다가 이어 감)
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 정시 깨우기 (5시간 45분)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/keeper.mjs --minutes=345

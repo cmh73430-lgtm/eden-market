@@ -3,6 +3,8 @@
 # 주말·휴장일(data/holidays.json)은 스스로 건너뛴다. cron 은 UTC (KST -9시간). GitHub 예약 실행은 늦을 수 있다(10/28~ 실측 3~10시간 · 9.29-158 칸 고정).
 # 9.29-158: 아래 cron 글자를 바꾸면 server/slot.js SLOTS 도 같이 바꿀 것(test/cockpit158 이 대조 · 표에 없는 칸은 건너뜀)
 name: collect
+# 235 실행 이름 = 「collect + 종류」 — 클라우드 정시 깨우기(scripts/keeper.mjs)가 집 PC 깨우기와 같은 실행을 두 번 부르지 않게 이름으로 확인
+run-name: "collect ${{ inputs.when || inputs.cron || github.event.schedule }}"
 on:
   schedule:
     - cron: "35 21 * * 0-4"   # 06:35 KST 월~금 (GitHub 예약은 10~20분 늦게 시작돼서 7시 전후에 받도록 한 번 더)

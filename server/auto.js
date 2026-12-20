@@ -630,9 +630,21 @@ export function liveFutRow(q) {
   if (!q || typeof q.price !== "number" || typeof q.prevClose !== "number" || !q.prevClose) return null;
   return { price: round2(q.price), prev: round2(q.prevClose), change: round2(q.price - q.prevClose), pct: Number(((q.price / q.prevClose - 1) * 100).toFixed(2)), ...(q.time ? { time: String(q.time) } : {}) };
 }
+/* 234 미국 선물 예비 원천: 네이버 연속 월물(NQcv1·EScv1·RTYcv1)이 12-18 분기 만기 날부터 「가격 없음」 → 아침·4시 묶음은 config/sources.json 순서(네이버 → 야후)로 스스로 넘어갔지만
+   ④ 장중 선물 칸만 네이버 하나라 칸이 비었음(근본 원인 = 이 칸만 예비 원천 없음) → 같은 순서(네이버 → 야후 · sources.json fut·es·rty 와 같은 심볼)로 · 야후 어댑터를 안 넘기면 예전 그대로 */
+export const LIVE_FUTS_ALT = { nq: "NQ=F", es: "ES=F", rty: "RTY=F" };
 export async function collectLiveExtra({ adapters, get, now = new Date() }) {
   const at = kstTime(now).slice(0, 5), futs = { at, errors: [] }, news = { at, errors: [] }; let requests = 0;
-  for (const [k, sym] of LIVE_FUTS) { requests++; try { const r = liveFutRow(await adapters.naver.quote(sym)); if (r) futs[k] = r; else futs.errors.push(k + ": 값 없음"); } catch (e) { futs.errors.push(k + ": " + String((e && e.message) || e).slice(0, 60)); } }
+  for (const [k, sym] of LIVE_FUTS) {
+    requests++; let err = null;
+    try { const r = liveFutRow(await adapters.naver.quote(sym)); if (r) { futs[k] = r; continue; } err = "값 없음"; } catch (e) { err = String((e && e.message) || e).slice(0, 60); }
+    const alt = LIVE_FUTS_ALT[k];
+    if (alt && adapters.yahoo && typeof adapters.yahoo.quote === "function") {
+      requests++;
+      try { const r = liveFutRow(await adapters.yahoo.quote(alt)); if (r) { futs[k] = Object.assign(r, { src: "yahoo" }); (futs.fallback = futs.fallback || {})[k] = "naver: " + err; continue; } err += " · yahoo: 값 없음"; } catch (e) { err += " · " + String((e && e.message) || e).slice(0, 60); }
+    }
+    futs.errors.push(k + ": " + err);
+  }
   for (const [k, cat] of LIVE_NEWS_CATS) { requests++; try { news[k] = liveNewsRows(await get(LIVE_NEWS_URL(cat))); } catch (e) { news.errors.push(k + ": " + String((e && e.message) || e).slice(0, 60)); } }
   return { futs, news, requests };
 }

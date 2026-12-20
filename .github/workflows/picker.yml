@@ -4,6 +4,7 @@
 # 늦게 돌아 자정을 넘기면 스크립트가 「시세 날짜 ≠ 실행 날」로 저장 안 함
 # 주말·휴장은 스크립트가 건너뜀. 자동 주문 0 · 키·토큰 0(네이버 공개 주소만 · 저장소 쓰기는 GITHUB_TOKEN)
 name: picker
+run-name: "picker ${{ inputs.slot || github.event.schedule }}"  # 235 클라우드 정시 깨우기 중복 확인용
 on:
   schedule:
     - cron: "20 6 * * 1-5"    # 15:20 KST
