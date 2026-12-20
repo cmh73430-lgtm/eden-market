@@ -210,7 +210,13 @@ export async function fetchNews2({ get, getText = null, post = null, theme, deta
   const articles = [];
   for (const s of slots) { try { const was = get.has ? get.has(feedUrl(s.code)) : false; const j = await get(feedUrl(s.code)); if (!was) { requests++; } articles.push(...feedArticles(j)); } catch (e) { errors.push("종목뉴스 " + s.name + ": " + (e.message || e)); } }
   const q1 = words[0] || null, q2 = leadNames[0] || null;
-  for (const q of [q1, q2].filter(Boolean)) { const j = await spend(() => get(searchUrl(q, day8)), "검색 " + q); if (j) articles.push(...searchArticles(j)); }
+  /* 238 같은 고장 반복 0: 검색 주소가 404(주소 없어짐)면 그 회차의 남은 검색(테마마다 2번)을 부르지 않고 한 줄만 남김 — 2026-11-19 부터 매 회차 6번씩 404 · 다음 회차에 한 번 다시 시도(복구되면 저절로 다시 씀) */
+  for (const q of [q1, q2].filter(Boolean)) {
+    if (shared.searchDead) break;
+    const n0 = errors.length, j = await spend(() => get(searchUrl(q, day8)), "검색 " + q);
+    if (j) { articles.push(...searchArticles(j)); continue; }
+    if (errors.length > n0 && /HTTP 404/.test(errors[errors.length - 1])) { shared.searchDead = true; errors[errors.length - 1] = "검색 원천 404(네이버 뉴스 검색 주소 바뀜) — 이번 회차 검색 생략"; }
+  }
   // 업종 (하루 캐시): 종목 integration → industryCode → 업종표
   const inds = [];
   for (const s of slots) {

@@ -14,7 +14,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: collect
+  group: calendar   # collect.yml(수집)과 분리 — 매월 1일 09:17 KST 는 장중 5분 수집과 겹쳐 같은 그룹이면 취소될 수 있음
   cancel-in-progress: false
 jobs:
   refresh:
