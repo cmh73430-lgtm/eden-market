@@ -140,13 +140,13 @@ export function autoEvents(s, cal = {}) {
 // data/holidays.json → {set, names}
 // 한국거래소(KRX) 휴장일 — 규칙 + 음력 날짜(설·추석·부처님오신날)로 해마다 계산 (scripts/refresh-calendar.mjs 가 음력 날짜를 받아 와서 data/holidays.json 에 채운다)
 // lunar = { seol: 설날 당일, chuseok: 추석 당일, buddha: 부처님오신날 } · extras = 선거일 같은 임시 공휴일 [{date,name}]
-// 대체공휴일: 삼일절·어린이날·부처님오신날·제헌절·광복절·개천절·한글날·성탄절이 토·일이면, 설·추석 연휴가 일요일과 겹치면 다음 평일(공휴일 아닌 날)
+// 대체공휴일: 삼일절·노동절(근로자의 날, 2026년 개정~)·어린이날·부처님오신날·제헌절·광복절·개천절·한글날·성탄절이 토·일이면, 설·추석 연휴가 일요일과 겹치면 다음 평일(공휴일 아닌 날)
 export function krxHolidays(y, lunar = {}, extras = []) {
   const base = [], add = (date, name, sub) => date && base.push({ date, name, sub });
   add(ymd(y, 1, 1), "신정");
   const block = (day, name) => { if (!day) return; [addDays(day, -1), day, addDays(day, 1)].forEach((d, i) => add(d, i === 1 ? name : name + " 연휴", i === 1 ? "block" : "block")); };
   block(lunar.seol, "설날");
-  add(ymd(y, 3, 1), "삼일절", "wk"); add(ymd(y, 5, 1), "근로자의 날"); add(ymd(y, 5, 5), "어린이날", "kids");
+  add(ymd(y, 3, 1), "삼일절", "wk"); add(ymd(y, 5, 1), "근로자의 날", y >= 2026 ? "wk" : undefined); add(ymd(y, 5, 5), "어린이날", "kids"); // 노동절 = 2026년 개정으로 공휴일·대체공휴일 대상 (그 전 연도는 대체 없음 — 2027-05-01 토 → 2027-05-03 대체)
   add(lunar.buddha, "부처님오신날", "wk"); add(ymd(y, 6, 6), "현충일");
   if (y >= 2026) add(ymd(y, 7, 17), "제헌절", "wk");
   add(ymd(y, 8, 15), "광복절", "wk"); block(lunar.chuseok, "추석");
