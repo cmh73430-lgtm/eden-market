@@ -633,15 +633,17 @@ export function liveFutRow(q) {
 /* 234 미국 선물 예비 원천: 네이버 연속 월물(NQcv1·EScv1·RTYcv1)이 12-18 분기 만기 날부터 「가격 없음」 → 아침·4시 묶음은 config/sources.json 순서(네이버 → 야후)로 스스로 넘어갔지만
    ④ 장중 선물 칸만 네이버 하나라 칸이 비었음(근본 원인 = 이 칸만 예비 원천 없음) → 같은 순서(네이버 → 야후 · sources.json fut·es·rty 와 같은 심볼)로 · 야후 어댑터를 안 넘기면 예전 그대로 */
 export const LIVE_FUTS_ALT = { nq: "NQ=F", es: "ES=F", rty: "RTY=F" };
+/* 236 실패 사유는 늘 「원천: 사유」 꼴(점검 결과에 nq: naver: … · yahoo: … 로 남게) · 어댑터 글이 이미 원천 이름으로 시작하면 그 뒤만 씀 */
+export function srcMsg(src, e) { const m = String((e && e.message) || e || "").trim(); return src + ": " + (m.replace(new RegExp("^" + src + "\\b(?:[^:]*:)?\\s*"), "") || "실패").slice(0, 60); }
 export async function collectLiveExtra({ adapters, get, now = new Date() }) {
   const at = kstTime(now).slice(0, 5), futs = { at, errors: [] }, news = { at, errors: [] }; let requests = 0;
   for (const [k, sym] of LIVE_FUTS) {
     requests++; let err = null;
-    try { const r = liveFutRow(await adapters.naver.quote(sym)); if (r) { futs[k] = r; continue; } err = "값 없음"; } catch (e) { err = String((e && e.message) || e).slice(0, 60); }
+    try { const r = liveFutRow(await adapters.naver.quote(sym)); if (r) { futs[k] = r; continue; } err = "naver: 값 없음"; } catch (e) { err = srcMsg("naver", e); }
     const alt = LIVE_FUTS_ALT[k];
     if (alt && adapters.yahoo && typeof adapters.yahoo.quote === "function") {
       requests++;
-      try { const r = liveFutRow(await adapters.yahoo.quote(alt)); if (r) { futs[k] = Object.assign(r, { src: "yahoo" }); (futs.fallback = futs.fallback || {})[k] = "naver: " + err; continue; } err += " · yahoo: 값 없음"; } catch (e) { err += " · " + String((e && e.message) || e).slice(0, 60); }
+      try { const r = liveFutRow(await adapters.yahoo.quote(alt)); if (r) { futs[k] = Object.assign(r, { src: "yahoo" }); (futs.fallback = futs.fallback || {})[k] = err; continue; } err += " · yahoo: 값 없음"; } catch (e) { err += " · " + srcMsg("yahoo", e); }
     }
     futs.errors.push(k + ": " + err);
   }

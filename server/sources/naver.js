@@ -99,12 +99,16 @@ export function urlFor(sym) {
   }
 }
 
-export async function quote(symbol, { fetchImpl = fetch, timeoutMs = 10000 } = {}) {
+export async function quote(symbol, { fetchImpl = fetch, timeoutMs = 10000, now = new Date() } = {}) {
   if (/-USD$|-KRW$/.test(symbol)) throw new Error("naver: 가상자산 미지원 " + symbol);
   let sym = ALIASES[symbol] || symbol;
   if (!sym.includes(":")) sym = "stock:" + sym;
   if (sym.startsWith("stock:")) sym = "stock:" + (await resolveStock(sym.slice(6), { fetchImpl, timeoutMs }));
-  return parseNaver(await getJson(urlFor(sym), fetchImpl, timeoutMs));
+  const json = await getJson(urlFor(sym), fetchImpl, timeoutMs);
+  // 236 실측(2026-12-20 Actions): 분기 만기(12-18) 뒤에도 NQcv1·EScv1·RTYcv1 이 만기 지난 12월물(expiredAt 12-18 · 전일 대비 빈칸)을 그대로 줌
+  //  → 만기 지난 월물은 값이 있어도 「지난 값」이라 쓰지 않고 실패로 넘겨 예비 원천(야후 · 다음 월물로 넘어감)이 받게 한다
+  if (sym.startsWith("futures:") && json && json.expiredAt && Date.parse(json.expiredAt) < now.getTime()) throw new Error("naver: 만기 지난 월물 " + (json.month || json.expiredAt));
+  return parseNaver(json);
 }
 
 export default { name: "naver", quote };
