@@ -50,6 +50,9 @@ jobs:
             git add auto/observe/track-lead4.json 2>/dev/null || true  # 9.29-193 ④ 칸 대장주 수익률 추적 · 따로 add
             git add auto/observe/track-ob3.json 2>/dev/null || true  # 9.29-194 호가 확인 3번(15:00·15:05 수시 · 15:20 판정 회차 · 날짜별) · 따로 add
             git add auto/observe/main3-shadow.json 2>/dev/null || true  # 209 R3 합산 메인 · R1~R5·칸 혼자·검색기 기존 날짜별 그림자 채점 · 따로 add
+            git add auto/observe/cand10-log.json 2>/dev/null || true  # 234-4 주도주 후보 10(검증 전) 15:20 기록(하루 1번 · 60거래일) · 따로 add
+            git add auto/observe/items-news.json 2>/dev/null || true  # 234-6 게이트 r1 항목 재료용 뉴스(같은 날 30분 · 검색기 캐시와 따로) · 따로 add
+            git add auto/observe/items-log.json 2>/dev/null || true  # 234-6 종목 항목(모멘텀·재료·수급) + D칸 안1·안2 순서·★ 15:20 기록(하루 1번 · 60거래일) · 따로 add
             if git diff --cached --quiet; then echo "바뀐 것 없음"; return 1; fi
             git commit -q -m "검색기 $(TZ=Asia/Seoul date +%F) ${IN_SLOT:-$(TZ=Asia/Seoul date +%H:%M)}"
           }
