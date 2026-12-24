@@ -1,14 +1,12 @@
 # 9.29-177 검색기(주도주 후보) — 평일 15:20(정규장 종배) · 19:30(NXT 종배) KST · 결과 auto/picks.json + auto/observe/picks-log.json
 # 원본 = 앱 저장소 eden/picker.yml → scripts/sync-eden-market.sh 가 eden-market/.github/workflows/picker.yml 로 복사
-# GitHub 예약은 늦을 수 있음(실측 3~10시간) → 회사 PC 깨우기(E:\에덴_cockpit\도구\깨우기\dispatch.ps1)가 15:20·19:30 에 이 작업을 직접 부름(picker 칸) · 예약은 대비용
+# 242: GitHub 예약 없음(실측 3~10시간 늦게 와서 정식 결과를 덮음) — 부르는 곳 = 클라우드 정시 깨우기(scripts/keeper.mjs JOBS · 수시 5분 · 15:20 · 19:30) · 집 PC 깨우기는 예비
+#   늦게 온 회차가 그날 정식 결과를 덮지 않게 스크립트(shared/picker.js latePick)도 막음
 # 늦게 돌아 자정을 넘기면 스크립트가 「시세 날짜 ≠ 실행 날」로 저장 안 함
 # 주말·휴장은 스크립트가 건너뜀. 자동 주문 0 · 키·토큰 0(네이버 공개 주소만 · 저장소 쓰기는 GITHUB_TOKEN)
 name: picker
 run-name: "picker ${{ inputs.slot || github.event.schedule }}"  # 235 클라우드 정시 깨우기 중복 확인용
 on:
-  schedule:
-    - cron: "20 6 * * 1-5"    # 15:20 KST
-    - cron: "30 10 * * 1-5"   # 19:30 KST
   workflow_dispatch:
     inputs:
       slot:

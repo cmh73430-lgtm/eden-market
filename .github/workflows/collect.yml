@@ -1,23 +1,13 @@
-# 평일 아침(07:05·08:05 KST)에 미국 지표·미국 대응주·코스피200 야간선물, 오후(16:20 KST)에 코스피·코스닥 마감·수급을 모아
-# 이 저장소 main 브랜치의 auto/<날짜>.json 에 저장한다. Eden Cockpit 앱이 열쇠 없이 raw.githubusercontent.com 으로 읽는다.
-# 주말·휴장일(data/holidays.json)은 스스로 건너뛴다. cron 은 UTC (KST -9시간). GitHub 예약 실행은 늦을 수 있다(10/28~ 실측 3~10시간 · 9.29-158 칸 고정).
-# 9.29-158: 아래 cron 글자를 바꾸면 server/slot.js SLOTS 도 같이 바꿀 것(test/cockpit158 이 대조 · 표에 없는 칸은 건너뜀)
+# 아침(미국 지표·미국 대응주·코스피200 야간선물)·장중·오후 4시 기준·마감(코스피·코스닥·수급)·애프터·프리·야간 지표를 모아
+# 이 저장소 main 브랜치의 auto/<날짜>.json 등에 저장한다. Eden Cockpit 앱이 열쇠 없이 raw.githubusercontent.com 으로 읽는다.
+# 주말·휴장일(data/holidays.json)은 스스로 건너뛴다. cron 글자는 UTC (KST -9시간).
+# 242: GitHub 예약 없음(실측 3~10시간 늦게 와서 제때 값을 덮고 대기 자리를 빼앗음) — 부르는 곳 = 클라우드 정시 깨우기 하나(scripts/keeper.mjs JOBS) · 집 PC 깨우기는 빠진 칸만 부르는 예비
+#   고정 칸은 cron 입력으로 옴(예 "32 0 * * 1-5" = 09:32 장중 · "20 11 * * 1-5" = 20:20 마감 확정, 23:00·02:00 보충) · 5분 칸은 when 입력(live = "*/5 0-6 * * 1-5" · afterlive · prelive · night)
+# 9.29-158: 고정 칸의 종류·날짜·허용 창 = server/slot.js SLOTS (JOBS 와 같은 글자 · test/owner242 가 대조 · 표에 없는 칸은 건너뜀)
 name: collect
 # 235 실행 이름 = 「collect + 종류」 — 클라우드 정시 깨우기(scripts/keeper.mjs)가 집 PC 깨우기와 같은 실행을 두 번 부르지 않게 이름으로 확인
 run-name: "collect ${{ inputs.when || inputs.cron || github.event.schedule }}"
 on:
-  schedule:
-    - cron: "35 21 * * 0-4"   # 06:35 KST 월~금 (GitHub 예약은 10~20분 늦게 시작돼서 7시 전후에 받도록 한 번 더)
-    - cron: "5 22 * * 0-4"   # 07:05 KST 월~금
-    - cron: "5 23 * * 0-4"   # 08:05 KST 월~금
-    - cron: "32 0 * * 1-5"   # 09:32 KST 월~금 장중 run 1회 (날짜 파일 intraday · 아침 브리핑 ② 공시 한 번 더) — 9.29-109 원장 [2298]: 재판정 5분마다는 아래 live(5분) 실행 안에서 같이 받음 · 30분 예약(10:02~14:32) 정리
-    - cron: "*/5 0-6 * * 1-5" # 09:00~15:40 KST 5분마다 — 장중 실시간 주도 테마 (--when=live → auto/live.json 만, 09:05~15:40 밖이면 스크립트가 건너뜀)
-    - cron: "0 7 * * 1-5"    # 16:00 KST 월~금 「오후 4시 기준」 묶음 (--when=close1600 · 미국 선물 4종·코스피200 선물·환율·WTI·비트코인 → 날짜 파일 장마감_1600 · 9.29-87 원장 [1666])
-    - cron: "20 7 * * 1-5"   # 16:20 KST 월~금
-    - cron: "45 10 * * 1-5"  # 19:45 KST 월~금 (종목별 외국인·기관 수급이 네이버에 올라온 뒤 주도 테마 확정 — 18:53 에는 아직 없었고 20:19 에 있었음, 2026-09-30 확인)
-    - cron: "20 11 * * 1-5"  # 20:20 KST 월~금 (19:45 에도 수급이 비었을 때 대비한 한 번 더)
-    - cron: "7-52/5 23 * * 0-4" # 207 프리장 예비(08:07~08:52 KST 월~금 · 주 길 = 집 PC 깨우기 prelive) · server/slot.js SLOTS 에 같은 글자(when=prelive · live:true) 가 있어야 돎(없으면 「모르는 예약 칸」으로 저장 0) · 08:55 뒤 늦게 오면 수집기가 건너뜀
-    - cron: "*/5 7-22 * * 1-5" # 228 야간 지표 5분마다(16:00~07:55 KST · --when=night → auto/night.json 만 · 15:45~07:55 밖이면 수집기가 건너뜀 · 금요일 밤~토요일 새벽 미국장 포함)
   workflow_dispatch:
     inputs:
       when:

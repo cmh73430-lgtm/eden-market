@@ -608,3 +608,14 @@ export function shadowWeakLast(xs) {
   const marked = xs.map((t) => ({ ...t, weak: isWeak(t) }));
   return [...marked.filter((t) => !t.weak), ...marked.filter((t) => t.weak)];
 }
+// 242 늦게 온 검색기 회차 막기 — 12-17 22:14 · 12-18 21:54 에 몇 시간 늦은 예약이 「수시」로 돌아 그날 정식 결과(15:20·19:30)가 든 picks.json 을 덮었다(기록 실측).
+//  rows = picks-log.json 줄(정식 회차만 쌓임) · 돌려주는 값 = 건너뛸 이유(글) 또는 null(그대로 돎) · 그날 정식 줄이 하나도 없으면 막지 않음(빈칸보다 나음)
+export const PICK_WIN = { "15:20": ["15:10", "15:40"], "19:30": ["19:20", "20:05"] }, PICK_LIVE_END = "15:05";
+export function latePick({ slot, hm, date, rows } = {}) {
+  const t = String(slot || ""), have = Object.keys(PICK_WIN).filter((s) => (Array.isArray(rows) ? rows : []).some((r) => r && r.date === date && r.slot === s));
+  if (!have.length) return null;
+  if (t.startsWith("수시")) return hm > PICK_LIVE_END ? `${date} 늦게 온 수시 회차(${hm}) — 그날 정식 결과(${have.join("·")}) 있음` : null;
+  const w = PICK_WIN[t]; if (!w || (hm >= w[0] && hm <= w[1])) return null;
+  // 같은 이름 줄이 있거나, 15:20 이 늦게 왔는데 더 뒤 회차(19:30) 결과가 이미 있으면 덮지 않음
+  return have.some((s) => s >= t) ? `${date} 늦게 온 ${t} 회차(${hm} · 창 ${w[0]}~${w[1]} 밖) — 그날 정식 결과(${have.join("·")}) 있음` : null;
+}

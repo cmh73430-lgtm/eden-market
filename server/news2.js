@@ -1,7 +1,7 @@
 // 주도 테마 「왜 강한지」 뉴스 v2 — 9.29-84 원장 [1597] 「강한 근거만」 · [1581] 「검증된 뉴스 3개 이상」 · 연구 R3 보고 §3 점수제 v2(probe/score.py) 를 수집기로 이식
 // 기존 live.themes[].news(대장주 피드 제목 매칭 2건)는 그대로 두고, 같은 테마 줄에 news2 블록을 더한다. 순수 함수 + 요청 함수 주입(get/getText/post). 실패는 조용히 폴백(errors 기록).
 //
-//  후보: 대장주·2등주 종목뉴스(현행과 같은 주소 → memoGet 이면 추가 요청 0 · body 포함) + 네이버 증권 뉴스 검색 API(날짜 필터 · 테마 핵심어 1회 + 대장주명 1회)
+//  후보: 대장주·2등주 종목뉴스(현행과 같은 주소 → memoGet 이면 추가 요청 0 · body 포함) + 뉴스 검색(테마 핵심어 1회 + 대장주명 1회 · 242: 구글 뉴스 RSS 최근 24시간 → 안 되면 네이버 증권 뉴스 검색 API)
 //      + 공시: DART todayRSS(키 없음) · KIND 당일 공시(POST) — run 마다 1회씩 공유 · 키가 필요한 DART OpenAPI 는 안 쓴다
 //  점수(제목 기준): 종목명 제목 +2 / body 에만 +1 · 테마 핵심어 +1 · 업종어(79업종 별칭) 또는 테마 설명 빈출어 +1 · 인과어 +1 · 테마 종목 2개↑ +1 · 공시·계약 낱말 +1(근거어 있을 때만)
 //      시간창 밖(오늘 장전 08:00 이전 · 전일 15:30 이전) = 최대 1점 · 종목명·테마어·업종어 전부 0 = 최대 1점(오탐 보정)
@@ -9,7 +9,7 @@
 //  표시: 검증(묶음+사업 공시) ≥ 3 → 「검증 뉴스 N건」 + 목록(출처·시각·링크) · 미만 → 「검증 뉴스 N개 · 이유 확인 중」 · 검증 묶음에 테마어 든 기사 0 → 「테마명 불일치 — 주요 종목 이유: …」(업종어 · 없으면 「종목명 · 핵심 20자…」 [1602]) · 거래소 강세 신호 공시는 건수 밖 「⚡강세 신호」 1줄 ([1600])
 //  비용: 테마 3개 × 검색 2 + DART 1 + KIND 1 = 8회/run (+ 첫 run 업종 2×3 + 업종표 1 = 7 · 하루 캐시) · 하루 상한 NEWS2_DAILY_MAX 넘으면 검색·공시 생략(종목뉴스 채점만)
 export const NEWS2_V = 1;
-export const NEWS2_DAILY_MAX = 900;   // 하루 추가 요청 상한 (5분 run 약 80회 × 8 = 640 + 캐시 7 → 여유 포함 900). 넘으면 네이버 검색·DART·KIND 를 안 부른다
+export const NEWS2_DAILY_MAX = 900;   // 하루 추가 요청 상한 (5분 run 약 80회 × 8 = 640 + 캐시 7 → 여유 포함 900). 넘으면 뉴스 검색·DART·KIND 를 안 부른다
 export const NEWS2_VERIFY_MIN = 3, NEWS2_SHOW = 3, NEWS2_SEARCH_PAGE = 30, NEWS2_FEED_PAGE = 15;
 export const NEWS2_WINDOW_START = "08:00"; // 오늘 기사 시작(장전 뉴스 포함) · 전날은 15:30 뒤만
 export const CAUSAL = ["강세", "급등", "상한가", "수혜", "날았다", "훨훨", "불붙", "들썩", "폭등", "줄상승", "동반 상승", "뭉칫돈", "견인", "훈풍", "급등주", "랠리", "몰린다", "흔든다", "리밸런싱", "신고가", "질주", "껑충", "치솟", "강세장"];
@@ -60,6 +60,21 @@ export function searchArticles(json) {
   return items.filter((x) => x && (x.title || x.titleFull)).map((x) => ({ t: unent(x.titleFull || x.title).trim(), b: unent(x.body || "").trim(), dt: String(x.datetime || ""), of: x.officeName || null, url: x.officeId && x.articleId ? "https://n.news.naver.com/mnews/article/" + x.officeId + "/" + x.articleId : null, src: "검색" }));
 }
 export const searchUrl = (query, ymd, page = NEWS2_SEARCH_PAGE) => "https://stock.naver.com/api/domestic/news/search?query=" + encodeURIComponent(query) + "&page=1&pageSize=" + page + "&startDate=" + ymd + "&endDate=" + ymd;
+// 242 뉴스 검색 새 원천: 구글 뉴스 RSS(열쇠 없음 · 최근 24시간) — 네이버 뉴스 검색 주소가 2026-11-19 부터 404(위 searchUrl 은 예비로만 한 번)
+export const gnewsUrl = (q) => "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:1d") + "&hl=ko&gl=KR&ceid=KR:ko";
+export function gnewsArticles(xml) {
+  const out = [];
+  for (const m of String(xml || "").matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const g = (tag) => { const r = m[1].match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">")); return r ? unent(r[1].replace(/<!\[CDATA\[|\]\]>/g, "")).trim() : ""; };
+    let t = g("title"), of = g("source") || null;
+    if (of && t.endsWith(" - " + of)) t = t.slice(0, -(of.length + 3)).trim(); // 제목 끝 「 - 매체」 떼기
+    else if (!of) { const k = t.lastIndexOf(" - "); if (k > 0) { of = t.slice(k + 3).trim() || null; t = t.slice(0, k).trim(); } }
+    if (!t) continue;
+    const pub = Date.parse(g("pubDate")), link = g("link");
+    out.push({ t, b: "", dt: Number.isFinite(pub) ? new Date(pub + 9 * 3600e3).toISOString().replace(/[-T:]/g, "").slice(0, 12) : "", of, url: /^https?:\/\//.test(link) ? link : null, src: "검색" });
+  }
+  return out;
+}
 export const feedUrl = (code) => "https://m.stock.naver.com/api/news/stock/" + code + "?pageSize=" + NEWS2_FEED_PAGE; // 현행 fetchNews(words 있을 때)와 같은 주소 → memoGet 이면 추가 요청 0
 export const integrationUrl = (code) => "https://m.stock.naver.com/api/stock/" + code + "/integration";
 export const INDUSTRY_LIST_URL = "https://m.stock.naver.com/api/stocks/industry?page=1&pageSize=100";
@@ -213,6 +228,19 @@ export async function fetchNews2({ get, getText = null, post = null, theme, deta
   /* 238 같은 고장 반복 0: 검색 주소가 404(주소 없어짐)면 그 회차의 남은 검색(테마마다 2번)을 부르지 않고 한 줄만 남김 — 2026-11-19 부터 매 회차 6번씩 404 · 다음 회차에 한 번 다시 시도(복구되면 저절로 다시 씀) */
   for (const q of [q1, q2].filter(Boolean)) {
     if (shared.searchDead) break;
+    /* 242 구글 먼저 → 실패하면 그 회차는 네이버로(살아나면 저절로 다시 씀) → 둘 다 실패면 그 회차 검색 멈춤 + 「뉴스 검색 안 됨」 한 줄(화면·점검이 이 글을 봄) · 0건은 고장 아님 */
+    if (getText) {
+      if (!canSpend()) { errors.push("하루 상한 — 검색 " + q + " 생략"); continue; }
+      if (!shared.gnewsDead) {
+        const g = await spend(async () => { const x = await getText(gnewsUrl(q)); if (!/<rss[\s>]/i.test(String(x))) throw new Error("RSS 아님"); return gnewsArticles(x); }, "구글");
+        if (g) { articles.push(...g); continue; }
+        shared.gnewsDead = errors.pop();
+      }
+      const n1 = errors.length, j = await spend(() => get(searchUrl(q, day8)), "네이버"); // 빈 값(null)은 오류 줄이 안 늘어남 → 개수를 견줘 네이버 것만 꺼냄
+      if (j) { articles.push(...searchArticles(j)); continue; }
+      shared.searchDead = true; errors.push("뉴스 검색 안 됨: " + shared.gnewsDead + " · " + (errors.length > n1 ? errors.pop() : "네이버: 빈 값"));
+      break;
+    }
     const n0 = errors.length, j = await spend(() => get(searchUrl(q, day8)), "검색 " + q);
     if (j) { articles.push(...searchArticles(j)); continue; }
     if (errors.length > n0 && /HTTP 404/.test(errors[errors.length - 1])) { shared.searchDead = true; errors[errors.length - 1] = "검색 원천 404(네이버 뉴스 검색 주소 바뀜) — 이번 회차 검색 생략"; }

@@ -6,7 +6,7 @@
 import { kstDate, kstTime, addDays, nextBusinessDays, isUsDst } from "../shared/calendar.js";
 import { watchDone } from "./watch.js"; /* 221 9차 close.full 판정(같은 함수) */
 
-// 칸 표 (cron 은 UTC · eden/collect.yml 과 글자 그대로 같아야 함 — test/cockpit158 이 대조)
+// 칸 표 (cron 은 UTC · 고정 칸은 부르는 표 scripts/keeper.mjs JOBS 의 inputs.cron 과 글자 그대로 같아야 함 — test/cockpit158·owner242 가 대조 · 242: GitHub 예약은 없앰)
 //  at = 예정 KST 시각 · lateAt = 이 시각 뒤 받으면 「늦게 받음」(late) 표시 · until = 이 시각 뒤면 건너뜀(next = 다음 거래일의 그 시각)
 export const SLOTS = [
   { cron: "35 21 * * 0-4", name: "아침 06:35", when: "morning", at: "06:35", lateAt: "09:00", until: "15:30" },

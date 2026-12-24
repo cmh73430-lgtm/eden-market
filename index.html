@@ -254,6 +254,7 @@ html.op-lock,html.op-lock body{overflow:hidden}
 .op-badge{font-size:12px;background:#eaf1fc;color:#244f94;border-radius:99px;padding:2px 9px}
 .op-slb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px} .op-slt{font-size:13px;font-weight:700;margin-right:2px} .op-sb{font:inherit;font-size:13px;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer} .op-sb.on{background:#244f94;color:#fff;border-color:#244f94} .op-row .op-tg{max-width:100%;overflow-wrap:anywhere} .op-row .op-tg.nw{background:#fff4d6;color:#7a5a00}
 .op-note{font-size:12px;color:var(--muted);margin-top:4px}
+.n2down{color:var(--a);font-weight:700;overflow-wrap:anywhere}
 
 .links { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
 .links .lk { font-size: 13px; padding: 2px 8px; }
@@ -1518,6 +1519,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
   <!-- 228-4 메인 최우선(디렉터 「맨 위에 뜨는 메인이 최우선」): 머리 바로 아래 · 바로가기 버튼은 메인 아래 · 226 한 화면 요약: 오늘 결론 한 줄 · 핵심 숫자 카드 · 거래대금/상승률 상위 · 야간 지표 (표시만 · 자료 = live.json 그대로 · 판정·채점 무변) -->
   <section class="onepg" id="onePage" aria-label="한눈에 보기" hidden>
     <div class="op-alert" id="opAlert" role="alert" hidden></div> <!-- 228 핵심 경고 빨간 띠 한 줄(동시만기 · 야간선물 -1%↓ · 환율·유가 동반 · 지표 멈춤) -->
+    <div class="op-note n2down" id="news2Down" role="status" hidden></div> <!-- 242 뉴스 검색 고장 한 줄(고장일 때만) -->
     <div class="op-card op-top3" id="opTop3"></div> <!-- 234-8 주도테마 TOP3 = A칸 위 3 테마·A 순서 + B·C·D 합의 배지 · 맨 위 주도주 후보 10 한 줄 · 기존 대금 합 TOP3(live.json top3 / live-after.json top3) = 「자세히」 -->
     <div class="op-hero" id="opHero" data-go="verdict" tabindex="0" role="button"></div>
     <div class="op-card op-blue op-tbd op-ess" id="opNight"></div> <!-- 228-4 필수 지표 판(메인 · TOP3 아래 · 버튼 4개 시간대 순서 · 칸 누르면 상세) -->
@@ -4704,7 +4706,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-203";
+  const APP_VER = "9.29-242";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -6002,7 +6004,8 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const kq = (() => { try { const x = JSON.parse(a["intra.kospiLv"] || "null"); return Array.isArray(x) ? idxQuote(x[0], x[1]) : null; } catch (e) { return null; } })(); // 「코스피 6,941.39 ▼62.35 (-0.89%)」 (9.29-87 원장 [1656]) · 수준값 없으면 등락률만 · 늘 2자리(idxQuote · 9.29-96 꼬리 방어)
     /* 9.29-144 원장 [집2584][집2585] 쉬운 말 · 종합 낱말(「→ 그대로」) 0 · 항목마다 「좋음/나쁨/중립」(5분 전 회차 대비 · flowMark) — 판정(shared/rules.js INTRA · r.intraday)·규칙 값 무변 · 글만 */
     const { L, fmk, fms } = intraCmp(a); /* 9.29-153 주식·프로그램 = 원천 같을 때만 비교 · 선물 = 늘 네이버 · 9.29-154 점검표와 같은 함수 */
-    const vals = a["intra.at"] ? `🤖 ${esc(a["intra.at"])} · 코스피 ${kq ? esc(kq) : esc(n(a["intra.kospi"])) + "%"} · 외국인 선물(순매수) ${esc(n(a["intra.fut"]))}억${fmk(a["intra.fut"], "f", FLOW_STEP.f)} · 외국인 주식 ${esc(n(a["intra.spotF"]))}억${fms(a["intra.spotF"], "sf", FLOW_STEP.s)} · 기관 주식 ${esc(n(a["intra.spotI"]))}억${fms(a["intra.spotI"], "si", FLOW_STEP.s)}${a["intra.prog"] !== undefined && a["intra.prog"] !== "" ? ` · 프로그램(순매수) ${esc(n(a["intra.prog"]))}억${fms(a["intra.prog"], "pg", FLOW_STEP.pg)}` : ""}` : "🤖 평일 장중 5분마다 자동으로 확인해요 (GitHub가 늦을 수 있음)";
+    const late = a["intra.at"] && a["intra.lateAt"] === a["intra.at"] ? " · 늦게 받음" : ""; /* 242 예약이 늦어 창 밖에 받은 회차(날짜 파일 slot.late) — 5분 실시간 값이 덮으면 시각이 달라져 사라짐 */
+    const vals = a["intra.at"] ? `🤖 ${esc(a["intra.at"])}${late} · 코스피 ${kq ? esc(kq) : esc(n(a["intra.kospi"])) + "%"} · 외국인 선물(순매수) ${esc(n(a["intra.fut"]))}억${fmk(a["intra.fut"], "f", FLOW_STEP.f)} · 외국인 주식 ${esc(n(a["intra.spotF"]))}억${fms(a["intra.spotF"], "sf", FLOW_STEP.s)} · 기관 주식 ${esc(n(a["intra.spotI"]))}억${fms(a["intra.spotI"], "si", FLOW_STEP.s)}${a["intra.prog"] !== undefined && a["intra.prog"] !== "" ? ` · 프로그램(순매수) ${esc(n(a["intra.prog"]))}억${fms(a["intra.prog"], "pg", FLOW_STEP.pg)}` : ""}` : "🤖 평일 장중 5분마다 자동으로 확인해요 (GitHub가 늦을 수 있음)";
     /* 9.29-112 원장 [집2368] 쉽게: ① 결론 한 줄 ② 「이 기능은?」 ③ 지표 3줄 표(이름 | 지금 | 기준 | 넘음/안 넘음) ④ 회차 기록·규칙 원문·미검증 안내 = 「자세히」(#intraMore) — 판정은 r.intraday(shared/rules.js) 그대로 · 9.29-150 [집2614] 선물 단위 = 억원(다음 금융 금액(억원)과 20분 차이로 같음 실측 · FUT_LAG) */
     const num = (v) => (v === null || v === undefined || v === "" || !isFinite(Number(v)) ? null : Number(v)), eo = (v, u) => (v === null ? "—" : n(v) + u);
     const pf = num(a["intra.fut"]), psf = num(a["intra.spotF"]), psi = num(a["intra.spotI"]), pp = num((S.signals || {}).prog), sp = psf === null && psi === null ? null : (psf || 0) + (psi || 0);
@@ -8300,7 +8303,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const itdOld = !!(itd && itd.at && st.auto["intra.at"] && itd.at < st.auto["intra.at"]); /* 9.29-153 프로그램 칸도 같은 규칙: 이른 값(날짜 파일 · 네이버)으로 안 되돌림 */
     if (itd && itd.at && !(st.auto["intra.at"] && itd.at < st.auto["intra.at"])) { // 9.29-109: 더 늦은 값(live 5분)이 이미 있으면 이른 값으로 안 되돌림
       const sa = (k, v) => { v = v === undefined || v === null ? "" : String(v); if (st.auto[k] !== v) { st.auto[k] = v; changed.push(["auto." + k, itd.ts]); } };
-      sa("intra.at", itd.at); sa("intra.src", itd.src === "all" ? "all" : "naver"); sa("intra.prog", itd.program && itd.program.total); sa("intra.fut", itd.fut && itd.fut.foreign); sa("intra.spotF", itd.spot && itd.spot.foreign); sa("intra.spotI", itd.spot && itd.spot.institution); sa("intra.kospi", itd.kospi);
+      sa("intra.at", itd.at); sa("intra.lateAt", itd.slot && itd.slot.late ? itd.at : ""); sa("intra.src", itd.src === "all" ? "all" : "naver"); sa("intra.prog", itd.program && itd.program.total); sa("intra.fut", itd.fut && itd.fut.foreign); sa("intra.spotF", itd.spot && itd.spot.foreign); sa("intra.spotI", itd.spot && itd.spot.institution); sa("intra.kospi", itd.kospi);
       sa("intra.list", JSON.stringify([...(Array.isArray(itd.list) ? itd.list : []), itd].filter((x) => x && x.at).map((x) => ({ at: x.at, f: x.fut ? x.fut.foreign : null, sf: x.spot ? x.spot.foreign : null, si: x.spot ? x.spot.institution : null, pg: x.program && typeof x.program.total === "number" ? x.program.total : null, ...(x.src === "all" ? { src: "all" } : {}), ...(x.futAt && x.futAt !== x.at ? { fa: x.futAt } : {}) })).filter((x, i, A) => A.findIndex((y) => y.at === x.at) === i))); // 9.29-108 원장 [2273] 회차별
       sa("intra.kospiLv", itd.kospiLv && typeof itd.kospiLv.close === "number" && typeof itd.kospiLv.prev === "number" ? JSON.stringify([itd.kospiLv.close, itd.kospiLv.prev]) : ""); // 장중 지수·전일 종가 → 「코스피 6,941.39 ▼62.35 (-0.89%)」 (9.29-87 원장 [1656])
     }
@@ -9037,7 +9040,11 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     if (LIVE && LIVE.date === kstDate() && isBusinessDay(kstDate(), CAL.holidays) && kstHM() >= "09:15" && kstHM() <= "15:40" && fresh228(LIVE.ts, true).c === "st") w.push("장중 값 멈춤");
     el.hidden = !w.length; el.textContent = w.length ? "⚠ " + [...new Set(w)].join(" · ") : "";
   }
-  function paint228() { const r = window.__opFut || null; try { paintTop3(); } catch (e) {} try { paintSum228(r); } catch (e) {} try { paintBoard228(r); } catch (e) {} try { paintAlert228(r); } catch (e) {} }
+  /* 242 뉴스 검색 고장 표시: 수집기가 남긴 오류 글(live.json news2.errors · 새 글 「뉴스 검색 안 됨: …」 · 옛 글 「검색 원천 404(…)」)이 있을 때만 한 줄 */
+  const NEWS2_DOWN = /^(뉴스 검색 안 됨|검색 원천 404)/;
+  function news2Down(L) { const er = L && L.news2 && L.news2.errors; return Array.isArray(er) && er.some((e) => NEWS2_DOWN.test(String(e))); }
+  function paintNews2Down() { const el = $("news2Down"); if (!el) return; el.hidden = !news2Down(LIVE); el.textContent = el.hidden ? "" : "뉴스 검색 안 됨 · 종목 뉴스와 공시만 표시"; }
+  function paint228() { const r = window.__opFut || null; try { paintNews2Down(); } catch (e) {} try { paintTop3(); } catch (e) {} try { paintSum228(r); } catch (e) {} try { paintBoard228(r); } catch (e) {} try { paintAlert228(r); } catch (e) {} }
   /* 227 상세 창 공통(종목·테마·지표): 머리 고정 · 아래 「닫기」 · 뒤 화면 잠금 · 뒤로가기 = 맨 위 창 닫기 · 창 위에 창 쌓기 가능 */
   var OPM = [], opSeq = 0, opSelf = 0;
   function opClose(o, byUi) { const i = OPM.indexOf(o); if (i < 0) return; OPM.splice(i, 1); o.m.remove(); if (!OPM.length) document.documentElement.classList.remove("op-lock"); if (byUi && history.state && history.state.opm === o.id) { opSelf++; try { history.back(); } catch (e) { opSelf--; } } }

@@ -349,6 +349,8 @@ const todayMorning = prev.json && prev.json.date === date ? prev.json.morning : 
 /* 9.29-158 ③ 아침 값 정직성: 미국장 마감(서머타임 05:00 · 아니면 06:00) 전에 받은 아침 = 「마감 전 값」(11/11~11/13 03:4x 실측) → 저장 안 함(--force 만) · 늦게 받은 아침(09:00 뒤)은 그 날 제때 아침이 있으면 덮지 않음 */
 if (when === "morning" && !has("force") && morningEarly(date, now)) { console.log(`${date} 아침: 미국장 마감(${usCloseKst(date)}) 전 ${kstDate(now)} ${kstTime(now).slice(0, 5)} — 마감 전 값이라 저장 안 함`); process.exit(0); }
 if (when === "morning" && slotMeta && slotMeta.late && onTimeBlock("morning", todayMorning, date)) { console.log(`${date} 아침: 제때 받은 값(${todayMorning.at}) 있음 — 늦게 받은 값(${slotMeta.ranAt})으로 덮지 않음`); process.exit(0); }
+/* 241: 장중 09:32 칸도 같은 규칙 — 정시 깨우기(keeper)가 09:32 에 이미 받았는데 GitHub 자체 예약이 몇 시간 늦게 같은 칸을 또 돌리면(12-21 15:08 · 337분 늦음) 09:32 값이 오후 값으로 바뀌었다 → 그 날 제때 받은 장중 칸이 있으면 늦은 값으로 덮지 않음 */
+if (when === "intraday" && slotMeta && slotMeta.late && prev.json && prev.json.date === date && onTimeBlock("intraday", prev.json.intraday, date)) { console.log(`${date} 장중: 제때 받은 ${slotMeta.name} 값(${prev.json.intraday.at}) 있음 — 늦게 온 같은 칸(${slotMeta.ranAt} · ${slotMeta.delayMin}분 늦음)으로 덮지 않음`); process.exit(0); }
 if (when === "close" && closeKeep(prev.json && prev.json.date === date ? prev.json.close : null, slotMeta, date)) { console.log(`${date} 마감: 제때 받은 값(${prev.json.close.at}) 있음 — 늦게 온 ${slotMeta.name} 칸(${slotMeta.ranDate} ${slotMeta.ranAt} · ${slotMeta.delayMin}분 늦음)으로 덮지 않음`); process.exit(0); } /* 221 검사1 P2 */
 // 지난 거래일 파일들(최근 먼저, 최대 n개): 코스피 거래대금 20일 평균(관망) · 테마 목록(지속일수 D) · 전일 수급(2일 연속). 빈 날이 5번 이어지면 그만 (첫 수집 2026-09-28 이전)
 async function loadHistory(from, n = 20) {

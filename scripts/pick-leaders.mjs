@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process"; /* 221 15:20 판 다시 받기(git) */
-import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf, themes1520Of, themeHitScore, shadowThemesOf, colHitOf, themeTruthOf, runAtOf } from "../shared/picker.js";
+import { pick, fillNext, orderbookOf, obMinOf, marketToday, regularizeBars, curveFrac, SHAPE_CURVE, rec1520Of, apply1520, PICK, parseThemeList, parseThemeDetail, themesToDetail, themeBoardOf, mergeMap, newsItemsOf, newsPick, indexFlowOf, scorecardOf, rankMove, themesRecOf, streakOf, themes1520Of, themeHitScore, shadowThemesOf, colHitOf, themeTruthOf, runAtOf, latePick } from "../shared/picker.js";
 import { PB, obLevelsOf, streakUp, prevValueOf, resistanceOf, alignedOf, kkiOf, finOf, pickB, bonusOf, ma60Of, lightOf, ob3Bucket, ob3Rec, ob3Put, ob3Of } from "../shared/picker-b.js"; // 9.29-193 검색기 B(내 조건) · 194 신호등·호가 3번
 import { TRACK, holOf, retFill, trackCodes, trackSummary, splitSum, cmpAB, ovKey, streakKey, relaxKey, bonusKey, roleKey, pruneRows, markSkip, backfillA, lockKey, lightKey, ob3Key } from "../shared/track.js"; // 9.29-193 수익률 추적(A·B·④ 대장)
 import { m3DaysOf, m3Merge, m3Sum, m3Log, m3Fill, m3Canon } from "../shared/main3.js"; // 209 R3 합산 메인 · R1~R5·칸 혼자·검색기 기존 매일 그림자 채점(순수 함수 · 요청 0)
@@ -43,6 +43,9 @@ async function get(url, { json = true, tries = 4 } = {}) {
 const hol = readJson("data/holidays.json", {}); const holSet = new Set(Object.values(hol).flat().map((h) => h && h.date));
 const dow = new Date(date + "T00:00:00Z").getUTCDay();
 if (!args.force && (dow === 0 || dow === 6 || holSet.has(date))) { console.log(`${date} 휴장·주말 — 건너뜀`); process.exit(0); }
+// 242 늦게 온 회차가 그날 정식 결과(15:20·19:30)를 덮지 않게 — 네이버 요청 전에 끝냄(--force·--date 는 예전대로 돎) · 판단 자료 = picks-log.json 만
+const lateWhy = args.force || args.date ? null : latePick({ slot, hm, date, rows: (readJson("auto/observe/picks-log.json") || {}).rows });
+if (lateWhy) { console.log(lateWhy + " → 덮지 않고 건너뜀"); process.exit(0); }
 
 let cfg = { themes: {}, index: [] }; try { cfg = JSON.parse(readFileSync(new URL("../config/picker-themes.json", import.meta.url), "utf8")); } catch (e) { errors.push("관심 테마 설정 못 읽음: " + (e.message || e)); } // 설정 = 이 스크립트 옆 config(eden-market 에도 같은 자리로 복사)
 const map0 = readJson("auto/observe/theme-map.json");
