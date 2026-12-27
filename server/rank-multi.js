@@ -48,6 +48,8 @@ export function rankNOf({ lists, map, at = null }) {
   const cnt = { v: V.length, u: U.length, s: S.length };
   /* 220 「기록 늘리기」: 거래대금 목록(위 50 · 계산에 쓴 그대로) [코드, 등락률, 거래대금(억)] · 상승률 목록(거른 뒤 · 받은 순) [코드, 등락률, 거래대금(억)] · 검색 목록(받은 순) [코드, 등락률] 저장 — 나중에 지난 기록으로 다른 규칙 시험용 · 고르는 계산 무변 · 상한 RANKN_RAW_MAX(원천 최대 = 두 시장 1쪽 100줄씩) */
   const r1 = (v) => (isN(v) ? Math.round(v * 10) / 10 : null), raw = { v: V.map((s) => [s.code, isN(s.rate) ? r2(s.rate) : null, r1(s.value)]), u: U.slice(0, RANKN_RAW_MAX).map((s) => [s.code, isN(s.rate) ? r2(s.rate) : null, r1(s.value)]), s: S.slice(0, RANKN_RAW_MAX).map((s) => [s.code, isN(s.rate) ? r2(s.rate) : null]) };
+  /* 245 원장 [4180] 이름표: 거래대금·상승률 목록 종목의 { c 코드, n 이름 } 한 번씩(검색 목록은 화면이 안 써서 뺌) — 옛 저장은 이름을 버려 화면이 「이름 못 받음」 · v·u·s 줄 모양과 고르는 계산은 그대로 · 이름을 못 받은 종목은 안 적음 · 옛 기록(이 칸 없음)도 그대로 읽힘 */
+  raw.nm = [...new Map([...V, ...U.slice(0, RANKN_RAW_MAX)].filter((s) => typeof s.name === "string" && s.name).map((s) => [s.code, s.name]))].map(([c, n]) => ({ c, n }));
   Object.assign(base, { raw });
   if (!V.length || !U.length || !S.length || !map || !Array.isArray(map.themes) || !map.themes.length) return Object.assign(base, { none: RANKN_NONE.empty, lists: cnt, n: 0, themesN: [] });
   const by = new Map(), mark = (k, xs) => { for (const s of xs) { const x = by.get(s.code) || { code: s.code, name: s.name, rate: null, value: null, l: "" }; if (!x.l.includes(k)) x.l += k; if (isN(s.rate)) x.rate = s.rate; if (isN(s.value) && (x.value === null || s.value > x.value)) x.value = s.value; if (!x.name && s.name) x.name = s.name; by.set(s.code, x); } };

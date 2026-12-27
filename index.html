@@ -253,6 +253,7 @@ html.op-lock,html.op-lock body{overflow:hidden}
 .op-tbd .night3{border:1px dashed var(--line);border-radius:8px;padding:4px 8px;margin-bottom:6px}
 .op-badge{font-size:12px;background:#eaf1fc;color:#244f94;border-radius:99px;padding:2px 9px}
 .op-slb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px} .op-slt{font-size:13px;font-weight:700;margin-right:2px} .op-sb{font:inherit;font-size:13px;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer} .op-sb.on{background:#244f94;color:#fff;border-color:#244f94} .op-row .op-tg{max-width:100%;overflow-wrap:anywhere} .op-row .op-tg.nw{background:#fff4d6;color:#7a5a00}
+.op-ses{margin-bottom:10px} .op-ses .s4r{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:2px 8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:13px} .op-ses .s4r>b{white-space:nowrap} .op-ses .s4r>span{min-width:0;overflow-wrap:anywhere;word-break:keep-all} .op-ses .s4i{display:block;padding:2px 0} .op-ses small{font-size:12px;color:var(--muted)} .op-ses .s4old{color:var(--a);font-weight:700} /* 244 */
 .op-note{font-size:12px;color:var(--muted);margin-top:4px}
 .n2down{color:var(--a);font-weight:700;overflow-wrap:anywhere}
 
@@ -1528,6 +1529,7 @@ header .tools { flex-direction: row; flex-wrap: wrap; align-items: center; justi
     <div class="op-card op-flowc" id="opFlow" data-dup="hide"></div>
     <div class="op-cards" id="opCards" data-dup="hide"></div>
     <div class="op-slb" id="opSlot234"></div> <!-- 234 시간대 판 단추(프리·정규·애프터) -->
+    <div class="op-card op-ses" id="opSes244"></div> <!-- 244 고른 시간대의 주도 테마·강한 테마·슈팅·급락 -->
     <div class="op-two"><div class="op-card op-yel" id="opVol"></div><div class="op-card op-pink" id="opRise"></div></div>
     <div class="op-card op-cal" id="opCal"></div>
   </section>
@@ -4706,7 +4708,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-242";
+  const APP_VER = "9.29-243";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -8604,6 +8606,66 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   }
   function slotHtml234(S) { return `<span class="op-slt">시간대 판</span>` + ["pre", "reg", "after"].map((k) => `<button type="button" class="op-sb${S.k === k ? " on" : ""}" data-rk="${k}" aria-pressed="${S.k === k}">${SL234[k]}</button>`).join("") + (S.auto ? "" : '<button type="button" class="op-sb" data-rk="">지금 시각 판으로</button>'); }
   /* 234 끝 */
+  /* 244 디렉터 「메인 각 시간대별로 그 해당 내용 보여줘」: 시간대 판 단추 바로 아래 = 고른 시간대의 주도 테마·강한 테마·슈팅·급락 · 표시만(새 요청 0 · 받은 파일 값 그대로)
+     프리 = prepost.json pre NXT(주도 테마 칸은 수집에 없음 → 「아직 없음」) · 정규 = live.json(주도 = themes · 강한 = rankN.themesN · 슈팅·급락 = 거래대금 위 50 + 상승률 목록) · 애프터 = live-after.json(프리·애프터 페이지 ⑩ 과 같은 값)
+     고른 판의 날짜(sel234 day)와 자료 날짜가 다르면 안 보임 = 다른 날·다른 시간대 값을 대신 쓰지 않음 */
+  const SES244 = { pre: { open: ["08:00", "08:55"], end: "08:50", from: "08:05", mk: "NXT", base: "전일 종가 대비" }, reg: { open: ["09:00", "15:45"], end: "15:20", from: "09:00", mk: "네이버", base: "전일 종가 대비" }, after: { open: ["15:40", "20:10"], end: "19:50", from: "16:00", mk: "거래소", base: "15:30 종가 대비" } };
+  /* 이름표 = 앱이 이미 받은 자료(성적표·검색기·프리/애프터 등)에 코드·이름이 같이 있는 것만 · 자료마다 한 번만 훑음 · 새 요청 0 */
+  const NMS244 = new WeakMap();
+  function nmOf244(code, roots) {
+    for (const o of roots || []) {
+      if (!o || typeof o !== "object") continue;
+      if (!NMS244.has(o)) { const m = new Map(), re = /^[0-9A-Z]{6}$/, put = (c, x) => { const nm = typeof x.name === "string" ? x.name : typeof x.n === "string" ? x.n : ""; if (re.test(c) && nm && nm !== c && !m.has(c)) m.set(c, nm); }, go = (x, d) => { if (!x || d > 10 || typeof x !== "object") return; if (Array.isArray(x)) { x.forEach((y) => go(y, d + 1)); return; } put(String(x.code || x.c || ""), x); for (const q in x) { const y = x[q]; if (!y || typeof y !== "object") continue; if (!Array.isArray(y)) put(q, y); go(y, d + 1); } }; go(o, 0); NMS244.set(o, m); }
+      const g = NMS244.get(o).get(code); if (g) return g;
+    }
+    return "";
+  }
+  /* 주도 테마에 이미 있는 테마(같이 묶은 이름 포함)는 강한 테마에서 뺌 = 한 테마 두 값 0 */
+  function dup244(lead, strong) { const s = new Set((lead || []).flatMap((t) => [t.name, ...(Array.isArray(t.alias) ? t.alias : [])])); return (strong || []).filter((t) => !(t && s.has(t.name))); }
+  const min244 = (t) => (/^\d\d:\d\d/.test(String(t || "")) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null), lag244 = (at, was) => { const a = min244(at), b = min244(was); return a === null || b === null ? 0 : a - b; };
+  function ses244(k, day, src) {
+    const n = (x) => typeof x === "number" && isFinite(x), mv = (xs) => (xs || []).map((x) => ({ code: x.code || x.c, name: x.name || x.n || x.code || x.c, pct: x.pct })).filter((x) => x.code && n(x.pct)).slice(0, 5), th = (xs) => (xs || []).filter((t) => t && t.name).slice(0, 3);
+    if (k === "after") {
+      const A = src.after; if (!A || A.date !== day || !Array.isArray(A.lead)) return null;
+      const sc = !!A.scanAt && !A.skip; /* 강한 테마·슈팅·급락은 15분마다 훑음 → 아직 안 훑었으면 「없음」이 아니라 「아직 없음」 */
+      return { date: A.date, at: A.at, ts: A.ts, lead: th(A.lead).map((t) => ({ name: t.name, st: t.n ? t.state : "wait", pct: t.avg })), strong: sc ? dup244(th(A.lead), th(A.strong)).map((t) => ({ name: t.name, pct: t.avg, v: t.v })) : null, same: sc ? th(A.strong).length - dup244(th(A.lead), th(A.strong)).length : 0, up: sc ? mv(A.up) : null, down: sc ? mv(A.down) : null, scan: A.scanAt && A.scanAt !== A.at ? A.scanAt : "", late: sc && lag244(A.at, A.scanAt) > 15 ? A.scanAt : "", rule: "저녁 대금 10억↑" };
+    }
+    if (k === "pre") {
+      const P = src.pre, M = P && P.date === day && P.markets ? P.markets.NXT : null; if (!M) return null;
+      const ok = !(M.cov && M.cov.ok === false); /* 종가를 못 받은 종목이 많으면 계산 못 함(프리·애프터 페이지와 같은 뜻) */
+      return { date: P.date, at: M.at || P.at, ts: n(M.ts) ? M.ts : P.ts, lead: null, strong: ok ? th(M.themes).map((t) => ({ name: t.name, pct: t.avg, v: t.v })) : null, up: ok ? mv(M.up) : null, down: ok ? mv(M.down) : null, scan: "", rule: "프리 대금 " + (n(M.floor) ? M.floor : 10) + "억↑" };
+    }
+    const R = (src.live || []).find((x) => x && x.date === day); if (!R) return null;
+    const top = R.rankB && Array.isArray(R.rankB.top) ? R.rankB.top : [], N = R.rankN || null, late = N && (N.old || lag244(R.at, N.at) > 0) ? N.at || "시각 모름" : "", raw = (!late && N && N.raw) || {}, nm = {}, seen = {}, all = []; /* late = 이어 쓴 직전 값(rankNKeep) → 「직전 값」 표시 · 옛 상승률 목록은 지금 슈팅·급락에 안 섞음 */
+    const scan = (o, d) => { if (!o || d > 5 || typeof o !== "object") return; if (Array.isArray(o)) { o.forEach((x) => scan(x, d + 1)); return; } if (typeof o.code === "string" && typeof o.name === "string") nm[o.code] = o.name; for (const q in o) if (q !== "raw") scan(o[q], d + 1); }; scan(R, 0);
+    top.forEach((x) => { if (x && x.code && !seen[x.code]) { seen[x.code] = 1; all.push({ code: x.code, name: x.name, pct: x.rate }); } });
+    [...(raw.v || []), ...(raw.u || [])].forEach((x) => { if (x && x[0] && !seen[x[0]]) { seen[x[0]] = 1; all.push({ code: x[0], name: nm[x[0]] || "", pct: x[1] }); } });
+    const s = all.filter((x) => n(x.pct)), top5 = (xs) => { const a = xs.slice(0, 5).map((x) => ({ code: x.code, pct: x.pct, name: x.name || nmOf244(x.code, src.names) })), o = a.filter((x) => x.name); o.miss = a.length - o.length; return o; }; /* 위 5 안에서 이름을 끝내 못 찾은 것 = 개수만 */
+    const LT = th(R.themes), NT = N && Array.isArray(N.themesN) && (N.themesN.length || N.none === "겹친 테마 없음") ? th(N.themesN) : null, ST = NT && dup244(LT, NT);
+    return { date: R.date, at: R.at, ts: R.ts, lead: Array.isArray(R.themes) ? LT.map((t) => ({ name: t.name, pct: t.rate })) : null, strong: ST && ST.map((t) => ({ name: t.name, pct: t.rate, cnt: t.n })), same: NT ? NT.length - ST.length : 0, late: NT ? late : "",
+      up: s.length ? top5(s.filter((x) => x.pct >= 3).sort((a, b) => b.pct - a.pct)) : null, down: s.length ? top5(s.filter((x) => x.pct <= -3).sort((a, b) => a.pct - b.pct)) : null, scan: "", rule: "주도 = 테마 전체 평균 · 강한 = 거래대금·상승률·검색에 겹친 종목 평균 · 슈팅·급락 = 거래대금 위 50" + (raw.u ? "·상승률 목록" : "") };
+  }
+  function when244(k, D, today, hm, now) { /* 값의 날짜·시각 + 실시간·지연·멈춤·마감·오래됨 */
+    const C = SES244[k], t = md228(D.date) + " " + (D.at || "시각 모름"), cut = String(D.at || "") < C.end ? " · 마감 전에 멈춘 값" : "";
+    if (D.date !== today) return { t: "오래됨 " + t + " 값" + cut, c: "old" };
+    if (hm < C.open[0] || hm > C.open[1]) return { t: t + (cut || " 마감"), c: cut ? "old" : "" };
+    if (D.late) return { t: t + " 값 · 강한 테마는 직전 값 " + D.late, c: "old" }; /* 이어 쓴 값이 섞이면 「실시간」이라 안 씀 */
+    const a = typeof D.ts === "number" ? Math.max(0, Math.round((now - D.ts) / 60000)) : null;
+    return a === null ? { t: t + " 값", c: "" } : a > 15 ? { t: t + " 멈춤 " + a + "분", c: "old" } : a > 10 ? { t: t + " 지연 " + a + "분", c: "old" } : { t: t + " 실시간", c: "" };
+  }
+  function sesHtml244(k, day, D, today, hm, now) {
+    const C = SES244[k], W = { up: "이어짐", flat: "보합", down: "꺾임" }, WAIT = "<small>아직 없음</small>", NONE = "<small>없음</small>";
+    const pc = (v) => (typeof v === "number" && isFinite(v) ? `<span class="${v > 0 ? "op-up" : v < 0 ? "op-dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</span>` : "—"), ek = (v) => (typeof v === "number" && isFinite(v) ? ` <small>${v >= 10000 ? (v / 10000).toFixed(1) + "조" : v >= 1 ? Math.round(v).toLocaleString("ko-KR") + "억" : "1억 미만"}</small>` : "");
+    const head = (sub) => `<div class="op-h"><b>${SL234[k]} 요약</b><small>${sub}</small></div>`;
+    if (!D) return head(esc(mdw(day)) + " 기준") + `<div class="op-note">아직 없음 · ${esc(mdw(day))} ${SL234[k]} 값${day === today ? " (" + C.from + " 뒤부터)" : ""}</div>`;
+    const w = when244(k, D, today, hm, now), it = (x) => `<span class="s4i">${x}</span>`, ln = (n, xs, f, wait, more) => `<div class="s4r"><b>${n}</b><span>${xs ? (xs.length || xs.miss || more ? xs.map((x) => it(f(x))).join(" ") : NONE) + (xs.miss ? it(`<small>이름 못 받음 ${xs.miss}개</small>`) : "") + (more || "") : wait || WAIT}</span></div>`;
+    const thm = (t) => esc(t.name) + " " + (t.st === "wait" ? "<small>저녁 체결 아직</small>" : (t.st ? esc(W[t.st] || "") + " " : "") + pc(t.pct)) + (t.cnt ? ` <small>${t.cnt}종목</small>` : ek(t.v)), stx = (x) => stk(x.name, x.code) + " " + pc(x.pct);
+    return head(`<span class="${w.c ? "s4old" : ""}">${esc(w.t)}</span> · ${C.mk} · ${C.base}`)
+      + ln("주도 테마", D.lead, thm, k === "pre" ? "<small>아직 없음 (프리장은 따로 안 잼)</small>" : "") + ln("강한 테마", D.strong, thm, "", (D.late ? it(`<small class="s4old">직전 값 ${esc(D.late)}</small>`) : "") + (D.same ? it(`<small>주도 테마와 같은 ${D.same}개는 뺌</small>`) : "")) + ln("슈팅 +3%↑", D.up, stx) + ln("급락 -3%↓", D.down, stx)
+      + `<div class="op-note">${esc(D.rule)}${D.scan ? " · 강한 테마·슈팅·급락은 " + esc(D.scan) + " 기준" : ""}</div>`;
+  }
+  function paintSes244() { const el = $("opSes244"); if (!el) return; let af = null; try { af = AFL; } catch (e) {} /* 첫 그림이 선언보다 먼저여도 안전 */ const nmr = [() => LIVE, () => LIVE_PD, () => PPJ, () => PICKS, () => AFL, () => LDS, () => AB, () => T1520].map((f) => { try { return f(); } catch (e) { return null; } }), S4 = sel234(); el.innerHTML = sesHtml244(S4.k, S4.day, ses244(S4.k, S4.day, { pre: PPJ && PPJ.pre, live: [LIVE, LIVE_PD], after: af, names: nmr }), kstDate(), kstHM(), Date.now()); }
+  /* 244 끝 */
 
   /* 226 한 화면 요약(표시만): 오늘 결론 한 줄 = 판정 배너(#modeText·#modeWhy) 그대로 · 숫자 카드 = LIVE(live.json) 값 · 거래대금 상위 = rankB.top · 상승률 상위 = rankN.raw.u · 야간 지표 = LIVE.futs · 없으면 「—」(지어내기 0 · 판정·채점 무변) */
   function paintOnePage() {
@@ -8662,7 +8724,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     let emp = "기록 없음"; if (S234.k !== "reg" && !X) { vol = []; rise = []; kind = SL234[S234.k]; volSub = riseSub = mdw(S234.day) + " 기준"; emp = SL234[S234.k] + " 자료 없음 · " + mdw(S234.day) + " 기록 없음"; } /* 234 고른 판(프리·애프터)에 그날 자료가 없으면 지어내지 않고 한 줄 */
     const cl234 = S234.auto && S234.au.closed ? chip("직전 장 마감") + " " : "", LD234 = S234.k === "reg" ? RB : [L, LIVE_PD].find((x) => x && x.date === S234.day), ld234 = leadOf234(LD234), rise10 = rise.slice(0, 10);
     chips234(vol, TMAP234, ld234); chips234(rise10, TMAP234, ld234); /* 234 두 표 모든 줄 테마 칩(신규상장 포함) */
-    if ($("opSlot234")) $("opSlot234").innerHTML = slotHtml234(S234);
+    if ($("opSlot234")) $("opSlot234").innerHTML = slotHtml234(S234); paintSes244();
     $("opVol").innerHTML = head("거래대금 상위", (kind ? chip(kind) + " " : "") + cl234 + volSub, "") + (vol.length ? rows(vol) : `<div class="op-note">${esc(emp)}</div>`);
     $("opRise").innerHTML = head("상승률 상위", (kind ? chip(kind) + " " : "") + cl234 + riseSub, "") + (rise.length ? rows(rise10) : `<div class="op-note">${esc(emp)}</div>`) + (rise.length ? '<div class="op-note">상한가 도달 시각은 자료 없음</div>' : "");
     // 주도 테마 · 주도주 카드 (live.json themes 그대로 · 선정·채점 무변)
@@ -9210,7 +9272,7 @@ let STK = {};
   // 9.29-110 [2309] 저녁 애프터 실시간 (16:00~20:00): 수집기(--when=afterlive · 중계 서버가 5분마다 깨움)가 쓰는 auto/live-after.json 을 1분마다 · 그날 · 16:00 뒤에만 보임 · 값은 파일 그대로(지어내기 0)
   let AFL = null, afBusy = false;
   const afWindow = () => DATE === kstDate() && isBusinessDay(DATE, CAL.holidays) && kstHM() >= "16:00" && kstHM() <= "20:10";
-  async function afPull(first) { if (afBusy || (!first && !afWindow())) return; afBusy = true; try { const j = await pubGet(PUB_RAW + "live-after.json"); if (j && j.date) AFL = j; } catch (e) {} finally { afBusy = false; } paintLiveFinal(); try { paint228(); } catch (e) {} } /* 228 애프터 TOP3·결과 줄 */
+  async function afPull(first) { if (afBusy || (!first && !afWindow())) return; afBusy = true; try { const j = await pubGet(PUB_RAW + "live-after.json"); if (j && j.date) AFL = j; } catch (e) {} finally { afBusy = false; } paintLiveFinal(); try { paint228(); } catch (e) {} try { paintSes244(); } catch (e) {} } /* 228 애프터 TOP3·결과 줄 */
   /* 9.29-203 지시 [화면]: 옛 애프터 상자 = 한 줄 요약 + 연결 · 옛 상자 내용 전부는 프리·애프터 페이지 ⑩ 에 같은 글자로(강한 테마·슈팅·급락·주의 글·기준 시각) */
   function afHtml() {
     const A = AFL; if (!(A && A.date === DATE && DATE === kstDate() && kstHM() >= "16:00" && Array.isArray(A.lead))) return "";
@@ -9231,7 +9293,7 @@ let STK = {};
     // 9.29-99 원장 [1822][1823]: 같은 날 마감 확정이 두 번 돌아 고른 목록이 두 벌 섞인 지난 날(예전 기록) → 그 날짜 파일의 마지막 확정 주도 테마로 걸러 보여 줌(파일 고치기는 다음 저녁 수집이 함)
     if (LDS && Array.isArray(LDS.days)) for (const d of ldsDupDays(LDS)) { const day = LDS.days.find((x) => x.date === d); if (!day || Array.isArray(day.a)) continue;
       try { const j = await pubGet(PUB_RAW + d + ".json"), L = j && j.close && j.close.market && j.close.market.leaders; if (L && !L.provisional && Array.isArray(L.themes) && L.themes.length) day.a = ldsLatestA(L.themes); } catch (e) {} }
-    paintLdScore();
+    paintLdScore(); try { paintSes244(); } catch (e) {} /* 244 이름표(성적표)가 온 뒤 다시 */
   }
   // 성적표 카드 (9.29-99 원장 [1822][1823] "쉬운 말로" · [1833] 「📖 읽는 법」 · [1834] "중복되는글자 하나로"): 맨 위 한 줄 요약 · 읽는 법(접는 칸 · 처음엔 펼침) · 방식마다 칸(언제 | 오름 | 평균 | 평균과 차이 — 머리 한 번 + 숫자만 · 채점 전 날은 한 줄로 묶음)
   //  고른 종목 = 테마별 묶음(「1 반도체 장비」 한 번 + 종목들 · 묶음이 모두 채점 전이면 「아직 채점 전」 한 번) · 휴대폰 390 가로 밀기 0 · 숫자는 모두 기록에서(고정 숫자 0)
