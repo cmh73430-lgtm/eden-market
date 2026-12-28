@@ -4708,7 +4708,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
   const LABEL = { g: "좋음", a: "주의", r: "나쁨" };
   // 맨 위 판정 아래 '오늘 할 일' (쉬운 말)
   // 화면·복사 글이 어느 버전인지 확인용. 바꿀 때마다 올린다.
-  const APP_VER = "9.29-244";
+  const APP_VER = "9.29-245";
   /* 9.29-152 원장 [집2619][집2620] 수급 범위 표시(실측 2026-11-04 · work/도구/152 · gate [집2632]: NXT 프리·애프터 포함은 미실측 → 「KRX+NXT 통합」 만 말함): 시장 전체 = 키움 ka10051·ka90004 통합(집 PC · 수집기 investAll) · 없으면 네이버(= 키움 KRX 값과 같음 · 16:00 뒤 값은 KRX 애프터 포함 → 「KRX만」) · 종목·테마·C = ka10063(거래소 구분 없는 장중 잠정 · stex 1·2·3 값 같음) */
   const SUP_ALL = "KRX+NXT 통합", SUP_REG = "정규만", SUP_KRX = "KRX만(NXT 제외)", SUP_EST = "장중 잠정(거래소 구분 없음)";
   let LVF_OPEN = false; /* 9.29-132 ④ 「지수·수급」 접기 펼침 기억(다시 그려도 그대로) */
@@ -8620,7 +8620,7 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     }
     return "";
   }
-  /* 주도 테마에 이미 있는 테마(같이 묶은 이름 포함)는 강한 테마에서 뺌 = 한 테마 두 값 0 */
+  /* 주도 테마에 이미 있는 테마(같이 묶은 이름 포함)에 dup 표시 */
   function dup244(lead, strong) { const s = new Set((lead || []).flatMap((t) => [t.name, ...(Array.isArray(t.alias) ? t.alias : [])])); return (strong || []).map((t) => ({ ...t, dup: s.has(t.name) })); /* 246 디렉터: 겹쳐도 빼지 말고 「주도와 같음」 표시 */ }
   const min244 = (t) => (/^\d\d:\d\d/.test(String(t || "")) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null), lag244 = (at, was) => { const a = min244(at), b = min244(was); return a === null || b === null ? 0 : a - b; };
   function ses244(k, day, src) {
@@ -8653,18 +8653,26 @@ const DATA = {"events":{"_note":"연 1회 갱신. 날짜는 '주의'로 볼 한�
     const a = typeof D.ts === "number" ? Math.max(0, Math.round((now - D.ts) / 60000)) : null;
     return a === null ? { t: t + " 값", c: "" } : a > 15 ? { t: t + " 멈춤 " + a + "분", c: "old" } : a > 10 ? { t: t + " 지연 " + a + "분", c: "old" } : { t: t + " 실시간", c: "" };
   }
-  function sesHtml244(k, day, D, today, hm, now) {
+  /* 247 디렉터 「124적용」: 쌓인 기록 한 줄(표시만 · 판정 무변) — 정규 = 주도주 다음 날 성적(성적표와 같은 셈) · 프리 = 미국에서 오른 테마의 한국 시가·시가 뒤 · 30번 미만이면 안 보임 */
+  function usRec247(f) { const xs = (f && Array.isArray(f.rows) ? f.rows : []).flatMap((r) => (r && r.themes) || []).filter((t) => t && t.st === "up" && t.kr && Number.isFinite(t.kr.gap) && Number.isFinite(t.kr.o2c)), p = (q) => Math.round((xs.filter((t) => t.kr[q] > 0).length / xs.length) * 100); return xs.length < 30 ? null : { n: xs.length, gap: p("gap"), o2c: p("o2c") }; }
+  function recHtml247(k, rec) {
+    const row = (b, xs) => `<div class="s4r"><b>${b}</b><span>${xs.map((x) => `<span class="s4i">${x}</span>`).join(" ")}</span></div>`, L = rec && rec.lead, U = rec && rec.us;
+    if (k === "reg" && L && L.n >= 30 && L.blAvg !== null) return row("주도주 성적", [`다음 날 오름 <b>${Math.round(L.hitPct)}%</b>`, `그날 강한 테마 100개 종목 ${Math.round(L.blAvg)}%`, `<small>지난 ${L.n}번 기준</small>`]);
+    if (k === "pre" && U) return row("미국→한국", [`미국서 오른 테마, 한국 시가도 오름 <b>${U.gap}%</b>`, `시가보다 종가가 높음 ${U.o2c}%`, `<small>지난 ${U.n}번 기준</small>`]);
+    return "";
+  }
+  function sesHtml244(k, day, D, today, hm, now, rec) {
     const C = SES244[k], W = { up: "이어짐", flat: "보합", down: "꺾임" }, WAIT = "<small>아직 없음</small>", NONE = "<small>없음</small>";
     const pc = (v) => (typeof v === "number" && isFinite(v) ? `<span class="${v > 0 ? "op-up" : v < 0 ? "op-dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</span>` : "—"), ek = (v) => (typeof v === "number" && isFinite(v) ? ` <small>${v >= 10000 ? (v / 10000).toFixed(1) + "조" : v >= 1 ? Math.round(v).toLocaleString("ko-KR") + "억" : "1억 미만"}</small>` : "");
     const head = (sub) => `<div class="op-h"><b>${SL234[k]} 요약</b><small>${sub}</small></div>`;
-    if (!D) return head(esc(mdw(day)) + " 기준") + `<div class="op-note">아직 없음 · ${esc(mdw(day))} ${SL234[k]} 값${day === today ? " (" + C.from + " 뒤부터)" : ""}</div>`;
+    if (!D) return head(esc(mdw(day)) + " 기준") + `<div class="op-note">아직 없음 · ${esc(mdw(day))} ${SL234[k]} 값${day === today ? " (" + C.from + " 뒤부터)" : ""}</div>` + recHtml247(k, rec);
     const w = when244(k, D, today, hm, now), it = (x) => `<span class="s4i">${x}</span>`, ln = (n, xs, f, wait, more) => `<div class="s4r"><b>${n}</b><span>${xs ? (xs.length || xs.miss || more ? xs.map((x) => it(f(x))).join(" ") : NONE) + (xs.miss ? it(`<small>이름 못 받음 ${xs.miss}개</small>`) : "") + (more || "") : wait || WAIT}</span></div>`;
-    const thm = (t) => esc(t.name) + " " + (t.st === "wait" ? "<small>저녁 체결 아직</small>" : (t.st ? esc(W[t.st] || "") + " " : "") + pc(t.pct)) + (t.cnt ? ` <small>${t.cnt}종목</small>` : ek(t.v)) + (t.dup ? " <small>주도와 같음</small>" : ""), stx = (x) => stk(x.name, x.code) + " " + pc(x.pct);
+    const thm = (t) => esc(t.name) + " " + (t.st === "wait" ? "<small>저녁 체결 아직</small>" : (t.st ? esc(W[t.st] || "") + " " : "") + pc(t.pct)) + (t.cnt ? ` <small>${t.cnt}종목</small>` : ek(t.v)) + (t.dup ? " <small>주도와 같음</small>" : ""), stx = (x) => stk(x.name, x.code) + " " + pc(x.pct);
     return head(`<span class="${w.c ? "s4old" : ""}">${esc(w.t)}</span> · ${C.mk} · ${C.base}`)
-      + ln("주도 테마", D.lead, thm, k === "pre" ? "<small>아직 없음 (프리장은 따로 안 잼)</small>" : "") + ln("강한 테마", D.strong, thm, "", D.late ? it(`<small class="s4old">직전 값 ${esc(D.late)}</small>`) : "") + ln("슈팅 +3%↑", D.up, stx) + ln("급락 -3%↓", D.down, stx)
+      + ln("주도 테마", D.lead, thm, k === "pre" ? "<small>아직 없음 (프리장은 따로 안 잼)</small>" : "") + ln("강한 테마", D.strong, thm, "", D.late ? it(`<small class="s4old">직전 값 ${esc(D.late)}</small>`) : "") + ln("슈팅 +3%↑", D.up, stx) + ln("급락 -3%↓", D.down, stx) + recHtml247(k, rec)
       + `<div class="op-note">${esc(D.rule)}${D.scan ? " · 강한 테마·슈팅·급락은 " + esc(D.scan) + " 기준" : ""}</div>`;
   }
-  function paintSes244() { const el = $("opSes244"); if (!el) return; let af = null; try { af = AFL; } catch (e) {} /* 첫 그림이 선언보다 먼저여도 안전 */ const nmr = [() => LIVE, () => LIVE_PD, () => PPJ, () => PICKS, () => AFL, () => LDS, () => AB, () => T1520].map((f) => { try { return f(); } catch (e) { return null; } }), S4 = sel234(); el.innerHTML = sesHtml244(S4.k, S4.day, ses244(S4.k, S4.day, { pre: PPJ && PPJ.pre, live: [LIVE, LIVE_PD], after: af, names: nmr }), kstDate(), kstHM(), Date.now()); }
+  function paintSes244() { const el = $("opSes244"); if (!el) return; let af = null; try { af = AFL; } catch (e) {} /* 첫 그림이 선언보다 먼저여도 안전 */ const nmr = [() => LIVE, () => LIVE_PD, () => PPJ, () => PICKS, () => AFL, () => LDS, () => AB, () => T1520].map((f) => { try { return f(); } catch (e) { return null; } }), S4 = sel234(); const rec = {}; try { rec.lead = ldsSummary(LDS, kstDate()).units.a.k[1]; } catch (e) {} try { rec.us = usRec247(FWD); } catch (e) {} el.innerHTML = sesHtml244(S4.k, S4.day, ses244(S4.k, S4.day, { pre: PPJ && PPJ.pre, live: [LIVE, LIVE_PD], after: af, names: nmr }), kstDate(), kstHM(), Date.now(), rec); }
   /* 244 끝 */
 
   /* 226 한 화면 요약(표시만): 오늘 결론 한 줄 = 판정 배너(#modeText·#modeWhy) 그대로 · 숫자 카드 = LIVE(live.json) 값 · 거래대금 상위 = rankB.top · 상승률 상위 = rankN.raw.u · 야간 지표 = LIVE.futs · 없으면 「—」(지어내기 0 · 판정·채점 무변) */
@@ -9285,7 +9293,7 @@ let STK = {};
   function ppHref() { return typeof location === "undefined" || location.protocol === "file:" || isLinkBuild() ? "https://cmh73430-lgtm.github.io/eden-market/prepost.html" : "prepost.html"; }
   if ($("ppBtn")) $("ppBtn").href = ppHref();
   let FWD = null;
-  async function fwdPull() { try { FWD = await pubGet(PUB_RAW + "observe/us-forward.json"); } catch (e) {} paintFwd(); }
+  async function fwdPull() { try { FWD = await pubGet(PUB_RAW + "observe/us-forward.json"); } catch (e) {} paintFwd(); try { paintSes244(); } catch (e) {} /* 247 미국→한국 기록이 온 뒤 다시 */ }
   function paintFwd() { const el = $("usFwd"); if (!el) return; const t = fwdLine(fwdSummary(FWD)); el.textContent = t || "아직 기록 없음 · 매일 저녁 마감 확정 수집이 한 줄씩 쌓아요"; }
   let LDS = null;
   async function ldsPull() {
